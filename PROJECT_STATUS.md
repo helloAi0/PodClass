@@ -9,12 +9,22 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 2 — High-Level Architecture (`ARCHITECTURE.md`) |
-| **Next task** | Phase 0, Task 3 — next item in the project plan (awaiting remainder of plan) |
+| **Last completed task** | Phase 0, Task 3 — Project Plan (`PROJECT_PLAN.md`) |
+| **Next task** | Phase 0, Task 4 — LLM provider comparison (`TECHNOLOGY_COMPARISON.md` §LLM) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 3 — Project Plan
+
+- **Files created or modified:**
+  - `PROJECT_PLAN.md` (created — working method, Definition of Done, roadmap diagram, Phase 0 task breakdown, goal/deliverables/acceptance criteria/risks for Phases 0–11, target metrics, risk register, interview deliverables)
+  - `docs/learning/phase-0-task-3.md` (created)
+  - `PROJECT_STATUS.md` (updated)
+- **Dependencies installed:** None.
+- **Tests run:** Roadmap Mermaid diagram rendered with `mmdc` — pass.
+- **Known limitations:** Target metrics are goals, not measurements; each is first measured in the phase listed in the plan.
 
 ### Phase 0, Task 2 — High-Level Architecture
 
@@ -48,7 +58,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–2 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–3 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API
