@@ -9,12 +9,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 4 — LLM provider comparison (`TECHNOLOGY_COMPARISON.md` §1) |
-| **Next task** | Phase 0, Task 5 — Text-to-speech engine comparison (`TECHNOLOGY_COMPARISON.md` §2) |
+| **Last completed task** | Phase 0, Task 5 — Text-to-speech engine comparison (`TECHNOLOGY_COMPARISON.md` §2) |
+| **Next task** | Phase 0, Task 6 — Speech-to-text engine comparison (`TECHNOLOGY_COMPARISON.md` §3) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 5 — Text-to-Speech Engine Comparison
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (§2 TTS: requirements, verified facts for sherpa-onnx, Kokoro-82M, Piper, piper1-gpl, Gemini TTS, Indic Parler-TTS, browser Web Speech; espeak-ng GPL finding; scoring; decision; persona mapping; listening-test plan; risks; sources)
+  - `docs/adr/0002-tts-engine-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 TTS row marked decided)
+  - `PROJECT_PLAN.md` (Task 5 marked done)
+  - `docs/learning/phase-0-task-5.md` (created)
+- **Decision:** sherpa-onnx (Apache-2.0, C/C++ API) running Kokoro voices for English and Piper `hi_IN` / Kokoro Hindi voices for Hindi; Gemini TTS as an optional online voice; browser Web Speech API as client fallback.
+- **Dependencies installed:** None.
+- **Tests run:** Facts cross-checked against official pages on 3 Dec 2026; both class diagrams render with `mmdc`.
+- **Known limitations:** Kokoro Hindi is graded C by its authors; local Hindi quality is unproven until the Phase 6 listening test. espeak-ng (GPL-3.0-or-later) is a transitive dependency and must be recorded in `LICENCE_INVENTORY.md`. Exact Hindi Piper voice licences must be read from each model card in Task 10.
 
 ### Phase 0, Task 4 — LLM Provider Comparison
 
@@ -70,7 +83,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–4 of 11 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–5 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API

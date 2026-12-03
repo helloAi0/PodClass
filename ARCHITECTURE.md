@@ -601,7 +601,8 @@ Full threat model: `SECURITY_AND_PRIVACY.md` (Phase 0).
 | :--- | :--- |
 | Which C++ HTTP library (SSE support, Windows/MSVC friendliness) | Phase 0, Task 4+ (`TECH_STACK.md`) |
 | ~~Which cloud LLM free tier(s) and optional local runtime~~ | ✅ **Decided:** Gemini free tier (primary) → Groq (fallback) → llama.cpp `llama-server` (offline); see `TECHNOLOGY_COMPARISON.md` §1, ADR 0001 |
-| Which local TTS / STT / OCR engines and voice licences | Phase 0, `TECHNOLOGY_COMPARISON.md`, `LICENCE_INVENTORY.md` |
+| ~~Which local TTS engine~~ | ✅ **Decided:** sherpa-onnx runtime + Kokoro (English) / Piper (Hindi) voices, Gemini TTS optional, browser fallback; see `TECHNOLOGY_COMPARISON.md` §2, ADR 0002 |
+| Which local STT / OCR engines and voice licences | Phase 0, `TECHNOLOGY_COMPARISON.md`, `LICENCE_INVENTORY.md` |
 | JSON and SQLite libraries for C++ | Phase 0, `TECH_STACK.md` |
 | Audio codec for segments (Opus vs MP3 vs WAV) | Phase 0, `TECHNOLOGY_COMPARISON.md` |
 | Authentication method for hosted deployment | Phase 0, `SECURITY_AND_PRIVACY.md` |

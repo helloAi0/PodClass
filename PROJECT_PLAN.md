@@ -72,7 +72,7 @@ flowchart LR
 | 2 | `ARCHITECTURE.md` — components, protocols, flows, data model, deployment | ✅ Done |
 | 3 | `PROJECT_PLAN.md` — this roadmap | ✅ Done |
 | 4 | LLM provider comparison (cloud free tiers + optional local runtime) → `TECHNOLOGY_COMPARISON.md` §LLM | ✅ Done |
-| 5 | Text-to-speech engine comparison (quality, Hindi support, C++ integration, licence) → §TTS | ⏳ |
+| 5 | Text-to-speech engine comparison (quality, Hindi support, C++ integration, licence) → §TTS | ✅ Done |
 | 6 | Speech-to-text engine comparison → §STT | ⏳ |
 | 7 | OCR / handwriting / math recognition comparison → §OCR | ⏳ |
 | 8 | C++ library selection (HTTP+SSE server, HTTP client, JSON, SQLite, testing, logging) + frontend stack → `TECH_STACK.md` | ⏳ |

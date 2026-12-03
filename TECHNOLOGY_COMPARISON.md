@@ -11,7 +11,7 @@ Evidence-based selection of AI and speech providers. Each section ends in a **de
 | Section | Status |
 | :--- | :--- |
 | [1. Large Language Models (LLM)](#1-large-language-models-llm) | ✅ Phase 0, Task 4 |
-| [2. Text-to-Speech (TTS)](#2-text-to-speech-tts) | ⏳ Phase 0, Task 5 |
+| [2. Text-to-Speech (TTS)](#2-text-to-speech-tts) | ✅ Phase 0, Task 5 |
 | [3. Speech-to-Text (STT)](#3-speech-to-text-stt) | ⏳ Phase 0, Task 6 |
 | [4. OCR & Handwriting / Math](#4-ocr--handwriting--math-recognition) | ⏳ Phase 0, Task 7 |
 
@@ -172,7 +172,149 @@ Provisional scores are replaced by measurements on a fixed test set.
 
 ## 2. Text-to-Speech (TTS)
 
-*Phase 0, Task 5. Not started.*
+*Checked: 3 December 2026.*
+
+### 2.1 What PodClass needs from TTS
+
+| # | Requirement | Why | Weight |
+| :--- | :--- | :--- | :--- |
+| T1 | **Free**, licence allows our use | Free-first; ethical voice policy | Must |
+| T2 | **Callable from C++** (or a C API) on Windows | Backend is C++20 (`ITTSEngine`) | Must for primary |
+| T3 | **Produces audio files/buffers** we can store, cache and download | Segment audio, podcasts, offline playback | Must for primary |
+| T4 | **English quality** | Most lessons | High |
+| T5 | **Hindi voice available**, decent quality | Module D | High |
+| T6 | **Several distinct voices** | Personas (Module C), 2–3 podcast hosts (Module G) | High |
+| T7 | **Runs on CPU** at faster than real time | No GPU assumed on student/dev PCs | High |
+| T8 | **Original / consented voices** | No imitation of real people | Must |
+
+### 2.2 Candidates and verified facts
+
+| Engine | Type | Licence (verified) | C/C++ | Hindi (verified) | Voices | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **sherpa-onnx** (k2-fsa) | Local inference runtime | **Apache-2.0** [GitHub][sherpa-gh] | ✅ C API + C++ RAII wrapper [C API docs][sherpa-capi] | Depends on model loaded | Runs Kokoro, VITS/Piper, Matcha and more [C API docs][sherpa-capi] | Windows, Linux, macOS, Android, iOS, WebAssembly; **also does STT and VAD** [README][sherpa-readme] |
+| **Kokoro-82M** | Model (82M params) | **Apache-2.0** [Model card][kokoro] | Via sherpa-onnx [Kokoro in sherpa-onnx][sherpa-kokoro] | ✅ 4 voices (2 F, 2 M), **overall grade C**, 1–10 h Hindi training data [VOICES.md][kokoro-voices] | 54 voices, 8 languages (v1.0) [Model card][kokoro] | Excellent size/quality for English; Hindi is weaker |
+| **Piper voices** | Models (VITS) | Repo listed as MIT; **each voice has its own model card licence** [piper-voices][piper-voices] | Via sherpa-onnx, or `libpiper` C/C++ API in piper1-gpl [README][piper-readme] | ✅ `hi` folder exists (e.g. retrained `hi_IN rohan`, medium) [piper-voices][piper-voices] | 35 languages | Very fast on CPU |
+| piper1-gpl (engine) | Engine | **GPL-3.0** [Debian WNPP][piper-deb] | ✅ `libpiper` | — | — | Embeds espeak-ng; Python-first packaging |
+| **Gemini TTS** (cloud) | API | Proprietary; preview TTS models are listed as **free of charge** on the Gemini API free tier [Pricing][gem-price] | Plain HTTPS | ✅ **`hi-IN` is GA** [Gemini-TTS docs][gem-tts] | 30 named voices; **multi-speaker output** [Gemini-TTS docs][gem-tts] | Free-tier content used to improve Google's products [Pricing][gem-price]; preview limits are stricter |
+| **Indic Parler-TTS** (AI4Bharat) | Model (0.9B params) | **Apache-2.0** [Model card][indic-parler] | ❌ Python + PyTorch only; no ONNX/C++ mentioned [Model card][indic-parler] | ✅ Official Hindi support, 69 voices across Indian languages [Model card][indic-parler] | 69 | Best expected Hindi, but heavy and not C++-friendly |
+| **Browser Web Speech API** | Client-side | Built into browsers/OS | ❌ (JavaScript in client) | Depends on user's OS voices | Varies | Cannot produce a file to cache or download |
+
+**Important licensing finding — espeak-ng.** Piper and Kokoro turn text into phonemes using **espeak-ng**, which is **GPL-3.0-or-later** [Debian copyright][espeak-lic]. Kokoro's maintainers confirmed the concern and moved English to a dictionary-first phonemizer (Misaki), keeping espeak-ng as a fallback [Kokoro discussion #50][kokoro-gpl].
+**What this means for PodClass:** PodClass is open source (MIT), and MIT code can be combined with GPL code. But a **distributed binary** that links espeak-ng must be distributed under GPL-3.0 terms. Because TTS runs on the **server**, the web and mobile apps do not contain it, and running a server is not "distribution" under GPL-3.0 (unlike AGPL). This is recorded for `LICENCE_INVENTORY.md` (Task 10). *This is an engineering reading, not legal advice.*
+
+### 2.3 Scoring
+
+Scale 0–3. Must requirements are pass/fail.
+
+| Requirement | sherpa-onnx + Kokoro | sherpa-onnx + Piper (Hindi) | Gemini TTS (cloud) | Indic Parler-TTS | Browser Web Speech |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| T1 Free + licence OK | ✅ (GPL note) | ✅ (check voice card) | ✅ (free preview) | ✅ | ✅ |
+| T2 C++ | ✅ | ✅ | ✅ HTTPS | ❌ | ❌ |
+| T3 Audio files | ✅ | ✅ | ✅ | ✅ | ❌ |
+| T8 Original voices | ✅ | ✅ (check card) | ✅ | ✅ | ✅ |
+| T4 English | 3 | 2 | 3 | 2 | 1–2 |
+| T5 Hindi | 1 *(grade C)* | 2 *(to measure)* | 3 *(GA)* | 3 | 1–2 |
+| T6 Distinct voices | 3 | 1 | 3 *(multi-speaker)* | 3 | 1 |
+| T7 CPU speed / offline | 3 | 3 | — *(cloud; needs internet)* | 1 | 3 |
+| **Total (T4–T7)** | **10** | **8** | **9 + online only** | **fails T2** | **fails T3** |
+
+Quality scores are **provisional** until the Phase 2/6 listening tests (§2.6).
+
+### 2.4 Decision
+
+**One runtime, several voice models, plus an optional cloud voice and a browser fallback — all behind `ITTSEngine`.**
+
+| Role | Choice | Reason |
+| :--- | :--- | :--- |
+| **Primary local engine** | **sherpa-onnx** (Apache-2.0) via its C/C++ API | One native library runs Kokoro *and* Piper models on Windows, Android and iOS; the same library covers STT and VAD (Task 6) |
+| **English voices** | **Kokoro-82M** (Apache-2.0) | Best quality-to-size; many distinct voices → personas and podcast hosts |
+| **Hindi voices (local)** | **Piper `hi_IN` voice** and Kokoro Hindi voices, chosen by listening test | Kokoro Hindi is graded C by its authors; Piper has a dedicated Hindi voice |
+| **High-quality Hindi / multi-speaker (optional, online)** | **Gemini TTS** (free-tier preview models) | `hi-IN` is GA and supports multi-speaker; opt-in because of the data-use policy |
+| **Client fallback** | **Browser Web Speech API** | Works with zero setup if the server TTS is unavailable; no download/caching |
+| **Future option** | Indic Parler-TTS as a separate Python service | Best expected Hindi, but needs PyTorch; revisit only if Hindi quality fails the Phase 6 test |
+| Not used directly | piper1-gpl engine | sherpa-onnx already runs Piper models; avoids a second, GPL-only runtime |
+
+```mermaid
+classDiagram
+    class ITTSEngine {
+        <<interface>>
+        +synthesize(spokenText, voice, token) Result~AudioBuffer~
+        +voices() list~VoiceProfile~
+    }
+    class SherpaOnnxTTS {
+        -modelFamily: kokoro | piper
+        -modelPath
+        -numThreads
+    }
+    class GeminiTTS {
+        -apiKey
+        -model
+    }
+    class FallbackTTS {
+        -engines: list~ITTSEngine~
+    }
+    ITTSEngine <|.. SherpaOnnxTTS
+    ITTSEngine <|.. GeminiTTS
+    ITTSEngine <|.. FallbackTTS
+    FallbackTTS o-- ITTSEngine
+    note for SherpaOnnxTTS "Local, offline: Kokoro (English) + Piper (Hindi)"
+```
+
+Browser Web Speech is not an `ITTSEngine`: it lives in the React client and is used only when the server reports TTS unavailable.
+
+### 2.5 Voice persona mapping (initial)
+
+Personas are **our own names** mapped to licensed model voices, never to real people. The final list is fixed in Phase 6 after listening tests.
+
+| Persona | Role | Language | Engine / voice (candidate) |
+| :--- | :--- | :--- | :--- |
+| "Professor Asha" | Main tutor | English | Kokoro, female voice |
+| "Dev" | Technical expert (podcast) | English | Kokoro, male voice |
+| "Mira" | Curious student (podcast) | English | Kokoro, second female voice |
+| "Guru-ji" | Hindi tutor | Hindi / Hinglish | Piper `hi_IN` or Kokoro Hindi (listening test) |
+| "Asha HD" | Premium Hindi / podcast | Hindi, English | Gemini TTS (optional, online) |
+
+### 2.6 Listening test plan (Phases 2 and 6)
+
+| Item | Detail |
+| :--- | :--- |
+| **Test set** | 20 `spoken_text` segments from the LLM benchmark: 10 English, 5 Hindi, 5 Hinglish, including numbers, units, Greek letters spelled out, and English technical terms inside Hindi sentences |
+| **Metrics** | Real-time factor on a typical Windows laptop CPU (synthesis time ÷ audio length; target < 0.5); mean opinion score 1–5 from at least 3 listeners; mispronunciation count per segment |
+| **Pass bar** | English MOS ≥ 3.5, Hindi MOS ≥ 3.0, RTF < 0.5 |
+| **Output** | `docs/testing/tts-listening-test.md` |
+
+### 2.7 Risks
+
+| Risk | Mitigation |
+| :--- | :--- |
+| Local Hindi voices sound robotic | Gemini TTS opt-in; Indic Parler-TTS service as a later option |
+| Hinglish (Roman-script Hindi) is pronounced as English | LLM produces Devanagari `spoken_text` for Hindi voices while `display_text` stays Roman; tested in Phase 6 |
+| GPL-3.0 espeak-ng inside the server binary | Server-side only; documented in `LICENCE_INVENTORY.md`; never shipped in the mobile apps |
+| A voice's model card restricts use | Every voice is added to `LICENCE_INVENTORY.md` before use (Task 10 gate) |
+| Gemini TTS preview models change or leave the free tier | Optional engine only; local engine is always available |
+
+### TTS sources (checked 3 Dec 2026)
+
+[sherpa-gh]: https://github.com/k2-fsa/sherpa-onnx
+[sherpa-capi]: https://k2-fsa.github.io/sherpa/onnx/c-api/html/index.html
+[sherpa-readme]: https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/HEAD/README.md
+[sherpa-kokoro]: https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html
+[kokoro]: https://huggingface.co/hexgrad/Kokoro-82M
+[kokoro-voices]: https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
+[kokoro-gpl]: https://huggingface.co/hexgrad/Kokoro-82M/discussions/50
+[piper-voices]: https://huggingface.co/rhasspy/piper-voices
+[piper-readme]: https://raw.githubusercontent.com/OHF-Voice/piper1-gpl/main/README.md
+[piper-deb]: https://www.mail-archive.com/debian-wnpp@lists.debian.org/msg274337.html
+[gem-tts]: https://docs.cloud.google.com/text-to-speech/docs/gemini-tts
+[indic-parler]: https://huggingface.co/ai4bharat/indic-parler-tts
+[espeak-lic]: https://metadata.ftp-master.debian.org/changelogs/main/e/espeak-ng/stable_copyright
+
+- sherpa-onnx — [GitHub][sherpa-gh], [C API docs][sherpa-capi], [README][sherpa-readme], [Kokoro multi-lang model page][sherpa-kokoro]
+- Kokoro-82M — [Model card][kokoro], [VOICES.md][kokoro-voices], [espeak-ng licensing discussion][kokoro-gpl]
+- Piper — [piper-voices][piper-voices], [piper1-gpl README][piper-readme], [Debian packaging request (GPL-3.0)][piper-deb]
+- Google — [Gemini-TTS docs][gem-tts], [Gemini API pricing][gem-price]
+- AI4Bharat — [Indic Parler-TTS model card][indic-parler]
+- espeak-ng — [Debian copyright file][espeak-lic]
 
 ## 3. Speech-to-Text (STT)
 
