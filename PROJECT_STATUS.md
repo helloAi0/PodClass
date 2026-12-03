@@ -9,12 +9,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 1 — Complete Product Overview & Initial Repository Documentation |
-| **Next task** | Phase 0, Task 2 — High-level architecture diagram in Mermaid (`ARCHITECTURE.md`) |
+| **Last completed task** | Phase 0, Task 2 — High-Level Architecture (`ARCHITECTURE.md`) |
+| **Next task** | Phase 0, Task 3 — next item in the project plan (awaiting remainder of plan) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 2 — High-Level Architecture
+
+- **Files created or modified:**
+  - `ARCHITECTURE.md` (created — principles, component diagram, backend layering, provider interface sketches, protocol decisions with SSE event contract, 4 sequence diagrams, tutor state machine, ER data model, lesson JSON contract, 3 deployment topologies, trust boundaries, cross-cutting concerns, deferred decisions)
+  - `docs/learning/phase-0-task-2.md` (created — study notes and interview questions)
+  - `PROJECT_STATUS.md` (updated)
+- **Dependencies installed:** None.
+- **Tests run:**
+  - All 12 Mermaid diagrams rendered with Mermaid CLI (`mmdc`) — 12/12 pass (two parse errors from semicolons in sequence messages were found and fixed).
+- **Known limitations:**
+  - Provider, library, codec, and auth choices are intentionally abstract; listed in the "Decisions Deferred" table in `ARCHITECTURE.md`.
+  - Provider interface code is a sketch; final signatures are fixed in Phases 2–3.
 
 ### Phase 0, Task 1 — How the Complete Product Works
 
@@ -35,7 +48,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Task 1 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–2 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API
