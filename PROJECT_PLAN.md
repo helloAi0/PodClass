@@ -71,7 +71,7 @@ flowchart LR
 | 1 | `README.md`, `.gitignore`, `PROJECT_STATUS.md` — product overview | ✅ Done |
 | 2 | `ARCHITECTURE.md` — components, protocols, flows, data model, deployment | ✅ Done |
 | 3 | `PROJECT_PLAN.md` — this roadmap | ✅ Done |
-| 4 | LLM provider comparison (cloud free tiers + optional local runtime) → `TECHNOLOGY_COMPARISON.md` §LLM | ⏳ |
+| 4 | LLM provider comparison (cloud free tiers + optional local runtime) → `TECHNOLOGY_COMPARISON.md` §LLM | ✅ Done |
 | 5 | Text-to-speech engine comparison (quality, Hindi support, C++ integration, licence) → §TTS | ⏳ |
 | 6 | Speech-to-text engine comparison → §STT | ⏳ |
 | 7 | OCR / handwriting / math recognition comparison → §OCR | ⏳ |

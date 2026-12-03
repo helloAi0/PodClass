@@ -9,12 +9,24 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 3 — Project Plan (`PROJECT_PLAN.md`) |
-| **Next task** | Phase 0, Task 4 — LLM provider comparison (`TECHNOLOGY_COMPARISON.md` §LLM) |
+| **Last completed task** | Phase 0, Task 4 — LLM provider comparison (`TECHNOLOGY_COMPARISON.md` §1) |
+| **Next task** | Phase 0, Task 5 — Text-to-speech engine comparison (`TECHNOLOGY_COMPARISON.md` §2) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 4 — LLM Provider Comparison
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (created — §1 LLM: requirements, verified facts for Gemini, Groq, OpenRouter, llama.cpp, Mistral, Cerebras; scoring; decision; adapter design; privacy consequences; Phase 2 benchmark plan; sources)
+  - `docs/adr/0001-llm-provider-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 LLM row marked decided)
+  - `docs/learning/phase-0-task-4.md` (created)
+- **Decision:** Gemini free tier (primary) → Groq free plan (fallback / fast answers) → llama.cpp `llama-server` (offline / private). Two adapters: `GeminiProvider`, `OpenAICompatibleProvider`.
+- **Dependencies installed:** None.
+- **Tests run:** All facts cross-checked against official pages on 3 Dec 2026; class diagram renders with `mmdc`.
+- **Known limitations:** Gemini per-model free limits are shown only in the AI Studio console (to record in Phase 2). Hindi quality and latency scores are provisional until the Phase 2 benchmark.
 
 ### Phase 0, Task 3 — Project Plan
 
@@ -58,7 +70,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–3 of 11 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–4 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API
