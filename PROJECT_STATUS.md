@@ -9,12 +9,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 6 — Speech-to-text engine comparison (`TECHNOLOGY_COMPARISON.md` §3) |
-| **Next task** | Phase 0, Task 7 — OCR / handwriting / math recognition comparison (`TECHNOLOGY_COMPARISON.md` §4) |
+| **Last completed task** | Phase 0, Task 7 — OCR / handwriting / math recognition comparison (`TECHNOLOGY_COMPARISON.md` §4) |
+| **Next task** | Phase 0, Task 8 — C++ and frontend library selection (`TECH_STACK.md`) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 7 — OCR, Handwriting and Math Recognition
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (§4 OCR: requirements, verified facts for Gemini vision, Tesseract 5, PP-OCRv5, Surya, pix2tex; scoring; decision; OCR pipeline diagram; OCR output JSON contract; privacy rules; benchmark plan; risks; sources)
+  - `docs/adr/0004-ocr-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 OCR row marked decided)
+  - `PROJECT_PLAN.md` (Task 7 marked done)
+  - `docs/learning/phase-0-task-7.md` (created)
+- **Decision:** Gemini vision (default, via existing `GeminiProvider`) + Tesseract 5 `eng`/`hin` via `libtesseract` (offline mode and confidence cross-check); math always flagged; mandatory student review before teaching.
+- **Dependencies installed:** None.
+- **Tests run:** Facts cross-checked against official pages on 4 Dec 2026; all 4 diagrams in `TECHNOLOGY_COMPARISON.md` render with `mmdc`; OCR JSON example parses.
+- **Known limitations:** Gemini handwriting, Hindi and math accuracy are unmeasured until the Phase 7 benchmark. Offline mode reads printed text only.
 
 ### Phase 0, Task 6 — Speech-to-Text Engine Comparison
 
@@ -96,7 +109,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–6 of 11 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–7 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API

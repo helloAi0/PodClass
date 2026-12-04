@@ -13,7 +13,7 @@ Evidence-based selection of AI and speech providers. Each section ends in a **de
 | [1. Large Language Models (LLM)](#1-large-language-models-llm) | ✅ Phase 0, Task 4 |
 | [2. Text-to-Speech (TTS)](#2-text-to-speech-tts) | ✅ Phase 0, Task 5 |
 | [3. Speech-to-Text (STT)](#3-speech-to-text-stt) | ✅ Phase 0, Task 6 |
-| [4. OCR & Handwriting / Math](#4-ocr--handwriting--math-recognition) | ⏳ Phase 0, Task 7 |
+| [4. OCR & Handwriting / Math](#4-ocr--handwriting--math-recognition) | ✅ Phase 0, Task 7 |
 
 ---
 
@@ -438,4 +438,127 @@ sequenceDiagram
 
 ## 4. OCR & Handwriting / Math Recognition
 
-*Phase 0, Task 7. Not started.*
+*Checked: 4 December 2026.*
+
+### 4.1 What PodClass needs from OCR
+
+Module E: a student photographs a page of notes (printed textbook, handwritten class notes, or a whiteboard), PodClass extracts the text, and the student **fixes anything uncertain before teaching begins**.
+
+| # | Requirement | Why | Weight |
+| :--- | :--- | :--- | :--- |
+| O1 | **Free**, licence allows our use | Free-first | Must |
+| O2 | **Printed English** text | Textbooks, slides | Must |
+| O3 | **Handwritten English** | Class notes are mostly handwritten | High |
+| O4 | **Hindi (Devanagari)** | Module D | High |
+| O5 | **Math → LaTeX** | Equations become `display_text` and must be explained | High |
+| O6 | **Uncertainty signal** per region | Drives the "please check this" highlighting | High |
+| O7 | **Callable from C++** (offline path) | `IOCREngine` in the backend | Must for offline |
+| O8 | **Privacy option** | Photos may show names, roll numbers | Medium |
+
+### 4.2 Candidates and verified facts
+
+| Engine | Type | Licence (verified) | C/C++ | Handwriting | Hindi | Math | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Gemini (vision)** | Cloud multimodal LLM | Proprietary; free tier on same key as ADR 0001 [Pricing][gem-price] | HTTPS | Not claimed in docs; to measure | Multilingual model | Can be prompted to output LaTeX | PDFs processed "with native vision", up to 1000 pages; can "transcribe document content … preserving layouts" [Document understanding][gem-doc]. Free-tier data used to improve products [Pricing][gem-price] |
+| **Tesseract 5** | Local OCR engine | **Apache-2.0** [README][tess] | ✅ `libtesseract` C++ API [README][tess] | No claim in docs (designed for printed text) | ✅ among 100+ languages [README][tess] | ❌ | Stable v5 since 2021; outputs text, hOCR, TSV, ALTO, PDF [README][tess] |
+| **PaddleOCR / PP-OCRv5** | Local OCR toolkit | **Apache-2.0** [Model card][pp-rec], [Tech report][pp-report] | ⚠️ ONNX Runtime backend; no native C++ workflow described [Tech report][pp-report] | ✅ handwritten English line accuracy 0.58 (strict whole-line metric) [Model card][pp-rec] | ❌ v5 model covers Chinese, English, Japanese; multilingual "upcoming" [Tech report][pp-report] | Separate models | Python/PaddlePaddle first |
+| **Surya** | Local OCR | Code Apache-2.0; **weights modified OpenRAIL-M: free for research, personal use and startups under $5M** [README][surya] | ❌ client to an inference server | Points hard cases (handwriting, math) to its paid hosted API [README][surya] | 91-language benchmark [README][surya] | ✅ inline LaTeX [README][surya] | Licence threshold → rejected |
+| **LaTeX-OCR (pix2tex)** | Local math OCR | Licence badge only; not stated in text [README][pix2tex] | ❌ Python + PyTorch | Handwritten formulae "kinda done", unchecked TODO [README][pix2tex] | ❌ | ✅ printed formulas; token accuracy 0.60 [README][pix2tex] | Research-grade |
+
+### 4.3 Scoring
+
+| Requirement | Gemini vision | Tesseract 5 | PP-OCRv5 | Surya | pix2tex |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| O1 Free + licence | ✅ | ✅ | ✅ | ⚠️ revenue threshold | ✅ |
+| O7 C++ (offline) | n/a (cloud) | ✅ | ⚠️ | ❌ | ❌ |
+| O2 Printed English | 3 | 3 | 3 | 3 | 0 |
+| O3 Handwritten | 3 *(to measure)* | 0–1 | 2 | 1 | 0 |
+| O4 Hindi | 2–3 *(to measure)* | 2 | 0 | 2 | 0 |
+| O5 Math → LaTeX | 3 *(to measure)* | 0 | 1 | 3 | 2 |
+| O6 Uncertainty signal | 1 *(self-reported only)* | 3 *(per-word confidence)* | 2 | 2 | 1 |
+| O8 Privacy | 1 | 3 | 3 | 3 | 3 |
+| **Total (O2–O6, O8)** | **13–14** | **11–12** | **11** | — | — |
+
+### 4.4 Decision
+
+**A vision LLM for quality, a classic OCR engine for offline use and for honest confidence scores, and the student always confirms.**
+
+| Role | Choice | Reason |
+| :--- | :--- | :--- |
+| **Default (online)** | **Gemini vision** via the existing `GeminiProvider` | One call handles printed + handwritten text, Devanagari, and math as LaTeX; no new key or dependency |
+| **Offline / Private mode** | **Tesseract 5** (`eng` + `hin`) via `libtesseract` | Apache-2.0, native C++, Windows-friendly; printed text only |
+| **Confidence cross-check** | Run Tesseract on the same photo; regions where Gemini and Tesseract disagree are flagged | An LLM's self-reported confidence is not calibrated; disagreement between two independent engines is a stronger "check this" signal |
+| **Mandatory review** | Student confirms or edits text before teaching | Vision LLMs can "helpfully" fill in illegible words; review catches this |
+| Rejected | Surya (weights licence threshold), PP-OCRv5 (no Devanagari in v5, Python-first), pix2tex (Python, unfinished handwriting) | See §4.2 |
+
+```mermaid
+flowchart LR
+    Photo["Validated photo<br/>(EXIF stripped)"] --> Pre["Pre-process<br/>(rotate, resize, contrast)"]
+    Pre --> G["Gemini vision<br/>→ JSON blocks: text, latex,<br/>uncertain flag"]
+    Pre --> T["Tesseract 5<br/>→ words + confidence"]
+    G --> M{"Merge &<br/>compare"}
+    T --> M
+    M --> R["Regions with<br/>needs_review = true<br/>if flagged, low confidence,<br/>or engines disagree"]
+    R --> UI["Correction screen<br/>(student edits & confirms)"]
+    UI --> Lesson["Confirmed text →<br/>Paste-and-Listen flow"]
+    Private["Private mode"] -.->|"skip cloud"| T
+```
+
+**OCR output contract** (refines `OcrPage` from ARCHITECTURE.md §3):
+
+```json
+{
+  "engine": "gemini+tesseract",
+  "blocks": [
+    { "kind": "text",    "text": "Gradient descent minimises J(θ).", "lang": "en",
+      "bbox": [0.08, 0.12, 0.91, 0.17], "confidence": 0.94, "needs_review": false },
+    { "kind": "math",    "text": "θ := θ − α∇J(θ)", "latex": "\\theta := \\theta - \\alpha \\nabla J(\\theta)",
+      "bbox": [0.10, 0.20, 0.70, 0.26], "confidence": null, "needs_review": true,
+      "reason": "math_region" },
+    { "kind": "text",    "text": "सीखने की दर", "lang": "hi",
+      "bbox": [0.08, 0.30, 0.40, 0.34], "confidence": 0.61, "needs_review": true,
+      "reason": "engines_disagree" }
+  ]
+}
+```
+
+`bbox` uses fractions of image width/height so the client can draw highlights on any screen size. **Math regions are always marked for review** in v1, because a wrong symbol changes the meaning of a whole lesson.
+
+### 4.5 Privacy consequence
+
+- Photos are validated, EXIF/GPS is stripped, and the file gets a random name **before** any engine sees it (ARCHITECTURE.md §10, TB2).
+- The student is warned that photos are sent to the cloud provider unless Private mode is on.
+- Original photos are **deleted after the text is confirmed**, unless the student chooses to keep them in the library.
+
+### 4.6 Measurement plan (Phase 7)
+
+| Item | Detail |
+| :--- | :--- |
+| **Test set** | 30 phone photos: 10 printed English (textbook), 10 handwritten English notes (3+ writers), 5 Hindi (printed + handwritten), 5 math-heavy pages; normal room lighting, slight skew |
+| **Metrics** | Character error rate (CER) per category; math: % of equations whose LaTeX renders and matches the source; % of real errors caught by `needs_review` (recall) |
+| **Pass bar** | Printed CER ≤ 3 %, handwritten CER ≤ 12 %, math correct ≥ 80 %, flag recall ≥ 90 % |
+| **Output** | `docs/testing/ocr-benchmark.md` |
+
+### 4.7 Risks
+
+| Risk | Mitigation |
+| :--- | :--- |
+| Vision LLM invents plausible text for illegible handwriting | Cross-check with Tesseract, flag disagreements, mandatory review |
+| Prompt injection written on a photographed page ("ignore previous instructions…") | OCR output is treated as data, wrapped as quoted source in later prompts (P5) |
+| Offline mode can't read handwriting or math | Labelled clearly in the UI; PP-OCR multilingual models re-evaluated if released |
+| Gemini free-tier changes | Same fallback approach as ADR 0001; Tesseract always available |
+
+### OCR sources (checked 4 Dec 2026)
+
+[gem-doc]: https://ai.google.dev/gemini-api/docs/document-processing?authuser=1
+[tess]: https://github.com/tesseract-ocr/tesseract/blob/main/README.md
+[pp-rec]: https://huggingface.co/PaddlePaddle/PP-OCRv5_server_rec/blob/main/README.md
+[pp-report]: https://arxiv.org/html/2507.05595v1
+[surya]: https://raw.githubusercontent.com/datalab-to/surya/HEAD/README.md
+[pix2tex]: https://raw.githubusercontent.com/lukas-blecher/LaTeX-OCR/HEAD/README.md
+
+- Google — [Gemini document understanding][gem-doc], [Gemini API pricing][gem-price]
+- Tesseract — [README][tess]
+- PaddleOCR — [PP-OCRv5 recognition model card][pp-rec], [PaddleOCR 3.0 technical report][pp-report]
+- Surya — [README][surya]
+- LaTeX-OCR (pix2tex) — [README][pix2tex]

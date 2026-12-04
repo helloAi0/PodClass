@@ -603,7 +603,8 @@ Full threat model: `SECURITY_AND_PRIVACY.md` (Phase 0).
 | ~~Which cloud LLM free tier(s) and optional local runtime~~ | ✅ **Decided:** Gemini free tier (primary) → Groq (fallback) → llama.cpp `llama-server` (offline); see `TECHNOLOGY_COMPARISON.md` §1, ADR 0001 |
 | ~~Which local TTS engine~~ | ✅ **Decided:** sherpa-onnx runtime + Kokoro (English) / Piper (Hindi) voices, Gemini TTS optional, browser fallback; see `TECHNOLOGY_COMPARISON.md` §2, ADR 0002 |
 | ~~Which STT engine~~ | ✅ **Decided:** Groq Whisper (default) → sherpa-onnx local Whisper (offline) + Silero VAD; see `TECHNOLOGY_COMPARISON.md` §3, ADR 0003 |
-| Which OCR engine and voice licences | Phase 0, `TECHNOLOGY_COMPARISON.md`, `LICENCE_INVENTORY.md` |
+| ~~Which OCR engine~~ | ✅ **Decided:** Gemini vision (default) + Tesseract 5 (offline and cross-check), mandatory student review; see `TECHNOLOGY_COMPARISON.md` §4, ADR 0004 |
+| Voice and model licences | Phase 0, Task 10, `LICENCE_INVENTORY.md` |
 | JSON and SQLite libraries for C++ | Phase 0, `TECH_STACK.md` |
 | Audio codec for segments (Opus vs MP3 vs WAV) | Phase 0, `TECHNOLOGY_COMPARISON.md` |
 | Authentication method for hosted deployment | Phase 0, `SECURITY_AND_PRIVACY.md` |
