@@ -8,14 +8,24 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 1 — Windows 11 Development Environment & C++ Fundamentals *(not started)* |
-| **Last completed task** | Phase 0, Task 11 — Phase 0 review and sign-off ✅ **Phase 0 complete** |
-| **Next task** | Phase 1, Task 1 — Windows 11 toolchain setup guide and `scripts/verify-env.ps1` |
+| **Current phase** | Phase 1 — Windows 11 Development Environment & C++ Fundamentals *(in progress)* |
+| **Last completed task** | Phase 1, Task 1 — Windows 11 setup guide and `scripts/verify-env.ps1` (awaiting your Windows run) |
+| **Next task** | Phase 1, Task 2 — `backend/` CMake + vcpkg skeleton with one passing GoogleTest |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
 
 ## Task Log
+
+### Phase 1, Task 1 — Windows 11 Setup Guide and Environment Check
+
+- **Files created or modified:**
+  - `docs/setup/windows-11.md` (created — winget installs for VS Build Tools 2026 with the VCTools workload, CMake, Ninja, Git, Node.js LTS, VS Code; vcpkg clone/bootstrap and permanent `VCPKG_ROOT`; Developer PowerShell; expected output; troubleshooting table; sources)
+  - `scripts/verify-env.ps1` (created — checks MSVC via vswhere, `cl.exe`, CMake ≥ 4.0, Ninja, Git ≥ 2.40, `VCPKG_ROOT`, vcpkg, Node.js ≥ 22, npm, VS Code; exit code 0/1; ASCII-only, PowerShell 5.1 and 7 compatible)
+  - `docs/learning/phase-1-task-1.md` (created — study notes)
+- **Tests run:** PowerShell 7.7 parser: 0 errors. Executed on Linux: correctly FAILs old CMake 3.28, missing vcpkg/MSVC (exit 1); `VCPKG_ROOT` check passes on a valid folder; npm detected. Windows-only paths (vswhere, `cl.exe`, `npm.cmd`) still need a run on the developer's Windows 11 PC.
+- **Dependencies installed:** None in the repo. Developer installs per the guide.
+- **Known limitations:** Gate G1 partly cleared: Build Tools licence follows VS Community terms (Microsoft staff answer); reading the Community licence text itself is still open, as are vcpkg baseline and port names (Task 2).
 
 ### Phase 0, Task 11 — Phase 0 Review and Sign-off
 

@@ -8,7 +8,7 @@ PodClass converts textbooks, lecture notes, photographs of handwritten or printe
 
 ## Project Status
 
-**Phase 0 (research and system design) is complete.** All technology choices are made and recorded; no application code exists yet. Next: Phase 1, setting up the Windows 11 C++ and Node.js toolchain. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Phase 0 (research and system design) is complete. Phase 1 (toolchain) is in progress.** Set up a Windows 11 machine with [docs/setup/windows-11.md](docs/setup/windows-11.md) and check it with `scripts/verify-env.ps1`. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
 
@@ -78,6 +78,7 @@ PodClass converts textbooks, lecture notes, photographs of handwritten or printe
 | [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md) | Phase 0 sign-off: decisions, checks, open gates |
 | [docs/adr/](docs/adr/) | Architecture Decision Records 0001–0006 |
 | [docs/learning/](docs/learning/) | Study notes for every task, with interview questions |
+| [docs/setup/windows-11.md](docs/setup/windows-11.md) | Installing the toolchain on Windows 11 |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, phase by phase |
 
 **Key decisions at a glance**
@@ -127,7 +128,7 @@ Files marked with a phase are created when that phase is reached; see [PROJECT_S
 | Phase | Scope |
 | :--- | :--- |
 | **0** | Research, Feasibility, and System Design ✅ *complete* |
-| **1** | Windows 11 Development Environment (MSVC, CMake, Git, Node.js) & C++ Fundamentals *(next)* |
+| **1** | Windows 11 Development Environment (MSVC, CMake, Git, Node.js) & C++ Fundamentals *(in progress)* |
 | **2** | C++20 Console Prototype (LLM Explanation + C++ TTS Audio Output) |
 | **3** | C++20 HTTP Backend & REST/Streaming API |
 | **4** | React + TypeScript Web Application & Audio Player |

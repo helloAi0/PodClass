@@ -4,6 +4,12 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Phase 1 — Windows 11 Development Environment & C++ Fundamentals (in progress)
+
+#### Added
+- Windows 11 setup guide (`docs/setup/windows-11.md`): winget installs, vcpkg with `VCPKG_ROOT`, Developer PowerShell, troubleshooting.
+- `scripts/verify-env.ps1`: checks the whole toolchain and exits 0 or 1.
+
 ### Phase 0 — Research, Feasibility, and System Design (completed 2026-12-04)
 
 #### Added
