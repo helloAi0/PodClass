@@ -195,7 +195,7 @@ ctest --preset dev
 - GCC 13.3 and Clang 18.1 (`-Werror`): 37/37 pass.
 - ThreadSanitizer: the job tests were repeated 50×, giving 50/50 passes and 0 race reports.
 - AddressSanitizer + UBSan: 37/37, no reports.
-- Windows MSVC: GitHub Actions checks it on push (result recorded in PROJECT_STATUS.md).
+- Windows MSVC 19.52 (GitHub Actions run 47340504604): 37/37 pass. Linux GCC 15.2 CI: 37/37 pass.
 
 ## 10. Common problems
 

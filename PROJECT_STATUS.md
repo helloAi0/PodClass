@@ -26,7 +26,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
   - `backend/CMakeLists.txt` (new sources, `Threads::Threads`)
   - `docs/learning/phase-1-task-3.md` (fundamentals notes: RAII, smart pointers, move semantics, `string_view`, threads)
   - `PROJECT_PLAN.md` (Phase 1 criteria 2–3 ticked)
-- **Tests run:** GCC 13.3 and Clang 18.1, `-Werror`: 37/37. ThreadSanitizer: threaded tests ×50, 0 reports. ASan + UBSan: 37/37 clean. clang-format clean.
+- **Tests run:** GCC 13.3 and Clang 18.1, `-Werror`: 37/37. ThreadSanitizer: threaded tests ×50, 0 reports. ASan + UBSan: 37/37 clean. clang-format clean. CI run 47340504604: Windows MSVC 19.52 37/37, Linux GCC 15.2 37/37.
 - **Known limitations:** Sentence splitting is rule-based (abbreviations like "Dr." will split); good enough for TTS chunking and revisited in Phase 6.
 
 ### Phase 1, Task 2 — Backend Skeleton (CMake + vcpkg + GoogleTest + `Result<T>`)
