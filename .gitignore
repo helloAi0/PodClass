@@ -1,0 +1,52 @@
+# Secrets and local environment variables
+.env
+.env.*
+!.env.example
+
+# C++ / CMake / MSVC build artifacts
+build/
+out/
+cmake-build-*/
+*.exe
+*.obj
+*.o
+*.pdb
+*.lib
+*.dll
+*.so
+.vs/
+CMakeUserPresets.json
+
+# Frontend / Node / Mobile
+node_modules/
+dist/
+.vite/
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/ios/App/Pods/
+
+# Downloaded AI, TTS, STT, and OCR model weights
+models/*.onnx
+models/*.bin
+models/*.gguf
+models/*.pt
+models/*.pth
+models/*.safetensors
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary user uploads and test audio outputs
+temp/
+uploads/
+*.wav
+*.mp3
+*.ogg
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

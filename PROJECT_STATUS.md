@@ -1,0 +1,149 @@
+# PROJECT_STATUS.md
+
+Live milestone tracker for **PodClass**. Updated at the end of every task.
+
+---
+
+## Current Position
+
+| Field | Value |
+| :--- | :--- |
+| **Current phase** | Phase 0 — Research, Feasibility, and System Design |
+| **Last completed task** | Phase 0, Task 9 — Threat model and data-handling rules (`SECURITY_AND_PRIVACY.md`) |
+| **Next task** | Phase 0, Task 10 — Software, model and voice licences (`LICENCE_INVENTORY.md`) |
+
+---
+
+## Task Log
+
+### Phase 0, Task 9 — Security and Privacy
+
+- **Files created or modified:**
+  - `SECURITY_AND_PRIVACY.md` (created — principles, assets and actors, trust-boundary diagram, STRIDE table, OWASP Top 10 for LLM Applications 2025 mapping, layered prompt-injection defences, upload rules, auth/sessions/secrets, browser hardening, abuse and cost limits, data inventory and retention, provider data use and in-app notice, student rights, DPDP Rules 2025 mapping, voice ethics, incident response, Phase 11 security checklist)
+  - `docs/adr/0006-authentication.md` (created)
+  - `ARCHITECTURE.md` (§12 authentication row decided; link to security doc)
+  - `PROJECT_PLAN.md` (Task 9 marked done), `README.md` (structure note)
+  - `docs/learning/phase-0-task-9.md` (created)
+- **Decision:** Local mode bound to `127.0.0.1` with no login; hosted mode email + password (Argon2id via libsodium) with HttpOnly/Secure/SameSite session cookies and a CSRF header; v1 hosted mode for students 18+; model has no tools; photos and question audio deleted after use by default.
+- **Dependencies installed:** None.
+- **Tests run:** Trust-boundary diagram renders with `mmdc`; OWASP and DPDP facts linked to sources checked on 4 Dec 2026.
+- **Known limitations:** Legal mapping is an engineering summary, not legal advice. Rate-limit values are initial guesses to tune in Phase 11. libsodium licence to confirm in Task 10.
+
+### Phase 0, Task 8 — Tech Stack
+
+- **Files created or modified:**
+  - `TECH_STACK.md` (created — stack diagram; HTTP library comparison; backend libraries with versions and licences; MSVC/CMake/Ninja/vcpkg setup with planned `vcpkg.json` and `CMakePresets.json`; backend folder layout; frontend, mobile, tooling and CI choices; version policy; risks; sources)
+  - `docs/adr/0005-http-library.md` (created)
+  - `ARCHITECTURE.md` (§12: HTTP library and JSON/SQLite rows decided; audio codec rescheduled to a Phase 3 spike)
+  - `PROJECT_PLAN.md` (Task 8 marked done)
+  - `docs/learning/phase-0-task-8.md` (created)
+- **Decision:** C++20 on MSVC with CMake 4.4 + Ninja + vcpkg manifest mode; cpp-httplib 0.69 (server, SSE, HTTPS client via OpenSSL); nlohmann/json 3.12 + json-schema-validator; SQLiteCpp 3.3.3; spdlog 1.17; GoogleTest/gMock 1.18. Frontend: React 19.3, TypeScript 7.0, Vite 8.4, KaTeX, Vitest, Playwright, Node.js LTS ≥ 22. Mobile: Capacitor 8.
+- **Dependencies installed:** None (installation happens in Phase 1).
+- **Tests run:** Versions read from official release pages on 4 Dec 2026; both JSON config examples parse; stack diagram renders with `mmdc`.
+- **Known limitations:** Licences marked † are confirmed in Task 10. vcpkg port names and features are confirmed in Phase 1. Audio codec is decided in a Phase 3 spike.
+
+### Phase 0, Task 7 — OCR, Handwriting and Math Recognition
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (§4 OCR: requirements, verified facts for Gemini vision, Tesseract 5, PP-OCRv5, Surya, pix2tex; scoring; decision; OCR pipeline diagram; OCR output JSON contract; privacy rules; benchmark plan; risks; sources)
+  - `docs/adr/0004-ocr-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 OCR row marked decided)
+  - `PROJECT_PLAN.md` (Task 7 marked done)
+  - `docs/learning/phase-0-task-7.md` (created)
+- **Decision:** Gemini vision (default, via existing `GeminiProvider`) + Tesseract 5 `eng`/`hin` via `libtesseract` (offline mode and confidence cross-check); math always flagged; mandatory student review before teaching.
+- **Dependencies installed:** None.
+- **Tests run:** Facts cross-checked against official pages on 4 Dec 2026; all 4 diagrams in `TECHNOLOGY_COMPARISON.md` render with `mmdc`; OCR JSON example parses.
+- **Known limitations:** Gemini handwriting, Hindi and math accuracy are unmeasured until the Phase 7 benchmark. Offline mode reads printed text only.
+
+### Phase 0, Task 6 — Speech-to-Text Engine Comparison
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (§3 STT: requirements, verified facts for Whisper, whisper.cpp, sherpa-onnx, Groq Whisper, browser SpeechRecognition, IndicConformer; scoring; decision; voice-question sequence diagram; privacy rules; benchmark plan; risks; sources)
+  - `docs/adr/0003-stt-engine-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 STT row marked decided)
+  - `PROJECT_PLAN.md` (Task 6 marked done)
+  - `docs/learning/phase-0-task-6.md` (created)
+- **Decision:** Groq `whisper-large-v3-turbo` (default) → sherpa-onnx local multilingual Whisper (offline/private); Silero VAD via sherpa-onnx; browser SpeechRecognition only for optional live captions; whisper.cpp as contingency; IndicConformer as a future Hindi upgrade.
+- **Dependencies installed:** None.
+- **Tests run:** Facts cross-checked against official pages on 3 Dec 2026; all 3 diagrams in `TECHNOLOGY_COMPARISON.md` render with `mmdc`.
+- **Known limitations:** Vendor WER figures use different test sets; real accuracy for Hindi/Hinglish and local CPU latency are unmeasured until Phase 7.
+
+### Phase 0, Task 5 — Text-to-Speech Engine Comparison
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (§2 TTS: requirements, verified facts for sherpa-onnx, Kokoro-82M, Piper, piper1-gpl, Gemini TTS, Indic Parler-TTS, browser Web Speech; espeak-ng GPL finding; scoring; decision; persona mapping; listening-test plan; risks; sources)
+  - `docs/adr/0002-tts-engine-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 TTS row marked decided)
+  - `PROJECT_PLAN.md` (Task 5 marked done)
+  - `docs/learning/phase-0-task-5.md` (created)
+- **Decision:** sherpa-onnx (Apache-2.0, C/C++ API) running Kokoro voices for English and Piper `hi_IN` / Kokoro Hindi voices for Hindi; Gemini TTS as an optional online voice; browser Web Speech API as client fallback.
+- **Dependencies installed:** None.
+- **Tests run:** Facts cross-checked against official pages on 3 Dec 2026; both class diagrams render with `mmdc`.
+- **Known limitations:** Kokoro Hindi is graded C by its authors; local Hindi quality is unproven until the Phase 6 listening test. espeak-ng (GPL-3.0-or-later) is a transitive dependency and must be recorded in `LICENCE_INVENTORY.md`. Exact Hindi Piper voice licences must be read from each model card in Task 10.
+
+### Phase 0, Task 4 — LLM Provider Comparison
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (created — §1 LLM: requirements, verified facts for Gemini, Groq, OpenRouter, llama.cpp, Mistral, Cerebras; scoring; decision; adapter design; privacy consequences; Phase 2 benchmark plan; sources)
+  - `docs/adr/0001-llm-provider-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 LLM row marked decided)
+  - `docs/learning/phase-0-task-4.md` (created)
+- **Decision:** Gemini free tier (primary) → Groq free plan (fallback / fast answers) → llama.cpp `llama-server` (offline / private). Two adapters: `GeminiProvider`, `OpenAICompatibleProvider`.
+- **Dependencies installed:** None.
+- **Tests run:** All facts cross-checked against official pages on 3 Dec 2026; class diagram renders with `mmdc`.
+- **Known limitations:** Gemini per-model free limits are shown only in the AI Studio console (to record in Phase 2). Hindi quality and latency scores are provisional until the Phase 2 benchmark.
+
+### Phase 0, Task 3 — Project Plan
+
+- **Files created or modified:**
+  - `PROJECT_PLAN.md` (created — working method, Definition of Done, roadmap diagram, Phase 0 task breakdown, goal/deliverables/acceptance criteria/risks for Phases 0–11, target metrics, risk register, interview deliverables)
+  - `docs/learning/phase-0-task-3.md` (created)
+  - `PROJECT_STATUS.md` (updated)
+- **Dependencies installed:** None.
+- **Tests run:** Roadmap Mermaid diagram rendered with `mmdc` — pass.
+- **Known limitations:** Target metrics are goals, not measurements; each is first measured in the phase listed in the plan.
+
+### Phase 0, Task 2 — High-Level Architecture
+
+- **Files created or modified:**
+  - `ARCHITECTURE.md` (created — principles, component diagram, backend layering, provider interface sketches, protocol decisions with SSE event contract, 4 sequence diagrams, tutor state machine, ER data model, lesson JSON contract, 3 deployment topologies, trust boundaries, cross-cutting concerns, deferred decisions)
+  - `docs/learning/phase-0-task-2.md` (created — study notes and interview questions)
+  - `PROJECT_STATUS.md` (updated)
+- **Dependencies installed:** None.
+- **Tests run:**
+  - All 12 Mermaid diagrams rendered with Mermaid CLI (`mmdc`) — 12/12 pass (two parse errors from semicolons in sequence messages were found and fixed).
+- **Known limitations:**
+  - Provider, library, codec, and auth choices are intentionally abstract; listed in the "Decisions Deferred" table in `ARCHITECTURE.md`.
+  - Provider interface code is a sketch; final signatures are fixed in Phases 2–3.
+
+### Phase 0, Task 1 — How the Complete Product Works
+
+- **Files created or modified:**
+  - `README.md` (created — product philosophy, Modules A–I, end-to-end lesson flow, system overview, folder structure, phases, security/legal baseline)
+  - `.gitignore` (created — blocks `.env`, C++/CMake build output, `node_modules/`, model weights, local databases, and audio/upload temp files)
+  - `PROJECT_STATUS.md` (created — this tracker)
+  - `docs/learning/phase-0-task-1.md` (created — 13-step study notes for this task, used later for the project deck and PDF)
+- **Dependencies installed:** None (documentation stage; toolchain verification happens in Phase 1).
+- **Tests run:**
+  - Document-structure check: `README.md` contains all five top-level sections (Core Product Philosophy, Functional Modules, System Overview, Development Phases, Security & Legal Baseline) and all nine modules A–I — verified.
+  - Secret-hygiene check: no API keys or tokens in the repository — verified.
+- **Known limitations:**
+  - Specific LLM providers, C++ TTS/STT engines, OCR pipelines, and exact library versions are intentionally undecided and will be evaluated against official documentation in Phase 0, Tasks 4–10.
+  - Native iOS compilation and App Store deployment require macOS + Xcode and cannot be done on Windows 11.
+
+---
+
+## Phase Checklist
+
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–9 of 11 done)*
+- [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
+- [ ] **Phase 2** — C++20 Console Prototype
+- [ ] **Phase 3** — C++20 HTTP Backend & API
+- [ ] **Phase 4** — React + TypeScript Web App & Audio Player
+- [ ] **Phase 5** — Interactive AI Tutor & Interruption
+- [ ] **Phase 6** — Multilingual & Synthetic Voice Personas
+- [ ] **Phase 7** — Photo-to-Notes (OCR) & Voice Input (STT)
+- [ ] **Phase 8** — Podcast Generation Studio
+- [ ] **Phase 9** — Long-Form Listening & Lesson Library
+- [ ] **Phase 10** — PWA, Android & iOS Builds
+- [ ] **Phase 11** — Functional, Edge-Case & Security Testing
