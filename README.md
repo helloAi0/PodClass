@@ -6,6 +6,12 @@ PodClass converts textbooks, lecture notes, photographs of handwritten or printe
 
 ---
 
+## Project Status
+
+**Phase 0 (research and system design) is complete.** All technology choices are made and recorded; no application code exists yet. Next: Phase 1, setting up the Windows 11 C++ and Node.js toolchain. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
+---
+
 ## Core Product Philosophy
 
 1. **Teach, Do Not Merely Read:** Raw academic text is transformed into structured teaching segments that separate visual content (`display_text`, such as LaTeX equations and code) from natural spoken narration (`spoken_text`).
@@ -59,16 +65,44 @@ PodClass converts textbooks, lecture notes, photographs of handwritten or printe
 
 ---
 
+## Documentation
+
+| Document | What it answers |
+| :--- | :--- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the parts fit together: components, protocols, flows, state machine, data model, deployment |
+| [PROJECT_PLAN.md](PROJECT_PLAN.md) | What gets built when, and how each phase is proven done |
+| [TECHNOLOGY_COMPARISON.md](TECHNOLOGY_COMPARISON.md) | Which AI, speech and OCR engines, and why |
+| [TECH_STACK.md](TECH_STACK.md) | Which C++ and frontend libraries, versions and build tools |
+| [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) | Threat model, upload rules, auth, privacy and data-protection mapping |
+| [LICENCE_INVENTORY.md](LICENCE_INVENTORY.md) | Every dependency's licence and our obligations |
+| [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md) | Phase 0 sign-off: decisions, checks, open gates |
+| [docs/adr/](docs/adr/) | Architecture Decision Records 0001–0006 |
+| [docs/learning/](docs/learning/) | Study notes for every task, with interview questions |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, phase by phase |
+
+**Key decisions at a glance**
+
+| Area | Choice |
+| :--- | :--- |
+| LLM | Gemini free tier → Groq fallback → llama.cpp offline ([ADR 0001](docs/adr/0001-llm-provider-strategy.md)) |
+| Text-to-speech | sherpa-onnx with Kokoro (English) / Piper (Hindi) voices; Gemini TTS optional ([ADR 0002](docs/adr/0002-tts-engine-strategy.md)) |
+| Speech-to-text | Groq Whisper → local Whisper via sherpa-onnx, Silero VAD ([ADR 0003](docs/adr/0003-stt-engine-strategy.md)) |
+| Photo-to-Notes | Gemini vision + Tesseract 5 cross-check, student review ([ADR 0004](docs/adr/0004-ocr-strategy.md)) |
+| HTTP | cpp-httplib: REST + Server-Sent Events + HTTPS client ([ADR 0005](docs/adr/0005-http-library.md)) |
+| Auth | Localhost-only locally; Argon2id + HttpOnly cookies when hosted ([ADR 0006](docs/adr/0006-authentication.md)) |
+
+---
+
 ## Repository Structure
 
 ```text
 PodClass/
 ├── README.md                    # Project overview and product model
-├── PROJECT_PLAN.md              # Phased roadmap and acceptance criteria (Phase 0)
+├── PROJECT_PLAN.md              # Phased roadmap and acceptance criteria
 ├── PROJECT_STATUS.md            # Live engineering milestone tracker
-├── ARCHITECTURE.md              # Detailed diagrams and data-flow contracts (Phase 0)
+├── ARCHITECTURE.md              # Detailed diagrams and data-flow contracts
 ├── TECH_STACK.md                # Verified libraries, versions, and build setup
-├── TECHNOLOGY_COMPARISON.md     # Benchmarks and trade-offs for LLM/TTS/STT/OCR (Phase 0)
+├── TECHNOLOGY_COMPARISON.md     # Benchmarks and trade-offs for LLM/TTS/STT/OCR
 ├── SECURITY_AND_PRIVACY.md      # Threat model, upload validation, and data handling
 ├── LICENCE_INVENTORY.md         # Verified software, model, and asset licences
 ├── API_SPECIFICATION.md         # Backend HTTP/streaming endpoint contracts (Phase 3)
@@ -92,8 +126,8 @@ Files marked with a phase are created when that phase is reached; see [PROJECT_S
 
 | Phase | Scope |
 | :--- | :--- |
-| **0** | Research, Feasibility, and System Design *(current)* |
-| **1** | Windows 11 Development Environment (MSVC, CMake, Git, Node.js) & C++ Fundamentals |
+| **0** | Research, Feasibility, and System Design ✅ *complete* |
+| **1** | Windows 11 Development Environment (MSVC, CMake, Git, Node.js) & C++ Fundamentals *(next)* |
 | **2** | C++20 Console Prototype (LLM Explanation + C++ TTS Audio Output) |
 | **3** | C++20 HTTP Backend & REST/Streaming API |
 | **4** | React + TypeScript Web Application & Audio Player |
@@ -118,4 +152,4 @@ Files marked with a phase are created when that phase is reached; see [PROJECT_S
 
 ## Licence
 
-PodClass source code is released under the [MIT License](LICENSE). Third-party models, voices, and libraries carry their own licences, tracked in `LICENCE_INVENTORY.md` (Phase 0).
+PodClass source code is released under the [MIT License](LICENSE). Third-party models, voices, and libraries carry their own licences, tracked in [LICENCE_INVENTORY.md](LICENCE_INVENTORY.md).

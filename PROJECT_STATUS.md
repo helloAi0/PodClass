@@ -8,13 +8,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 10 — Licence inventory (`LICENCE_INVENTORY.md`) |
-| **Next task** | Phase 0, Task 11 — Phase 0 review and sign-off |
+| **Current phase** | Phase 1 — Windows 11 Development Environment & C++ Fundamentals *(not started)* |
+| **Last completed task** | Phase 0, Task 11 — Phase 0 review and sign-off ✅ **Phase 0 complete** |
+| **Next task** | Phase 1, Task 1 — Windows 11 toolchain setup guide and `scripts/verify-env.ps1` |
+| **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 11 — Phase 0 Review and Sign-off
+
+- **Files created or modified:**
+  - `docs/PHASE_0_REVIEW.md` (created — deliverables, final architecture diagram, acceptance-criteria results, automated checks, consistency review, open gates G1–G8, risk update, Phase 1 readiness)
+  - `CHANGELOG.md` (created — Phase 0 entry)
+  - `README.md` (Project Status, Documentation index, key-decisions table; stale labels fixed)
+  - `PROJECT_PLAN.md` (Task 11 done; all Phase 0 acceptance criteria ticked with notes; Phase 1 names vcpkg)
+  - `docs/learning/phase-0-task-11.md` (created — whole-of-Phase-0 revision page)
+- **Tests run:** 27 Markdown files scanned; 20/20 Mermaid diagrams render; 4/4 JSON examples parse; all relative links and anchors resolve; no secrets; 35/35 licences verified (Task 10).
+- **Known limitations:** Gates G1–G8 carried forward; audio codec and REST paths scheduled for Phase 3.
 
 ### Phase 0, Task 10 — Licence Inventory
 
@@ -146,7 +158,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–10 of 11 done)*
+- [x] **Phase 0** — Research, Feasibility, and System Design *(complete, 4 Dec 2026)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API

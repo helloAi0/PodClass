@@ -78,15 +78,15 @@ flowchart LR
 | 8 | C++ library selection (HTTP+SSE server, HTTP client, JSON, SQLite, testing, logging) + frontend stack → `TECH_STACK.md` | ✅ Done |
 | 9 | Threat model and data-handling rules → `SECURITY_AND_PRIVACY.md` | ✅ Done |
 | 10 | Software, model, and voice licences → `LICENCE_INVENTORY.md` | ✅ Done |
-| 11 | Phase 0 review: resolve every row in ARCHITECTURE.md §12 "Decisions Deferred" | ⏳ |
+| 11 | Phase 0 review: resolve every row in ARCHITECTURE.md §12 "Decisions Deferred" | ✅ Done — see `docs/PHASE_0_REVIEW.md` |
 
 **Acceptance criteria**
 
-- [ ] Every Phase 0 document exists and is linked from `README.md`
-- [ ] Each chosen library/engine/provider has: version, official source link, licence, Windows/MSVC compatibility note
-- [ ] At least one **free** option is chosen for LLM, TTS, STT, and OCR
-- [ ] Every row of ARCHITECTURE.md §12 has a decision and a reason
-- [ ] No chosen model or voice has a licence that forbids the intended use
+- [x] Every Phase 0 document exists and is linked from `README.md`
+- [x] Each chosen library/engine/provider has: version, official source link, licence, Windows/MSVC compatibility note *(sherpa-onnx, Tesseract and the local GGUF model are pinned in the phase that first uses them)*
+- [x] At least one **free** option is chosen for LLM, TTS, STT, and OCR
+- [x] Every row of ARCHITECTURE.md §12 has a decision and a reason *(audio codec and exact REST paths are deliberately scheduled for Phase 3)*
+- [x] No chosen model or voice has a licence that forbids the intended use *(Piper Hindi voice and local GGUF model are gated until their licences are read)*
 
 **Risks:** Free-tier limits change without notice → design depends on the `ILLMProvider` interface, not a vendor; keep ≥ 2 candidates per category.
 
@@ -97,7 +97,7 @@ flowchart LR
 **Goal:** A reproducible toolchain and enough modern C++ to build the backend confidently.
 
 **Deliverables**
-- Setup guide `docs/setup/windows-11.md`: Visual Studio Build Tools (MSVC), CMake, Ninja, Git, a C++ package manager (chosen in Task 8), Node.js LTS, VS Code
+- Setup guide `docs/setup/windows-11.md`: Visual Studio Build Tools (MSVC), CMake, Ninja, Git, vcpkg (TECH_STACK.md), Node.js LTS, VS Code
 - `scripts/verify-env.ps1` — prints versions and fails if anything is missing
 - `backend/` CMake skeleton building a "hello" executable and one unit test
 - C++ fundamentals notes: RAII, smart pointers, `std::string_view`, `std::optional`/`std::expected`-style results, move semantics, threads and `std::jthread`/`std::stop_token`
