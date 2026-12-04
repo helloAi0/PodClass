@@ -599,13 +599,13 @@ Full threat model: `SECURITY_AND_PRIVACY.md` (Phase 0).
 
 | Open question | Resolved in |
 | :--- | :--- |
-| Which C++ HTTP library (SSE support, Windows/MSVC friendliness) | Phase 0, Task 4+ (`TECH_STACK.md`) |
+| ~~Which C++ HTTP library~~ | ✅ **Decided:** cpp-httplib 0.69 (server + SSE + HTTPS client); see `TECH_STACK.md` §2.1, ADR 0005 |
 | ~~Which cloud LLM free tier(s) and optional local runtime~~ | ✅ **Decided:** Gemini free tier (primary) → Groq (fallback) → llama.cpp `llama-server` (offline); see `TECHNOLOGY_COMPARISON.md` §1, ADR 0001 |
 | ~~Which local TTS engine~~ | ✅ **Decided:** sherpa-onnx runtime + Kokoro (English) / Piper (Hindi) voices, Gemini TTS optional, browser fallback; see `TECHNOLOGY_COMPARISON.md` §2, ADR 0002 |
 | ~~Which STT engine~~ | ✅ **Decided:** Groq Whisper (default) → sherpa-onnx local Whisper (offline) + Silero VAD; see `TECHNOLOGY_COMPARISON.md` §3, ADR 0003 |
 | ~~Which OCR engine~~ | ✅ **Decided:** Gemini vision (default) + Tesseract 5 (offline and cross-check), mandatory student review; see `TECHNOLOGY_COMPARISON.md` §4, ADR 0004 |
 | Voice and model licences | Phase 0, Task 10, `LICENCE_INVENTORY.md` |
-| JSON and SQLite libraries for C++ | Phase 0, `TECH_STACK.md` |
-| Audio codec for segments (Opus vs MP3 vs WAV) | Phase 0, `TECHNOLOGY_COMPARISON.md` |
+| ~~JSON and SQLite libraries for C++~~ | ✅ **Decided:** nlohmann/json 3.12 + json-schema-validator; SQLiteCpp 3.3.3; see `TECH_STACK.md` §2.2 |
+| Audio codec for segments (Opus vs MP3 vs WAV) | Phase 2 uses WAV (no encoder needed); final compressed format chosen in a Phase 3 spike after testing browser and mobile playback |
 | Authentication method for hosted deployment | Phase 0, `SECURITY_AND_PRIVACY.md` |
 | Exact REST paths and payloads | Phase 3, `API_SPECIFICATION.md` |

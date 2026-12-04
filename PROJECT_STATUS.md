@@ -9,12 +9,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 7 — OCR / handwriting / math recognition comparison (`TECHNOLOGY_COMPARISON.md` §4) |
-| **Next task** | Phase 0, Task 8 — C++ and frontend library selection (`TECH_STACK.md`) |
+| **Last completed task** | Phase 0, Task 8 — C++ and frontend library selection (`TECH_STACK.md`) |
+| **Next task** | Phase 0, Task 9 — Threat model and data-handling rules (`SECURITY_AND_PRIVACY.md`) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 8 — Tech Stack
+
+- **Files created or modified:**
+  - `TECH_STACK.md` (created — stack diagram; HTTP library comparison; backend libraries with versions and licences; MSVC/CMake/Ninja/vcpkg setup with planned `vcpkg.json` and `CMakePresets.json`; backend folder layout; frontend, mobile, tooling and CI choices; version policy; risks; sources)
+  - `docs/adr/0005-http-library.md` (created)
+  - `ARCHITECTURE.md` (§12: HTTP library and JSON/SQLite rows decided; audio codec rescheduled to a Phase 3 spike)
+  - `PROJECT_PLAN.md` (Task 8 marked done)
+  - `docs/learning/phase-0-task-8.md` (created)
+- **Decision:** C++20 on MSVC with CMake 4.4 + Ninja + vcpkg manifest mode; cpp-httplib 0.69 (server, SSE, HTTPS client via OpenSSL); nlohmann/json 3.12 + json-schema-validator; SQLiteCpp 3.3.3; spdlog 1.17; GoogleTest/gMock 1.18. Frontend: React 19.3, TypeScript 7.0, Vite 8.4, KaTeX, Vitest, Playwright, Node.js LTS ≥ 22. Mobile: Capacitor 8.
+- **Dependencies installed:** None (installation happens in Phase 1).
+- **Tests run:** Versions read from official release pages on 4 Dec 2026; both JSON config examples parse; stack diagram renders with `mmdc`.
+- **Known limitations:** Licences marked † are confirmed in Task 10. vcpkg port names and features are confirmed in Phase 1. Audio codec is decided in a Phase 3 spike.
 
 ### Phase 0, Task 7 — OCR, Handwriting and Math Recognition
 
@@ -109,7 +122,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–7 of 11 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–8 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API

@@ -67,7 +67,7 @@ PodClass/
 ├── PROJECT_PLAN.md              # Phased roadmap and acceptance criteria (Phase 0)
 ├── PROJECT_STATUS.md            # Live engineering milestone tracker
 ├── ARCHITECTURE.md              # Detailed diagrams and data-flow contracts (Phase 0)
-├── TECH_STACK.md                # Verified libraries, versions, and build setup (Phase 0)
+├── TECH_STACK.md                # Verified libraries, versions, and build setup
 ├── TECHNOLOGY_COMPARISON.md     # Benchmarks and trade-offs for LLM/TTS/STT/OCR (Phase 0)
 ├── SECURITY_AND_PRIVACY.md      # Threat model, upload validation, and data handling (Phase 0)
 ├── LICENCE_INVENTORY.md         # Verified software, model, and asset licences (Phase 0)
