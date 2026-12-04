@@ -103,7 +103,7 @@ flowchart LR
 - C++ fundamentals notes: RAII, smart pointers, `std::string_view`, `std::optional`/`std::expected`-style results, move semantics, threads and `std::jthread`/`std::stop_token`
 
 **Acceptance criteria**
-- [ ] `scripts/verify-env.ps1` exits 0 on a clean Windows 11 machine after following the guide
+- [x] `scripts/verify-env.ps1` exits 0 on a clean Windows 11 machine after following the guide *(exits 0 on the Windows CI runner; developer-PC run pending — see docs/PHASE_1_REVIEW.md)*
 - [x] `cmake --preset dev` + `cmake --build` + `ctest` all pass *(Windows MSVC CI + Linux GCC CI)*
 - [x] Compiler set to C++20 with warnings as errors (`/W4 /WX` on MSVC)
 

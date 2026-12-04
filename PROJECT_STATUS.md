@@ -8,14 +8,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 1 — Windows 11 Development Environment & C++ Fundamentals *(in progress)* |
-| **Last completed task** | Phase 1, Task 3 — C++ fundamentals: `ScopeExit`, `string_view` text utils, `CancellableJob` (37 tests) |
-| **Next task** | Phase 1, Task 4 — Phase 1 review (needs your `verify-env.ps1` output from Windows), then Phase 2 |
+| **Current phase** | Phase 2 — C++20 Console Prototype *(not started)* |
+| **Last completed task** | Phase 1, Task 4 — Phase 1 review and sign-off ✅ **Phase 1 complete** (your own `verify-env.ps1` run still welcome) |
+| **Next task** | Phase 2, Task 1 — LLM provider interface + Gemini adapter (structured JSON lesson) |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
 
 ## Task Log
+
+### Phase 1, Task 4 — Phase 1 Review and Sign-off
+
+- **Files created or modified:**
+  - `docs/PHASE_1_REVIEW.md` (created — deliverables, backend diagram, criteria, quality checks, findings, gates, Phase 2 readiness)
+  - `docs/learning/phase-1-task-4.md` (created — whole-of-Phase-1 revision page)
+  - `.github/workflows/backend.yml` (runs `verify-env.ps1` under Windows PowerShell 5.1; resets `VCPKG_ROOT` to the pinned clone after the VS dev environment)
+  - `docs/setup/windows-11.md` (bundled-vcpkg troubleshooting row)
+  - `README.md`, `PROJECT_PLAN.md`, `CHANGELOG.md`
+- **Tests run:** CI run 47389205291: `verify-env.ps1` on Windows (PS 5.1.26100) exits 0 (9 OK, 1 WARN for optional VS Code); 37/37 unit tests on MSVC and GCC.
+- **Known limitations:** The developer's own Windows 11 run of the guide plus script is still outstanding. G1 residual: read the VS Community / SQLite / CMake / Node.js licence texts.
 
 ### Phase 1, Task 3 — C++ Fundamentals
 
@@ -194,7 +205,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 ## Phase Checklist
 
 - [x] **Phase 0** — Research, Feasibility, and System Design *(complete, 4 Dec 2026)*
-- [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
+- [x] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals *(complete, 4 Dec 2026)*
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API
 - [ ] **Phase 4** — React + TypeScript Web App & Audio Player

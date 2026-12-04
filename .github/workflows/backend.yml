@@ -45,6 +45,13 @@ jobs:
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@7defe9254715b088f12dddd9942945a3d75cdad5 # v1.9.0
 
+      # The VS developer environment sets VCPKG_ROOT to Visual Studio's bundled
+      # vcpkg. Point it back at our clone so CI uses the pinned checkout.
+      - name: Use our vcpkg clone
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "VCPKG_ROOT=$GITHUB_WORKSPACE/vcpkg" >> "$GITHUB_ENV"
+
       - name: Install Ninja (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ninja-build

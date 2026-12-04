@@ -176,6 +176,7 @@ Exact versions will differ; what matters is **no `[FAIL]` lines and exit code 0*
 | `[FAIL] MSVC (VS)` but Visual Studio is installed | The C++ workload wasn't selected | Open **Visual Studio Installer → Modify →** tick "Desktop development with C++" |
 | `cl.exe` not found when building | Normal PowerShell, not the Developer one | Use **Developer PowerShell for VS**, or let VS Code CMake Tools select the MSVC kit |
 | vcpkg build fails with path errors | vcpkg or the repo in a long path or a path with spaces | Keep both short, e.g. `C:\dev\vcpkg` and `C:\dev\PodClass` |
+| In **Developer PowerShell for VS**, `$env:VCPKG_ROOT` shows `...\Microsoft Visual Studio\18\...\VC\vcpkg` | The VS developer environment sets `VCPKG_ROOT` to Visual Studio's bundled vcpkg (seen on the CI runner) | Either copy works: library versions come from the `builtin-baseline` in `vcpkg.json`, not from the vcpkg copy. To use your own clone in that shell: `$env:VCPKG_ROOT = "C:\dev\vcpkg"` |
 | `VCPKG_ROOT` empty after setting it | The current terminal keeps the old environment | Reopen the terminal; `SetEnvironmentVariable(..., "User")` only affects new processes |
 | Corporate antivirus slows builds massively | Real-time scanning of build folders | Ask IT to exclude `C:\dev\` (don't disable protection yourself) |
 

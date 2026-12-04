@@ -4,7 +4,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-### Phase 1 — Windows 11 Development Environment & C++ Fundamentals (in progress)
+### Phase 1 — Windows 11 Development Environment & C++ Fundamentals (completed 2026-12-04)
 
 #### Added
 - Windows 11 setup guide (`docs/setup/windows-11.md`): winget installs, vcpkg with `VCPKG_ROOT`, Developer PowerShell, troubleshooting.
@@ -15,8 +15,11 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 - `ScopeExit` RAII guard; `text::trim`, `text::split_sentences` (English, Hindi danda, Hinglish), `text::count_words`.
 - `jobs::CancellableJob` (`std::jthread` + `std::stop_token`) and `jobs::interruptible_sleep`: the basis of interrupt handling. 37 unit tests in total.
 
+- Phase 1 review and sign-off (`docs/PHASE_1_REVIEW.md`); `verify-env.ps1` runs in Windows CI.
+
 #### Fixed
 - TECH_STACK.md: vcpkg port name is `json-schema-validator`.
+- CI: reset `VCPKG_ROOT` after the VS developer environment overrides it with the bundled vcpkg.
 
 ### Phase 0 — Research, Feasibility, and System Design (completed 2026-12-04)
 
