@@ -70,7 +70,7 @@ PodClass/
 ├── TECH_STACK.md                # Verified libraries, versions, and build setup
 ├── TECHNOLOGY_COMPARISON.md     # Benchmarks and trade-offs for LLM/TTS/STT/OCR (Phase 0)
 ├── SECURITY_AND_PRIVACY.md      # Threat model, upload validation, and data handling
-├── LICENCE_INVENTORY.md         # Verified software, model, and asset licences (Phase 0)
+├── LICENCE_INVENTORY.md         # Verified software, model, and asset licences
 ├── API_SPECIFICATION.md         # Backend HTTP/streaming endpoint contracts (Phase 3)
 ├── CHANGELOG.md                 # Versioned release notes
 ├── LICENSE                      # MIT

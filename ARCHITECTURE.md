@@ -604,7 +604,7 @@ Full threat model: [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md).
 | ~~Which local TTS engine~~ | ✅ **Decided:** sherpa-onnx runtime + Kokoro (English) / Piper (Hindi) voices, Gemini TTS optional, browser fallback; see `TECHNOLOGY_COMPARISON.md` §2, ADR 0002 |
 | ~~Which STT engine~~ | ✅ **Decided:** Groq Whisper (default) → sherpa-onnx local Whisper (offline) + Silero VAD; see `TECHNOLOGY_COMPARISON.md` §3, ADR 0003 |
 | ~~Which OCR engine~~ | ✅ **Decided:** Gemini vision (default) + Tesseract 5 (offline and cross-check), mandatory student review; see `TECHNOLOGY_COMPARISON.md` §4, ADR 0004 |
-| Voice and model licences | Phase 0, Task 10, `LICENCE_INVENTORY.md` |
+| ~~Voice and model licences~~ | ✅ **Decided:** licence policy + verified inventory; Piper Hindi voice gated before Phase 6, local GGUF model before Phase 2; see `LICENCE_INVENTORY.md` |
 | ~~JSON and SQLite libraries for C++~~ | ✅ **Decided:** nlohmann/json 3.12 + json-schema-validator; SQLiteCpp 3.3.3; see `TECH_STACK.md` §2.2 |
 | Audio codec for segments (Opus vs MP3 vs WAV) | Phase 2 uses WAV (no encoder needed); final compressed format chosen in a Phase 3 spike after testing browser and mobile playback |
 | ~~Authentication method for hosted deployment~~ | ✅ **Decided:** local mode bound to `127.0.0.1`, no login; hosted mode email + password (Argon2id) with HttpOnly session cookies; see `SECURITY_AND_PRIVACY.md` §6, ADR 0006 |

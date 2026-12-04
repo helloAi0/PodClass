@@ -9,12 +9,23 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 9 — Threat model and data-handling rules (`SECURITY_AND_PRIVACY.md`) |
-| **Next task** | Phase 0, Task 10 — Software, model and voice licences (`LICENCE_INVENTORY.md`) |
+| **Last completed task** | Phase 0, Task 10 — Licence inventory (`LICENCE_INVENTORY.md`) |
+| **Next task** | Phase 0, Task 11 — Phase 0 review and sign-off |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 10 — Licence Inventory
+
+- **Files created or modified:**
+  - `LICENCE_INVENTORY.md` (created — licence policy; backend, frontend/mobile, dev-tool, model/voice and cloud-service inventories; espeak-ng GPL-3.0 analysis; obligations checklist)
+  - `TECH_STACK.md` († licences now confirmed), `ARCHITECTURE.md` (§12 licences row decided), `PROJECT_PLAN.md` (Task 10 done), `README.md`
+  - `docs/learning/phase-0-task-10.md` (created)
+- **Result:** 35 licence files fetched from official GitHub repositories and identified from their text — all matched expectations. Frontend and mobile ship only MIT code. espeak-ng (GPL-3.0) is server-side only; on-device TTS now requires a licence review.
+- **Dependencies installed:** None.
+- **Tests run:** Automated licence-text identification for 35 repositories — 35/35 as expected.
+- **Known limitations / gates:** Piper Hindi voice MODEL_CARD must be read before Phase 6; local GGUF model licence before Phase 2; SQLite, CMake, Node.js and MSVC terms re-confirmed at install in Phase 1; whether the sherpa-onnx build includes espeak-ng is confirmed in the Phase 2 spike.
 
 ### Phase 0, Task 9 — Security and Privacy
 
@@ -135,7 +146,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–9 of 11 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–10 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API

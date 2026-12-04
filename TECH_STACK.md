@@ -4,7 +4,7 @@ The concrete libraries, tools and versions used to build PodClass. AI and speech
 
 *Checked: 4 December 2026.* Versions marked with a date were read from the project's official page on that day. The exact versions used are **pinned** by `vcpkg.json` (`builtin-baseline`) and `package-lock.json` when each phase starts, and recorded in `PROJECT_STATUS.md`.
 
-Licences marked **†** are well known but were not re-read today. They are confirmed in `LICENCE_INVENTORY.md` (Phase 0, Task 10).
+Licences marked **†** were confirmed from each project's own licence file in [LICENCE_INVENTORY.md](LICENCE_INVENTORY.md) (Phase 0, Task 10); all matched.
 
 ---
 
