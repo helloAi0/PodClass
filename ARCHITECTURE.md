@@ -581,7 +581,7 @@ flowchart LR
 | **TB2** Uploads → Gateway | Content-type sniffing, max size/dimensions, filename regeneration, metadata stripping |
 | **TB3** LLM → Core | Strict schema validation, length caps, HTML/script sanitisation before rendering `display_text` |
 
-Full threat model: `SECURITY_AND_PRIVACY.md` (Phase 0).
+Full threat model: [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md).
 
 ---
 
@@ -607,5 +607,5 @@ Full threat model: `SECURITY_AND_PRIVACY.md` (Phase 0).
 | Voice and model licences | Phase 0, Task 10, `LICENCE_INVENTORY.md` |
 | ~~JSON and SQLite libraries for C++~~ | ✅ **Decided:** nlohmann/json 3.12 + json-schema-validator; SQLiteCpp 3.3.3; see `TECH_STACK.md` §2.2 |
 | Audio codec for segments (Opus vs MP3 vs WAV) | Phase 2 uses WAV (no encoder needed); final compressed format chosen in a Phase 3 spike after testing browser and mobile playback |
-| Authentication method for hosted deployment | Phase 0, `SECURITY_AND_PRIVACY.md` |
+| ~~Authentication method for hosted deployment~~ | ✅ **Decided:** local mode bound to `127.0.0.1`, no login; hosted mode email + password (Argon2id) with HttpOnly session cookies; see `SECURITY_AND_PRIVACY.md` §6, ADR 0006 |
 | Exact REST paths and payloads | Phase 3, `API_SPECIFICATION.md` |

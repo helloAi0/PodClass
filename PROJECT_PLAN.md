@@ -76,7 +76,7 @@ flowchart LR
 | 6 | Speech-to-text engine comparison → §STT | ✅ Done |
 | 7 | OCR / handwriting / math recognition comparison → §OCR | ✅ Done |
 | 8 | C++ library selection (HTTP+SSE server, HTTP client, JSON, SQLite, testing, logging) + frontend stack → `TECH_STACK.md` | ✅ Done |
-| 9 | Threat model and data-handling rules → `SECURITY_AND_PRIVACY.md` | ⏳ |
+| 9 | Threat model and data-handling rules → `SECURITY_AND_PRIVACY.md` | ✅ Done |
 | 10 | Software, model, and voice licences → `LICENCE_INVENTORY.md` | ⏳ |
 | 11 | Phase 0 review: resolve every row in ARCHITECTURE.md §12 "Decisions Deferred" | ⏳ |
 

@@ -9,12 +9,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 8 — C++ and frontend library selection (`TECH_STACK.md`) |
-| **Next task** | Phase 0, Task 9 — Threat model and data-handling rules (`SECURITY_AND_PRIVACY.md`) |
+| **Last completed task** | Phase 0, Task 9 — Threat model and data-handling rules (`SECURITY_AND_PRIVACY.md`) |
+| **Next task** | Phase 0, Task 10 — Software, model and voice licences (`LICENCE_INVENTORY.md`) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 9 — Security and Privacy
+
+- **Files created or modified:**
+  - `SECURITY_AND_PRIVACY.md` (created — principles, assets and actors, trust-boundary diagram, STRIDE table, OWASP Top 10 for LLM Applications 2025 mapping, layered prompt-injection defences, upload rules, auth/sessions/secrets, browser hardening, abuse and cost limits, data inventory and retention, provider data use and in-app notice, student rights, DPDP Rules 2025 mapping, voice ethics, incident response, Phase 11 security checklist)
+  - `docs/adr/0006-authentication.md` (created)
+  - `ARCHITECTURE.md` (§12 authentication row decided; link to security doc)
+  - `PROJECT_PLAN.md` (Task 9 marked done), `README.md` (structure note)
+  - `docs/learning/phase-0-task-9.md` (created)
+- **Decision:** Local mode bound to `127.0.0.1` with no login; hosted mode email + password (Argon2id via libsodium) with HttpOnly/Secure/SameSite session cookies and a CSRF header; v1 hosted mode for students 18+; model has no tools; photos and question audio deleted after use by default.
+- **Dependencies installed:** None.
+- **Tests run:** Trust-boundary diagram renders with `mmdc`; OWASP and DPDP facts linked to sources checked on 4 Dec 2026.
+- **Known limitations:** Legal mapping is an engineering summary, not legal advice. Rate-limit values are initial guesses to tune in Phase 11. libsodium licence to confirm in Task 10.
 
 ### Phase 0, Task 8 — Tech Stack
 
@@ -122,7 +135,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–8 of 11 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–9 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API
