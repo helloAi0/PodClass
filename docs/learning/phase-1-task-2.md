@@ -148,7 +148,7 @@ Backend skeleton OK. HTTP server arrives in Phase 3.
 - GCC with AddressSanitizer and UndefinedBehaviorSanitizer: 14/14 pass, no reports.
 - `clang-format --dry-run --Werror`: clean.
 
-This sandbox blocks vcpkg's source downloads (GitHub archive URLs return 403), so these runs used Ubuntu's GoogleTest 1.14. The MSVC + vcpkg path is proven by the **Windows CI job**, and by your run.
+This sandbox blocks vcpkg's source downloads (GitHub archive URLs return 403), so these runs used Ubuntu's GoogleTest 1.14. The MSVC + vcpkg path is proven by the **Windows CI job** (run 47334065525, commit `0457422`): MSVC 19.52 (Visual Studio 2026) with vcpkg `gtest` 1.18.0 gave `100% tests passed out of 14` and `PodClass 0.1.0 (MSVC 19.52.37029.0, C++20)`. Linux GCC CI is also green.
 
 ## 10. Common problems
 

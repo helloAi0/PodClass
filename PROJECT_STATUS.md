@@ -26,7 +26,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
   - `.clang-format`; `.github/workflows/backend.yml` (Windows MSVC + Linux GCC; CI brought forward from Phase 2)
   - `TECH_STACK.md` (pinned baseline and port versions; port name correction; flags; layout)
   - `docs/learning/phase-1-task-2.md` (created)
-- **Tests run:** GCC 13.3 and Clang 18.1, `-Werror`: 14/14 pass. GCC ASan + UBSan: 14/14, no reports. `clang-format --dry-run --Werror` clean. Workflow YAML parses. The vcpkg path couldn't run in the sandbox (GitHub archive downloads blocked, HTTP 403), so local runs used Ubuntu GoogleTest 1.14; MSVC + vcpkg is verified by the Windows CI job.
+- **Tests run:** GCC 13.3 and Clang 18.1, `-Werror`: 14/14 pass. GCC ASan + UBSan: 14/14, no reports. `clang-format --dry-run --Werror` clean. Workflow YAML parses. The vcpkg path couldn't run in the sandbox (GitHub archive downloads blocked, HTTP 403), so local runs used Ubuntu GoogleTest 1.14; MSVC + vcpkg verified by GitHub Actions run 47334065525: Windows MSVC 19.52 with vcpkg gtest 1.18.0, 14/14 pass; Linux GCC job also green.
 - **Dependencies installed:** `gtest` 1.18.0 via vcpkg (on the developer machine / CI).
 - **Gate G1 progress:** vcpkg baseline pinned ✅; port names confirmed ✅ (`json-schema-validator`, not `nlohmann-json-schema-validator`); port versions at baseline recorded in TECH_STACK.md ✅. Still open: reading the VS Community licence text, SQLite/CMake/Node terms.
 
