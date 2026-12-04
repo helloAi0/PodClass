@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "podclass-backend",
+  "version-semver": "0.1.0",
+  "description": "PodClass C++20 backend",
+  "license": "MIT",
+  "dependencies": [
+    "gtest"
+  ],
+  "builtin-baseline": "ce8bee37fe721f950c78224cda5983aef6626ad5"
+}

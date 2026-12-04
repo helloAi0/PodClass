@@ -9,13 +9,26 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 1 — Windows 11 Development Environment & C++ Fundamentals *(in progress)* |
-| **Last completed task** | Phase 1, Task 1 — Windows 11 setup guide and `scripts/verify-env.ps1` (awaiting your Windows run) |
-| **Next task** | Phase 1, Task 2 — `backend/` CMake + vcpkg skeleton with one passing GoogleTest |
+| **Last completed task** | Phase 1, Task 2 — `backend/` CMake + vcpkg skeleton, `Result<T>`, 14 GoogleTests, CI |
+| **Next task** | Phase 1, Task 3 — C++ fundamentals (RAII, smart pointers, `string_view`, move semantics, `jthread`/`stop_token`) with tests |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
 
 ## Task Log
+
+### Phase 1, Task 2 — Backend Skeleton (CMake + vcpkg + GoogleTest + `Result<T>`)
+
+- **Files created or modified:**
+  - `backend/CMakeLists.txt`, `backend/CMakePresets.json` (dev/release configure, build and test presets), `backend/vcpkg.json` (baseline `ce8bee37fe721f950c78224cda5983aef6626ad5`, `gtest` only)
+  - `backend/src/main.cpp`, `backend/src/config/build_info.{hpp,cpp,hpp.in}`, `backend/src/domain/{error.hpp,error.cpp,result.hpp}`
+  - `backend/tests/unit/{result_test.cpp,build_info_test.cpp}` (14 tests)
+  - `.clang-format`; `.github/workflows/backend.yml` (Windows MSVC + Linux GCC; CI brought forward from Phase 2)
+  - `TECH_STACK.md` (pinned baseline and port versions; port name correction; flags; layout)
+  - `docs/learning/phase-1-task-2.md` (created)
+- **Tests run:** GCC 13.3 and Clang 18.1, `-Werror`: 14/14 pass. GCC ASan + UBSan: 14/14, no reports. `clang-format --dry-run --Werror` clean. Workflow YAML parses. The vcpkg path couldn't run in the sandbox (GitHub archive downloads blocked, HTTP 403), so local runs used Ubuntu GoogleTest 1.14; MSVC + vcpkg is verified by the Windows CI job.
+- **Dependencies installed:** `gtest` 1.18.0 via vcpkg (on the developer machine / CI).
+- **Gate G1 progress:** vcpkg baseline pinned ✅; port names confirmed ✅ (`json-schema-validator`, not `nlohmann-json-schema-validator`); port versions at baseline recorded in TECH_STACK.md ✅. Still open: reading the VS Community licence text, SQLite/CMake/Node terms.
 
 ### Phase 1, Task 1 — Windows 11 Setup Guide and Environment Check
 

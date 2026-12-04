@@ -1,0 +1,13 @@
+# PodClass C++ formatting. Run: clang-format -i backend/src/**/*.cpp backend/src/**/*.hpp
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++20
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+PointerAlignment: Left
+DerivePointerAlignment: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+IncludeBlocks: Regroup
+SortIncludes: CaseSensitive

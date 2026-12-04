@@ -1,0 +1,71 @@
+# Builds the C++20 backend and runs its unit tests on every push and pull request.
+# Windows + MSVC is the primary target (the developer's platform); Linux + GCC
+# keeps the code portable for hosted deployment.
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows MSVC
+            os: windows-latest
+          - name: Linux GCC
+            os: ubuntu-latest
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      VCPKG_DISABLE_METRICS: "1"
+    steps:
+      - name: Check out PodClass
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up vcpkg at the pinned baseline
+        shell: bash
+        run: |
+          BASELINE=$(python3 -c "import json;print(json.load(open('backend/vcpkg.json'))['builtin-baseline'])")
+          git clone https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" checkout "$BASELINE"
+          if [ "$RUNNER_OS" = "Windows" ]; then "$VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics; else "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics; fi
+
+      - name: Set up the MSVC developer environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@7defe9254715b088f12dddd9942945a3d75cdad5 # v1.9.0
+
+      - name: Install Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Tool versions
+        shell: bash
+        run: cmake --version && ninja --version
+
+      - name: Configure (cmake --preset dev)
+        working-directory: backend
+        run: cmake --preset dev
+
+      - name: Build
+        working-directory: backend
+        run: cmake --build --preset dev
+
+      - name: Run unit tests
+        working-directory: backend
+        run: ctest --preset dev
+
+      - name: Run the server binary
+        working-directory: backend
+        shell: bash
+        run: ./build/dev/podclass_server

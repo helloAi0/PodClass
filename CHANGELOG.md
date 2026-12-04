@@ -9,6 +9,12 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 #### Added
 - Windows 11 setup guide (`docs/setup/windows-11.md`): winget installs, vcpkg with `VCPKG_ROOT`, Developer PowerShell, troubleshooting.
 - `scripts/verify-env.ps1`: checks the whole toolchain and exits 0 or 1.
+- `backend/` C++20 skeleton: CMake presets, vcpkg manifest pinned to baseline `ce8bee37`, `podclass_core` library, `podclass_server` executable.
+- `Result<T>` / `Error` / `ErrorCode` for error handling without exceptions, with 14 GoogleTest unit tests.
+- `.clang-format` and GitHub Actions CI (Windows MSVC + Linux GCC).
+
+#### Fixed
+- TECH_STACK.md: vcpkg port name is `json-schema-validator`.
 
 ### Phase 0 — Research, Feasibility, and System Design (completed 2026-12-04)
 

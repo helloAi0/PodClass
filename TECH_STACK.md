@@ -31,7 +31,7 @@ flowchart TB
         SP["sherpa-onnx · Tesseract 5<br/>(speech & OCR, ADRs 0002–0004)"]
     end
     subgraph TOOLS["Build & Tooling"]
-        CM["CMake 4.4 + Ninja + presets"]
+        CM["CMake 4.x + Ninja + presets"]
         VC["vcpkg (manifest mode)"]
         N["Node.js LTS (≥ 22)"]
         GH["Git + GitHub Actions"]
@@ -88,51 +88,32 @@ See [ADR 0005](docs/adr/0005-http-library.md).
 | Tool | Version (checked) | Role |
 | :--- | :--- | :--- |
 | **MSVC** (Visual Studio Build Tools, "Desktop development with C++") | Latest, C++20 mode | Primary Windows compiler |
-| **CMake** | 4.4.2 (3 Aug 2026) [Announcement][cmake] | Build description; `CMakePresets.json` for one-command builds |
-| **Ninja** | Bundled with Visual Studio | Fast generator |
+| **CMake** | 4.x; minimum 3.25 in `CMakeLists.txt` (presets v6). Latest announced: 4.4.2 (3 Aug 2026) [Announcement][cmake]; tested with 4.5.1 from PyPI | Build description; `CMakePresets.json` for one-command builds |
+| **Ninja** | Bundled with Visual Studio, or `winget install Ninja-build.Ninja` | Fast generator |
 | **vcpkg** (manifest mode) | Baseline pinned per phase | Installs C++ dependencies per project into `vcpkg_installed/` [vcpkg + CMake][vcpkg] |
 
 **Why vcpkg over Conan?** It is Microsoft's own tool, integrates with Visual Studio and CMake through one toolchain file, and has ports for every library above. Manifest mode with a `builtin-baseline` gives reproducible versions [vcpkg manifest mode][vcpkg].
 
-Planned `backend/vcpkg.json` (Phase 1; baseline SHA filled in then; port names and features are confirmed against the vcpkg registry at that point):
+**Pinned (Phase 1, Task 2):** [`backend/vcpkg.json`](backend/vcpkg.json) uses `builtin-baseline` **`ce8bee37fe721f950c78224cda5983aef6626ad5`** (vcpkg `master`, 4 Dec 2026). At this baseline the ports are: `gtest` 1.18.0, `cpp-httplib` 0.69.0 (features `openssl`, `zlib`, `brotli`, `zstd`), `nlohmann-json` 3.12.0, `json-schema-validator` 2.4.0, `sqlitecpp` 3.3.3, `spdlog` 1.17.0.
+
+**Correction found while pinning:** the schema validator's vcpkg port is called **`json-schema-validator`**, not `nlohmann-json-schema-validator`.
+
+Dependencies are added to `vcpkg.json` **in the task that first uses them**, so each one is justified and tested when it arrives. Today only `gtest` is listed:
 
 ```json
 {
   "name": "podclass-backend",
-  "version-string": "0.1.0",
-  "dependencies": [
-    { "name": "cpp-httplib", "features": ["openssl"] },
-    "nlohmann-json",
-    "nlohmann-json-schema-validator",
-    "sqlitecpp",
-    "spdlog",
-    "gtest"
-  ],
-  "builtin-baseline": "<vcpkg commit SHA pinned in Phase 1>"
+  "version-semver": "0.1.0",
+  "dependencies": ["gtest"],
+  "builtin-baseline": "ce8bee37fe721f950c78224cda5983aef6626ad5"
 }
 ```
 
-Planned `backend/CMakePresets.json` (excerpt):
+Planned additions: `cpp-httplib` with `openssl` (Phase 2, provider calls), `nlohmann-json` and `json-schema-validator` (Phase 2), `spdlog` (Phase 2), `sqlitecpp` (Phase 3).
 
-```json
-{
-  "version": 6,
-  "configurePresets": [
-    {
-      "name": "dev",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/dev",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_STANDARD": "20",
-        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
-      }
-    }
-  ]
-}
-```
+[`backend/CMakePresets.json`](backend/CMakePresets.json) defines `dev` (Debug) and `release` configure, build and test presets. All use Ninja, `build/<preset>` and the vcpkg toolchain from `$env{VCPKG_ROOT}`. The C++ standard is set in `CMakeLists.txt` (`CMAKE_CXX_STANDARD 20`, extensions off), not in the preset.
 
-Compiler flags: `/W4 /WX /permissive- /utf-8` on MSVC (warnings as errors, standards conformance, UTF-8 source and execution charset, which matters for Hindi text).
+Compiler flags: `/W4 /WX /permissive- /utf-8 /Zc:__cplusplus` on MSVC (warnings as errors, standards conformance, UTF-8 source and execution charset, which matters for Hindi text, and a truthful `__cplusplus`). On GCC/Clang: `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Werror`. The flags are applied only to our own targets, through an `INTERFACE` library, never to vcpkg's libraries.
 
 ### 2.4 Backend folder layout
 
@@ -146,11 +127,11 @@ backend/
 │   ├── transport/               # cpp-httplib server, SSE writer (only place that includes httplib.h)
 │   ├── api/                     # controllers: lessons, sessions, podcasts, library, ocr, stt
 │   ├── services/                # ExplanationEngine, TutorService, PodcastStudio, LongFormPlanner
-│   ├── domain/                  # Lesson, Segment, Session, TutorStateMachine, Result<T>
+│   ├── domain/                  # Lesson, Segment, Session, TutorStateMachine, Result<T>, Error
 │   ├── jobs/                    # JobScheduler, CancellationToken, EventHub
 │   ├── providers/               # ILLMProvider, ITTSEngine, ISTTEngine, IOCREngine + adapters
 │   ├── storage/                 # SQLite repositories, migrations, audio store
-│   └── config/                  # .env loading, settings validation
+│   └── config/                  # build info (generated version header), .env loading, settings validation
 ├── schemas/                     # lesson.schema.json, ocr.schema.json, podcast.schema.json
 └── tests/
     ├── unit/                    # GoogleTest + gMock
