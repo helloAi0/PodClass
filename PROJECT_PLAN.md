@@ -104,8 +104,8 @@ flowchart LR
 
 **Acceptance criteria**
 - [ ] `scripts/verify-env.ps1` exits 0 on a clean Windows 11 machine after following the guide
-- [ ] `cmake --preset dev` + `cmake --build` + `ctest` all pass
-- [ ] Compiler set to C++20 with warnings as errors (`/W4 /WX` on MSVC)
+- [x] `cmake --preset dev` + `cmake --build` + `ctest` all pass *(Windows MSVC CI + Linux GCC CI)*
+- [x] Compiler set to C++20 with warnings as errors (`/W4 /WX` on MSVC)
 
 **Risks:** PATH and multiple-compiler conflicts on Windows → use the "Developer PowerShell for VS" and CMake presets.
 

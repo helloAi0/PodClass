@@ -12,6 +12,8 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 - `backend/` C++20 skeleton: CMake presets, vcpkg manifest pinned to baseline `ce8bee37`, `podclass_core` library, `podclass_server` executable.
 - `Result<T>` / `Error` / `ErrorCode` for error handling without exceptions, with 14 GoogleTest unit tests.
 - `.clang-format` and GitHub Actions CI (Windows MSVC + Linux GCC).
+- `ScopeExit` RAII guard; `text::trim`, `text::split_sentences` (English, Hindi danda, Hinglish), `text::count_words`.
+- `jobs::CancellableJob` (`std::jthread` + `std::stop_token`) and `jobs::interruptible_sleep`: the basis of interrupt handling. 37 unit tests in total.
 
 #### Fixed
 - TECH_STACK.md: vcpkg port name is `json-schema-validator`.

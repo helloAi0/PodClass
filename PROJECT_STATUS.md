@@ -9,13 +9,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 1 — Windows 11 Development Environment & C++ Fundamentals *(in progress)* |
-| **Last completed task** | Phase 1, Task 2 — `backend/` CMake + vcpkg skeleton, `Result<T>`, 14 GoogleTests, CI |
-| **Next task** | Phase 1, Task 3 — C++ fundamentals (RAII, smart pointers, `string_view`, move semantics, `jthread`/`stop_token`) with tests |
+| **Last completed task** | Phase 1, Task 3 — C++ fundamentals: `ScopeExit`, `string_view` text utils, `CancellableJob` (37 tests) |
+| **Next task** | Phase 1, Task 4 — Phase 1 review (needs your `verify-env.ps1` output from Windows), then Phase 2 |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
 
 ## Task Log
+
+### Phase 1, Task 3 — C++ Fundamentals
+
+- **Files created or modified:**
+  - `backend/src/util/scope_exit.hpp` (RAII guard), `backend/src/util/text.{hpp,cpp}` (`trim`, `split_sentences` with Hindi danda, `count_words`)
+  - `backend/src/jobs/cancellable_job.{hpp,cpp}` (`std::jthread` + `std::stop_token` job, `interruptible_sleep`)
+  - `backend/tests/unit/{scope_exit_test,text_test,cancellable_job_test}.cpp` (+23 tests, 37 total)
+  - `backend/CMakeLists.txt` (new sources, `Threads::Threads`)
+  - `docs/learning/phase-1-task-3.md` (fundamentals notes: RAII, smart pointers, move semantics, `string_view`, threads)
+  - `PROJECT_PLAN.md` (Phase 1 criteria 2–3 ticked)
+- **Tests run:** GCC 13.3 and Clang 18.1, `-Werror`: 37/37. ThreadSanitizer: threaded tests ×50, 0 reports. ASan + UBSan: 37/37 clean. clang-format clean.
+- **Known limitations:** Sentence splitting is rule-based (abbreviations like "Dr." will split); good enough for TTS chunking and revisited in Phase 6.
 
 ### Phase 1, Task 2 — Backend Skeleton (CMake + vcpkg + GoogleTest + `Result<T>`)
 
