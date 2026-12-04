@@ -12,7 +12,7 @@ Evidence-based selection of AI and speech providers. Each section ends in a **de
 | :--- | :--- |
 | [1. Large Language Models (LLM)](#1-large-language-models-llm) | ✅ Phase 0, Task 4 |
 | [2. Text-to-Speech (TTS)](#2-text-to-speech-tts) | ✅ Phase 0, Task 5 |
-| [3. Speech-to-Text (STT)](#3-speech-to-text-stt) | ⏳ Phase 0, Task 6 |
+| [3. Speech-to-Text (STT)](#3-speech-to-text-stt) | ✅ Phase 0, Task 6 |
 | [4. OCR & Handwriting / Math](#4-ocr--handwriting--math-recognition) | ⏳ Phase 0, Task 7 |
 
 ---
@@ -318,7 +318,123 @@ Personas are **our own names** mapped to licensed model voices, never to real pe
 
 ## 3. Speech-to-Text (STT)
 
-*Phase 0, Task 6. Not started.*
+*Checked: 3 December 2026.*
+
+### 3.1 What PodClass needs from STT
+
+Speech input is used for **short spoken questions** (typically 3–20 seconds) during a lesson, and for "speak to interrupt" (Modules B, F).
+
+| # | Requirement | Why | Weight |
+| :--- | :--- | :--- | :--- |
+| S1 | **Free**, licence allows our use | Free-first | Must |
+| S2 | **English + Hindi + code-switched Hinglish** | Indian students mix languages mid-sentence | High |
+| S3 | **Accuracy on technical words** ("gradient", "eigenvalue") | Wrong transcript → wrong answer | High |
+| S4 | **Latency** under ~2 s for a 10 s question | Conversation feel | High |
+| S5 | **Callable from C++** on Windows (local path) | `ISTTEngine` in the backend | Must for local |
+| S6 | **Voice activity detection (VAD)** | Detect when the student stops speaking; enable speak-to-interrupt | High |
+| S7 | **Privacy option** | Voice is personal data | Medium |
+
+### 3.2 Candidates and verified facts
+
+| Engine | Type | Licence (verified) | C/C++ | Hindi | Limits / size (verified) | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **OpenAI Whisper models** | Model family | Code **and weights MIT** [Whisper README][whisper-readme] | Via runtimes below | ✅ Multilingual | tiny 39M → large 1550M; turbo 809M (~8× faster than large; not trained for translation) [README][whisper-readme] | The de-facto open STT model |
+| **whisper.cpp** | Local runtime | **MIT** [GitHub][whispercpp] | ✅ C-style API (`whisper.h`) | Via Whisper models | Memory: base ~388 MB, small ~852 MB, medium ~2.1 GB [GitHub][whispercpp] | Windows (MSVC), Android, iOS, WebAssembly; Silero VAD supported [GitHub][whispercpp] |
+| **sherpa-onnx** | Local runtime | **Apache-2.0** [GitHub][sherpa-gh] | ✅ C API + C++ wrapper | Via Whisper (and other) models | Streaming (Zipformer, Paraformer…) and offline models; Whisper, SenseVoice, Moonshine, NeMo; **Silero VAD** [Pre-trained models][sherpa-models] | **Already chosen for TTS (ADR 0002)** |
+| **Groq Whisper API** | Cloud | Proprietary service, MIT models | HTTPS | ✅ Multilingual | `whisper-large-v3-turbo` WER 12 %, `whisper-large-v3` WER 10.3 % [STT docs][groq-stt]; listed limits 20 RPM, 2K RPD, 28.8K audio-seconds/day; 25 MB max file on free tier [Rate limits][groq-rl], [STT docs][groq-stt] | No inference-data retention by default [Your data][groq-data]; minimum billed length 10 s |
+| **Browser `SpeechRecognition`** | Client | Built into browser | ❌ JavaScript | Depends on browser | **Limited availability, not Baseline** [MDN][mdn-sr] | Some browsers send audio to an online service by default; `processLocally = true` forces on-device [MDN guide][mdn-guide] |
+| **AI4Bharat IndicConformer** | Model (600M) | **MIT**, gated download [Model card][indicconf] | ❌ PyTorch (`transformers`); ONNX tag present | ✅ 22 Indian languages; Hindi WER 13.2 on Vaani benchmark [Model card][indicconf] | 600M params | Strong Indic option; no official C++ path |
+
+> WER (word error rate) figures come from different test sets and are **not directly comparable**. Our own measurement (§3.6) decides.
+
+### 3.3 Scoring
+
+| Requirement | Groq Whisper (cloud) | sherpa-onnx + Whisper (local) | whisper.cpp (local) | Browser SpeechRecognition | IndicConformer |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| S1 Free + licence | ✅ | ✅ | ✅ | ✅ | ✅ (gated) |
+| S5 C++ (local) | n/a | ✅ | ✅ | ❌ | ❌ |
+| S2 Hindi / Hinglish | 3 *(large-v3)* | 2 *(small/medium; to measure)* | 2 *(same models)* | 1–2 *(varies)* | 3 *(Hindi), code-switching to measure* |
+| S3 Technical words | 3 | 2 | 2 | 2 | 2 |
+| S4 Latency | 3 | 2 *(CPU)* | 2–3 *(quantised, CPU)* | 3 | 1 |
+| S6 VAD | n/a (client) | 3 *(Silero built in)* | 2 *(Silero, separate model)* | 2 | 0 |
+| S7 Privacy | 2 *(no retention by default)* | 3 | 3 | 1–2 | 3 |
+| **Total (S2–S7)** | **14** | **12** | **11–12** | **fails S5** | **fails S5** |
+
+### 3.4 Decision
+
+**Same pattern as the LLM and TTS choices: a good free cloud path, an offline path, and one runtime library where possible.**
+
+| Role | Choice | Reason |
+| :--- | :--- | :--- |
+| **Default (online)** | **Groq Whisper `whisper-large-v3-turbo`** | Best accuracy we can get for free; a 10 s question uses 1 of ~2,000 daily requests; no data retention by default; we already hold a Groq key (ADR 0001) |
+| **Offline / Private mode** | **sherpa-onnx running a multilingual Whisper model** (start with `small`, test `base`/`medium`) | Same native library as TTS, so no extra C++ dependency; MIT weights |
+| **Voice activity detection** | **Silero VAD in sherpa-onnx** | Detects end of question automatically; powers "speak to interrupt" |
+| **Live captions while speaking (optional)** | Browser `SpeechRecognition` with `processLocally = true` where supported | Instant interim text in the UI only; the final transcript still comes from `ISTTEngine` |
+| **Contingency** | whisper.cpp | Use if sherpa-onnx's Whisper path is too slow on CPU in the Phase 7 spike; also MIT, C API |
+| **Future Hindi upgrade** | IndicConformer as a separate service | Only if Hindi accuracy fails the Phase 7 test |
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant C as Client (mic + optional live captions)
+    participant G as API Gateway
+    participant V as Silero VAD (sherpa-onnx)
+    participant STT as ISTTEngine (Groq Whisper → local Whisper)
+
+    S->>C: Starts speaking during lesson
+    C->>C: Pause lesson audio (speak-to-interrupt)
+    C->>G: POST audio clip (webm/ogg, ≤ 25 MB)
+    G->>V: Trim leading/trailing silence
+    V-->>G: Speech segments
+    G->>STT: transcribe(audio, language hint)
+    STT-->>G: Transcript
+    G-->>C: Editable transcript
+    S->>C: Confirm / edit
+    Note over C,G: Confirmed text enters the Interrupt → Ask flow (ARCHITECTURE.md §5.2)
+```
+
+### 3.5 Privacy consequence
+
+- The microphone is used **only while the student holds or toggles the mic button**, with a visible recording indicator.
+- Raw question audio is **deleted after transcription** by default; only the confirmed text is stored with the session.
+- Private mode routes STT to the local engine, and the browser live-caption feature is turned **off** unless `processLocally` is available.
+
+### 3.6 Measurement plan (Phase 7)
+
+| Item | Detail |
+| :--- | :--- |
+| **Test set** | 30 recorded questions: 10 English, 10 Hindi, 10 Hinglish, each containing at least one technical term; 3+ speakers; laptop microphone in a normal room |
+| **Metrics** | WER per language; technical-term accuracy; end-of-speech → transcript latency; real-time factor on CPU for local models |
+| **Pass bar** | WER ≤ 15 % English, ≤ 25 % Hindi/Hinglish; latency ≤ 2 s (cloud), ≤ 4 s (local small model) for a 10 s clip |
+| **Output** | `docs/testing/stt-benchmark.md` |
+
+### 3.7 Risks
+
+| Risk | Mitigation |
+| :--- | :--- |
+| Whisper mis-hears code-switched Hinglish | Transcript is always editable before it is sent; language hint from user settings; IndicConformer as an upgrade path |
+| Groq free limits reduced | Local fallback; per-user daily cap on voice questions |
+| Whisper "hallucinates" text on silence | VAD trims silence before transcription; empty-speech clips are rejected |
+| Browser speech API not available (e.g. some browsers) | Live captions are optional; server STT always works |
+| Mic permission denied on mobile | Clear prompt; text input always available |
+
+### STT sources (checked 3 Dec 2026)
+
+[whisper-readme]: https://raw.githubusercontent.com/openai/whisper/main/README.md
+[whispercpp]: https://github.com/ggml-org/whisper.cpp
+[sherpa-models]: https://k2-fsa.github.io/sherpa/onnx/pretrained_models
+[groq-stt]: https://console.groq.com/docs/speech-to-text
+[mdn-sr]: https://developer.mozilla.org/docs/Web/API/SpeechRecognition
+[mdn-guide]: https://developer.mozilla.org/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API
+[indicconf]: https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual
+
+- OpenAI Whisper — [README (licence, model sizes)][whisper-readme]
+- whisper.cpp — [GitHub][whispercpp]
+- sherpa-onnx — [GitHub][sherpa-gh], [Pre-trained models][sherpa-models]
+- Groq — [Speech-to-text docs][groq-stt], [Rate limits][groq-rl], [Your data][groq-data]
+- MDN — [SpeechRecognition][mdn-sr], [Using the Web Speech API][mdn-guide]
+- AI4Bharat — [IndicConformer 600M multilingual][indicconf]
 
 ## 4. OCR & Handwriting / Math Recognition
 

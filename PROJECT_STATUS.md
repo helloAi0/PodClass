@@ -9,12 +9,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 0 — Research, Feasibility, and System Design |
-| **Last completed task** | Phase 0, Task 5 — Text-to-speech engine comparison (`TECHNOLOGY_COMPARISON.md` §2) |
-| **Next task** | Phase 0, Task 6 — Speech-to-text engine comparison (`TECHNOLOGY_COMPARISON.md` §3) |
+| **Last completed task** | Phase 0, Task 6 — Speech-to-text engine comparison (`TECHNOLOGY_COMPARISON.md` §3) |
+| **Next task** | Phase 0, Task 7 — OCR / handwriting / math recognition comparison (`TECHNOLOGY_COMPARISON.md` §4) |
 
 ---
 
 ## Task Log
+
+### Phase 0, Task 6 — Speech-to-Text Engine Comparison
+
+- **Files created or modified:**
+  - `TECHNOLOGY_COMPARISON.md` (§3 STT: requirements, verified facts for Whisper, whisper.cpp, sherpa-onnx, Groq Whisper, browser SpeechRecognition, IndicConformer; scoring; decision; voice-question sequence diagram; privacy rules; benchmark plan; risks; sources)
+  - `docs/adr/0003-stt-engine-strategy.md` (created)
+  - `ARCHITECTURE.md` (§12 STT row marked decided)
+  - `PROJECT_PLAN.md` (Task 6 marked done)
+  - `docs/learning/phase-0-task-6.md` (created)
+- **Decision:** Groq `whisper-large-v3-turbo` (default) → sherpa-onnx local multilingual Whisper (offline/private); Silero VAD via sherpa-onnx; browser SpeechRecognition only for optional live captions; whisper.cpp as contingency; IndicConformer as a future Hindi upgrade.
+- **Dependencies installed:** None.
+- **Tests run:** Facts cross-checked against official pages on 3 Dec 2026; all 3 diagrams in `TECHNOLOGY_COMPARISON.md` render with `mmdc`.
+- **Known limitations:** Vendor WER figures use different test sets; real accuracy for Hindi/Hinglish and local CPU latency are unmeasured until Phase 7.
 
 ### Phase 0, Task 5 — Text-to-Speech Engine Comparison
 
@@ -83,7 +96,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 ## Phase Checklist
 
-- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–5 of 11 done)*
+- [ ] **Phase 0** — Research, Feasibility, and System Design *(in progress: Tasks 1–6 of 11 done)*
 - [ ] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API
