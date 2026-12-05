@@ -59,6 +59,17 @@ target_link_libraries(podclass_core
         podclass_warnings
         httplib::httplib)                # only transport/https_client.cpp includes it
 
+# cpp-httplib 0.69 has unreachable code after a `throw` inside an inline
+# constructor (httplib.h, Client::Client). MSVC reports it as C4702 during code
+# generation, which /external:W0 cannot silence, so /WX would fail the build.
+# Disable just that warning, just for the two files that include httplib.h.
+if(MSVC)
+    set_source_files_properties(
+        src/transport/https_client.cpp
+        tests/integration/https_client_test.cpp
+        PROPERTIES COMPILE_OPTIONS /wd4702)
+endif()
+
 # --- Server executable (an HTTP server from Phase 3; prints build info for now)
 add_executable(podclass_server src/main.cpp)
 target_link_libraries(podclass_server PRIVATE podclass_core podclass_warnings)
