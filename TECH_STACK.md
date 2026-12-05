@@ -98,18 +98,22 @@ See [ADR 0005](docs/adr/0005-http-library.md).
 
 **Correction found while pinning:** the schema validator's vcpkg port is called **`json-schema-validator`**, not `nlohmann-json-schema-validator`.
 
-Dependencies are added to `vcpkg.json` **in the task that first uses them**, so each one is justified and tested when it arrives. Phase 1 started with only `gtest`; Phase 2 Task 1 added `nlohmann-json`.
+Dependencies are added to `vcpkg.json` **in the task that first uses them**, so each one is justified and tested when it arrives. Phase 1 started with only `gtest`; Phase 2 Task 1 added `nlohmann-json`; Task 2 added `cpp-httplib` with only the `openssl` feature (default features `brotli`, `zlib`, `zstd` turned off to keep the build small).
 
 ```json
 {
   "name": "podclass-backend",
   "version-semver": "0.1.0",
-  "dependencies": ["gtest", "nlohmann-json"],
+  "dependencies": [
+    "gtest",
+    "nlohmann-json",
+    { "name": "cpp-httplib", "default-features": false, "features": ["openssl"] }
+  ],
   "builtin-baseline": "ce8bee37fe721f950c78224cda5983aef6626ad5"
 }
 ```
 
-Planned additions: `cpp-httplib` with `openssl` (Phase 2 Task 2), `json-schema-validator` (Task 3), `spdlog` (Phase 2), `sqlitecpp` (Phase 3).
+Planned additions: `json-schema-validator` (Task 3), `spdlog` (Phase 2), `sqlitecpp` (Phase 3).
 
 [`backend/CMakePresets.json`](backend/CMakePresets.json) defines `dev` (Debug) and `release` configure, build and test presets. All use Ninja, `build/<preset>` and the vcpkg toolchain from `$env{VCPKG_ROOT}`. The C++ standard is set in `CMakeLists.txt` (`CMAKE_CXX_STANDARD 20`, extensions off), not in the preset.
 

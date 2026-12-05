@@ -191,6 +191,24 @@ Exact versions will differ; what matters is **no `[FAIL]` lines and exit code 0*
 
 ---
 
+## 9. Your first live Gemini call (Phase 2)
+
+1. Create a free API key at <https://aistudio.google.com/apikey> (Google account needed). Free-tier prompts may be used by Google to improve its products, so don't paste private notes while testing.
+2. Copy `backend\.env.example` to `backend\.env` and set `GEMINI_API_KEY=...`. Git ignores `backend\.env`.
+3. In **Developer PowerShell for VS**:
+
+```powershell
+cd C:\dev\PodClass\backend
+cmake --build --preset dev
+.\build\dev\podclass-cli.exe config
+.\build\dev\podclass-cli.exe ask "Explain Newton's second law in two sentences."
+.\build\dev\podclass-cli.exe ask --json "Explain gradient descent."
+```
+
+`config` prints `GEMINI_API_KEY=(set)`, never the key itself. If you get `HTTP 404: model not found`, set `PODCLASS_GEMINI_MODEL` in `.env` to a model listed as free on [Google's pricing page](https://ai.google.dev/gemini-api/docs/pricing).
+
+---
+
 ## Sources
 
 - winget package for Visual Studio Build Tools 2026: <https://winstall.app/apps/Microsoft.VisualStudio.BuildTools>

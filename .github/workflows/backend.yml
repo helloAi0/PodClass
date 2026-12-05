@@ -29,13 +29,24 @@ jobs:
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
       VCPKG_DISABLE_METRICS: "1"
+      # vcpkg stores built packages (e.g. OpenSSL, ~6 min on Windows) here;
+      # actions/cache restores the folder so later runs skip the rebuild.
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-binary-cache
     steps:
       - name: Check out PodClass
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/vcpkg-binary-cache
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('backend/vcpkg.json') }}
+          restore-keys: vcpkg-${{ runner.os }}-
+
       - name: Set up vcpkg at the pinned baseline
         shell: bash
         run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
           BASELINE=$(python3 -c "import json;print(json.load(open('backend/vcpkg.json'))['builtin-baseline'])")
           git clone https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
           git -C "$VCPKG_ROOT" checkout "$BASELINE"

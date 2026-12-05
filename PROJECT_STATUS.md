@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 1 of 6 done)* |
-| **Last completed task** | Phase 2, Task 1 — `ILLMProvider` + Gemini adapter (61 tests, CI green) |
-| **Next task** | Phase 2, Task 2 — HTTPS client (cpp-httplib + OpenSSL), config from environment, `podclass-cli ask` for the first live Gemini call |
+| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 2 of 6 done)* |
+| **Last completed task** | Phase 2, Task 2 — HTTPS client, settings/`.env`, `podclass-cli ask` (81 tests, CI green); **live Gemini call awaits your API key** |
+| **Next task** | Phase 2, Task 3 — Lesson JSON schema + Explanation Engine |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -20,13 +20,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | # | Task | Status |
 | :--- | :--- | :--- |
 | 1 | `ILLMProvider`, `IHttpClient`, Gemini adapter (fake-HTTP tests) | ✅ |
-| 2 | HTTPS client (cpp-httplib + OpenSSL), config/`.env`, `podclass-cli ask`: first live call | next |
-| 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | |
+| 2 | HTTPS client (cpp-httplib + OpenSSL), config/`.env`, `podclass-cli ask`: first live call | ✅ (live call pending your key) |
+| 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | next |
 | 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | |
 | 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | |
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | |
 
 ## Task Log
+
+### Phase 2, Task 2 — HTTPS Client, Settings and `podclass-cli`
+
+- **Files created or modified:**
+  - `backend/src/transport/{url,https_client}.{hpp,cpp}`, `backend/src/config/settings.{hpp,cpp}`, `backend/src/cli/main.cpp`, `backend/.env.example`
+  - `backend/tests/unit/{url_test,settings_test}.cpp`, `backend/tests/integration/https_client_test.cpp`
+  - `backend/CMakeLists.txt` (`podclass-cli`, integration tests, MSVC `/wd4702` for the two files including httplib.h), `backend/vcpkg.json` (+ `cpp-httplib[openssl]`)
+  - `.github/workflows/backend.yml` (vcpkg binary cache), `docs/setup/windows-11.md` (§9 first live call), `docs/learning/phase-2-task-2.md`
+- **Tests run:** GCC 13 / Clang 18: 81/81 (74 unit + 7 integration); TSan and ASan/UBSan clean. CI run 47476032466: Windows MSVC 19.52 81/81, Linux GCC 15.2 81/81 (OpenSSL 3.5.10 via vcpkg). Real TLS + proxy call to an allowed host: HTTP 200.
+- **Bugs found and fixed:** cpp-httplib reports read timeouts as `Error::Read` (fixed by elapsed-time check); MSVC C4702 inside httplib.h broke `/WX` on Windows only (scoped `/wd4702`).
+- **Dependencies installed:** cpp-httplib 0.69.0, OpenSSL 3.5.10 (vcpkg).
+- **Known limitations:** No live Gemini call: the sandbox can't reach Google's API host and has no key. A new connection per request (no keep-alive) is fine for now. CLI Ctrl+C is polled every 50 ms.
 
 ### Phase 2, Task 1 — `ILLMProvider` and Gemini Adapter
 
