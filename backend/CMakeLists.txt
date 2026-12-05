@@ -41,21 +41,32 @@ add_library(podclass_core STATIC
     src/config/build_info.cpp
     src/util/text.cpp
     src/jobs/cancellable_job.cpp
-    src/providers/gemini/gemini_provider.cpp)
+    src/providers/gemini/gemini_provider.cpp
+    src/config/settings.cpp
+    src/transport/url.cpp
+    src/transport/https_client.cpp)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
 find_package(Threads REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(httplib CONFIG REQUIRED)   # cpp-httplib, built with OpenSSL
 target_link_libraries(podclass_core
     PUBLIC
         Threads::Threads                 # std::jthread needs the platform thread library
         nlohmann_json::nlohmann_json     # JSON appears in provider interfaces
-    PRIVATE podclass_warnings)
+    PRIVATE
+        podclass_warnings
+        httplib::httplib)                # only transport/https_client.cpp includes it
 
 # --- Server executable (an HTTP server from Phase 3; prints build info for now)
 add_executable(podclass_server src/main.cpp)
 target_link_libraries(podclass_server PRIVATE podclass_core podclass_warnings)
+
+# --- Developer command line: podclass-cli -------------------------------------
+add_executable(podclass_cli src/cli/main.cpp)
+set_target_properties(podclass_cli PROPERTIES OUTPUT_NAME podclass-cli)
+target_link_libraries(podclass_cli PRIVATE podclass_core podclass_warnings)
 
 # --- Tests ----------------------------------------------------------------------
 if(PODCLASS_BUILD_TESTS)
@@ -68,11 +79,20 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/scope_exit_test.cpp
         tests/unit/text_test.cpp
         tests/unit/cancellable_job_test.cpp
-        tests/unit/gemini_provider_test.cpp)
+        tests/unit/gemini_provider_test.cpp
+        tests/unit/url_test.cpp
+        tests/unit/settings_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings GTest::gtest GTest::gtest_main)
 
+    # Integration tests: real HttpsClient against a local server (no internet).
+    add_executable(podclass_integration_tests tests/integration/https_client_test.cpp)
+    target_link_libraries(podclass_integration_tests PRIVATE
+        podclass_core podclass_warnings httplib::httplib GTest::gtest GTest::gtest_main)
+
     include(GoogleTest)
     gtest_discover_tests(podclass_unit_tests DISCOVERY_MODE PRE_TEST)
+    gtest_discover_tests(podclass_integration_tests DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS integration)
 endif()

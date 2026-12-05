@@ -1,0 +1,51 @@
+// settings.hpp - backend settings from environment variables and an optional
+// .env file. Secrets live ONLY here, on the backend (SECURITY_AND_PRIVACY.md §6).
+//
+// Precedence: a real environment variable wins over the same key in .env, so
+// CI and hosting platforms can override a developer's local file.
+#pragma once
+
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "domain/result.hpp"
+
+namespace podclass::config {
+
+using EnvLookup = std::function<std::optional<std::string>(std::string_view name)>;
+
+// Parses .env text: KEY=VALUE lines, '#' comments, blank lines, optional
+// "export " prefix, optional single or double quotes around the value.
+// Malformed lines are reported with their line number (never their value,
+// which may be a secret).
+[[nodiscard]] Result<std::map<std::string, std::string>> parse_dotenv(std::string_view text);
+
+// Reads and parses a .env file. A missing file is not an error (empty map).
+[[nodiscard]] Result<std::map<std::string, std::string>> load_dotenv_file(
+    const std::filesystem::path& path);
+
+// Lookup backed by the real process environment (portable, no MSVC getenv warning).
+[[nodiscard]] EnvLookup process_environment();
+
+// Lookup that checks `primary` first, then the .env values.
+[[nodiscard]] EnvLookup layered(EnvLookup primary, std::map<std::string, std::string> dotenv);
+
+struct Settings {
+    std::string gemini_api_key;              // GEMINI_API_KEY (required for Gemini)
+    std::string gemini_model;                // PODCLASS_GEMINI_MODEL (default below)
+    std::optional<std::string> https_proxy;  // HTTPS_PROXY / https_proxy (optional)
+    std::string ca_cert_file;                // PODCLASS_CA_CERT_FILE (optional extra CA bundle)
+
+    // For logs and the CLI: never prints the key, only whether it is set.
+    [[nodiscard]] std::string describe() const;
+};
+
+inline constexpr std::string_view kDefaultGeminiModel = "gemini-3.5-flash";
+
+[[nodiscard]] Settings load_settings(const EnvLookup& env);
+
+}  // namespace podclass::config

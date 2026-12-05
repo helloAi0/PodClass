@@ -1,0 +1,162 @@
+// Integration tests: the real HttpsClient and GeminiProvider against a local
+// cpp-httplib server on 127.0.0.1 (random port). No internet, no API key.
+#include "transport/https_client.hpp"
+
+#include <gtest/gtest.h>
+#include <httplib.h>
+
+#include <chrono>
+#include <memory>
+#include <nlohmann/json.hpp>
+#include <string>
+#include <thread>
+
+#include "jobs/cancellable_job.hpp"
+#include "providers/gemini/gemini_provider.hpp"
+
+namespace {
+
+using namespace std::chrono_literals;
+using podclass::ErrorCode;
+using podclass::providers::HttpRequest;
+using podclass::transport::HttpsClient;
+
+// Starts a server in the background on a free port; stops it on destruction (RAII).
+class LocalServer {
+public:
+    LocalServer() {
+        server_.Post("/echo", [](const httplib::Request& req, httplib::Response& res) {
+            nlohmann::json out = {{"body", req.body},
+                                  {"api_key_header", req.get_header_value("x-goog-api-key")},
+                                  {"content_type", req.get_header_value("Content-Type")}};
+            res.set_content(out.dump(), "application/json");
+        });
+        server_.Post("/status/429", [](const httplib::Request&, httplib::Response& res) {
+            res.status = 429;
+            res.set_content(R"({"error":{"message":"quota","status":"RESOURCE_EXHAUSTED"}})",
+                            "application/json");
+        });
+        server_.Post("/slow", [](const httplib::Request&, httplib::Response& res) {
+            std::this_thread::sleep_for(3s);
+            res.set_content("{}", "application/json");
+        });
+        server_.Post("/v1beta/models/test-model:generateContent", [](const httplib::Request& req,
+                                                                     httplib::Response& res) {
+            const auto body = nlohmann::json::parse(req.body);
+            const std::string question = body["contents"][0]["parts"][0]["text"].get<std::string>();
+            nlohmann::json reply = {
+                {"candidates",
+                 {{{"content", {{"parts", {{{"text", "echo: " + question}}}}}},
+                   {"finishReason", "STOP"}}}},
+                {"usageMetadata", {{"promptTokenCount", 7}, {"candidatesTokenCount", 3}}}};
+            res.set_content(reply.dump(), "application/json");
+        });
+        port_ = server_.bind_to_any_port("127.0.0.1");
+        thread_ = std::jthread([this] { server_.listen_after_bind(); });
+        server_.wait_until_ready();
+    }
+    ~LocalServer() { server_.stop(); }
+    LocalServer(const LocalServer&) = delete;
+    LocalServer& operator=(const LocalServer&) = delete;
+    LocalServer(LocalServer&&) = delete;
+    LocalServer& operator=(LocalServer&&) = delete;
+
+    [[nodiscard]] std::string url(const std::string& path) const {
+        return "http://127.0.0.1:" + std::to_string(port_) + path;
+    }
+
+private:
+    httplib::Server server_;
+    int port_ = 0;
+    std::jthread thread_;  // declared last: joined before server_ is destroyed
+};
+
+HttpRequest post(const std::string& url, std::string body = "{}") {
+    HttpRequest r;
+    r.url = url;
+    r.body = std::move(body);
+    r.headers = {{"Content-Type", "application/json"}, {"x-goog-api-key", "k"}};
+    r.timeout = 10s;
+    return r;
+}
+
+TEST(HttpsClient, PostsBodyAndHeaders) {
+    LocalServer server;
+    HttpsClient client;
+    const auto r = client.send(post(server.url("/echo"), R"({"x":1})"), std::stop_token{});
+    ASSERT_TRUE(r) << r.error().message;
+    EXPECT_EQ(r->status, 200);
+    const auto echo = nlohmann::json::parse(r->body);
+    EXPECT_EQ(echo["body"], R"({"x":1})");
+    EXPECT_EQ(echo["api_key_header"], "k");
+    EXPECT_EQ(echo["content_type"], "application/json");
+}
+
+TEST(HttpsClient, ReturnsErrorStatusesAsResponsesNotErrors) {
+    LocalServer server;
+    HttpsClient client;
+    const auto r = client.send(post(server.url("/status/429")), std::stop_token{});
+    ASSERT_TRUE(r);
+    EXPECT_EQ(r->status, 429);
+}
+
+TEST(HttpsClient, ConnectionRefusedIsProviderUnavailable) {
+    HttpsClient client;
+    // Port 1 on localhost: nothing listens there.
+    const auto r = client.send(post("http://127.0.0.1:1/x"), std::stop_token{});
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error().code, ErrorCode::ProviderUnavailable);
+}
+
+TEST(HttpsClient, RefusesPlainHttpToRemoteHosts) {
+    HttpsClient client;
+    const auto r = client.send(post("http://example.com/x"), std::stop_token{});
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error().code, ErrorCode::InvalidArgument);
+}
+
+TEST(HttpsClient, ReadTimeoutIsTimeout) {
+    LocalServer server;
+    HttpsClient client;
+    auto request = post(server.url("/slow"));
+    request.timeout = 1s;
+    const auto r = client.send(request, std::stop_token{});
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error().code, ErrorCode::Timeout);
+}
+
+TEST(HttpsClient, StopTokenAbortsAnInFlightRequestQuickly) {
+    LocalServer server;
+    HttpsClient client;
+    std::optional<podclass::Result<podclass::providers::HttpResponse>> outcome;
+    podclass::jobs::CancellableJob job([&](std::stop_token token) {
+        outcome.emplace(client.send(post(server.url("/slow")), token));
+    });
+    std::this_thread::sleep_for(200ms);  // the server is now sleeping for 3 s
+    const auto start = std::chrono::steady_clock::now();
+    job.request_stop();
+    ASSERT_TRUE(job.wait_for(5s));
+    EXPECT_LT(std::chrono::steady_clock::now() - start, 1500ms);  // well before the 3 s reply
+    ASSERT_TRUE(outcome.has_value());
+    ASSERT_FALSE(*outcome);
+    EXPECT_EQ(outcome->error().code, ErrorCode::Cancelled);
+}
+
+TEST(GeminiEndToEnd, ProviderAndHttpsClientWorkTogether) {
+    LocalServer server;
+    podclass::providers::gemini::GeminiConfig config;
+    config.api_key = "local-test";
+    config.model = "test-model";
+    config.base_url = server.url("/v1beta");
+    podclass::providers::gemini::GeminiProvider gemini(config, std::make_shared<HttpsClient>());
+
+    podclass::providers::LlmRequest request;
+    request.system_instruction = "be brief";
+    request.user_content = "What is F = ma?";
+    const auto r = gemini.complete(request, std::stop_token{});
+    ASSERT_TRUE(r) << r.error().message;
+    EXPECT_EQ(r->text, "echo: What is F = ma?");
+    EXPECT_EQ(r->input_tokens, 7);
+}
+
+}  // namespace

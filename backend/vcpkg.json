@@ -6,7 +6,14 @@
   "license": "MIT",
   "dependencies": [
     "gtest",
-    "nlohmann-json"
+    "nlohmann-json",
+    {
+      "name": "cpp-httplib",
+      "default-features": false,
+      "features": [
+        "openssl"
+      ]
+    }
   ],
   "builtin-baseline": "ce8bee37fe721f950c78224cda5983aef6626ad5"
 }
