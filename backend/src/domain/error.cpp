@@ -20,6 +20,8 @@ std::string_view to_string(ErrorCode code) noexcept {
             return "cancelled";
         case ErrorCode::ParseError:
             return "parse_error";
+        case ErrorCode::ContentBlocked:
+            return "content_blocked";
         case ErrorCode::Internal:
             return "internal";
     }

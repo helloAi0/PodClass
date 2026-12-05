@@ -40,13 +40,17 @@ add_library(podclass_core STATIC
     src/domain/error.cpp
     src/config/build_info.cpp
     src/util/text.cpp
-    src/jobs/cancellable_job.cpp)
+    src/jobs/cancellable_job.cpp
+    src/providers/gemini/gemini_provider.cpp)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
 find_package(Threads REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
 target_link_libraries(podclass_core
-    PUBLIC Threads::Threads      # std::jthread needs the platform thread library
+    PUBLIC
+        Threads::Threads                 # std::jthread needs the platform thread library
+        nlohmann_json::nlohmann_json     # JSON appears in provider interfaces
     PRIVATE podclass_warnings)
 
 # --- Server executable (an HTTP server from Phase 3; prints build info for now)
@@ -63,7 +67,9 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/build_info_test.cpp
         tests/unit/scope_exit_test.cpp
         tests/unit/text_test.cpp
-        tests/unit/cancellable_job_test.cpp)
+        tests/unit/cancellable_job_test.cpp
+        tests/unit/gemini_provider_test.cpp)
+    target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings GTest::gtest GTest::gtest_main)
 

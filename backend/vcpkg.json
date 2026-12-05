@@ -5,7 +5,8 @@
   "description": "PodClass C++20 backend",
   "license": "MIT",
   "dependencies": [
-    "gtest"
+    "gtest",
+    "nlohmann-json"
   ],
   "builtin-baseline": "ce8bee37fe721f950c78224cda5983aef6626ad5"
 }

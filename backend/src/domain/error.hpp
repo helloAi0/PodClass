@@ -19,6 +19,7 @@ enum class ErrorCode {
     Timeout,              // provider took too long (504)
     Cancelled,            // job cancelled by an interrupt; not a real failure
     ParseError,           // provider returned JSON that fails the schema
+    ContentBlocked,       // provider's safety filter refused the prompt or answer (422)
     Internal,             // anything else (500)
 };
 
