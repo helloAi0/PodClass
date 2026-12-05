@@ -8,14 +8,37 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 2 — C++20 Console Prototype *(not started)* |
-| **Last completed task** | Phase 1, Task 4 — Phase 1 review and sign-off ✅ **Phase 1 complete** (your own `verify-env.ps1` run still welcome) |
-| **Next task** | Phase 2, Task 1 — LLM provider interface + Gemini adapter (structured JSON lesson) |
+| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 1 of 6 done)* |
+| **Last completed task** | Phase 2, Task 1 — `ILLMProvider` + Gemini adapter (61 tests, CI green) |
+| **Next task** | Phase 2, Task 2 — HTTPS client (cpp-httplib + OpenSSL), config from environment, `podclass-cli ask` for the first live Gemini call |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
 
+## Phase 2 Task Plan
+
+| # | Task | Status |
+| :--- | :--- | :--- |
+| 1 | `ILLMProvider`, `IHttpClient`, Gemini adapter (fake-HTTP tests) | ✅ |
+| 2 | HTTPS client (cpp-httplib + OpenSSL), config/`.env`, `podclass-cli ask`: first live call | next |
+| 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | |
+| 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | |
+| 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | |
+| 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | |
+
 ## Task Log
+
+### Phase 2, Task 1 — `ILLMProvider` and Gemini Adapter
+
+- **Files created or modified:**
+  - `backend/src/providers/http_client.hpp`, `backend/src/providers/llm_provider.hpp` (interfaces)
+  - `backend/src/providers/gemini/gemini_provider.{hpp,cpp}` (request builder, response parser, provider)
+  - `backend/tests/fakes/fake_http_client.hpp`, `backend/tests/unit/gemini_provider_test.cpp` (24 tests)
+  - `backend/src/domain/error.{hpp,cpp}` (`ContentBlocked`), `backend/vcpkg.json` (+ `nlohmann-json`), `backend/CMakeLists.txt`
+  - `docs/learning/phase-2-task-1.md`
+- **Tests run:** GCC 13 / Clang 18: 61/61; ASan + UBSan clean; clang-format clean. CI run 47474372221: Windows MSVC 19.52 61/61, Linux GCC 15.2 61/61 (nlohmann-json 3.12.0 via vcpkg).
+- **Dependencies installed:** `nlohmann-json` 3.12.0 (vcpkg).
+- **Known limitations:** No live Gemini call yet (Task 2). Google's docs disagree on the current Flash model ID (pricing: `gemini-3.5-flash` free; other pages: 3.6 / 3.8), so the model is configurable. Structured-output field names (`responseMimeType` + `responseJsonSchema`, as sent by the SDKs) to be confirmed by the first live call; the REST page also shows a newer `responseFormat` form. Non-streaming only; streaming arrives with SSE in Phase 3.
 
 ### Phase 1, Task 4 — Phase 1 Review and Sign-off
 

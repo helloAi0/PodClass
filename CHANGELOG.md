@@ -4,6 +4,12 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Phase 2 — C++20 Console Prototype (in progress)
+
+#### Added
+- `ILLMProvider` and `IHttpClient` interfaces; `GeminiProvider` with structured JSON output, HTTP-status → `ErrorCode` mapping, safety-block and truncation handling.
+- `ErrorCode::ContentBlocked`; `nlohmann-json` dependency; `FakeHttpClient` test double. 61 unit tests.
+
 ### Phase 1 — Windows 11 Development Environment & C++ Fundamentals (completed 2026-12-04)
 
 #### Added

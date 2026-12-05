@@ -23,3 +23,11 @@ PodClass needs an LLM that is free (no expiring trial), returns schema-valid JSO
 - **Positive:** No single-vendor lock-in; an offline path exists; small adapter surface; model IDs are configuration, not code.
 - **Negative:** Output quality can differ between providers, so our own JSON schema validation must be strict. The Gemini free tier uses content to improve Google's products, so PodClass needs a privacy notice and a Private mode.
 - **Follow-up:** Phase 2 benchmark replaces provisional quality and latency scores with measurements.
+
+---
+
+## Update 2026-12-05 (Phase 2, Task 1)
+
+- **Default model:** `gemini-3.5-flash`. Google's pricing page lists it as "Free of charge" on the free tier, and confirms free-tier content is used to improve Google's products. Other Google pages named `gemini-3.6-flash` (latest-model page) and `gemini-3.8-flash` (structured-output example) the same day, so the model is set by `PODCLASS_GEMINI_MODEL`, and an HTTP 404 tells the user to change it.
+- **Structured output:** requests send `generationConfig.responseMimeType = "application/json"` and `responseJsonSchema`, the fields the official SDKs send. Google's REST page also shows `generationConfig.responseFormat.text.{mimeType,schema}`. The first live call (Phase 2, Task 2) decides which to keep.
+- Sources: <https://ai.google.dev/gemini-api/docs/pricing>, <https://ai.google.dev/gemini-api/docs/latest-model.md.txt>, <https://ai.google.dev/gemini-api/docs/generate-content/structured-output?hl=en>
