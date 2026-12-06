@@ -31,6 +31,7 @@
 #include <thread>
 #include <vector>
 
+#include "app/provider_factory.hpp"
 #include "audio/wav_writer.hpp"
 #include "config/build_info.hpp"
 #include "config/settings.hpp"
@@ -43,10 +44,6 @@
 #include "services/lesson_audio.hpp"
 #include "services/lesson_benchmark.hpp"
 #include "transport/https_client.hpp"
-
-#ifdef PODCLASS_WITH_SHERPA
-#include "providers/sherpa/sherpa_tts_engine.hpp"
-#endif
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -222,27 +219,6 @@ long long run_cancellable(const std::function<void(std::stop_token)>& work) {
         .count();
 }
 
-// Builds the offline voice, or explains exactly what is missing.
-Result<std::unique_ptr<podclass::providers::ITTSEngine>> make_tts(
-    const podclass::config::Settings& settings) {
-#ifdef PODCLASS_WITH_SHERPA
-    if (settings.tts_model_dir.empty()) {
-        return Error{ErrorCode::InvalidArgument,
-                     "PODCLASS_TTS_MODEL_DIR is not set. Download kokoro-en-v0_19 (see "
-                     "docs/learning/phase-2-task-5.md) and point this setting at the folder."};
-    }
-    podclass::providers::SherpaTtsConfig config;
-    config.model_dir = settings.tts_model_dir;
-    config.lexicon = settings.tts_lexicon;
-    return podclass::providers::make_sherpa_tts_engine(config);
-#else
-    (void)settings;
-    return Error{ErrorCode::InvalidArgument,
-                 "this build has no speech engine. Rebuild with -DPODCLASS_WITH_SHERPA=ON "
-                 "-DSHERPA_ONNX_ROOT=<folder> (see docs/learning/phase-2-task-5.md)."};
-#endif
-}
-
 int exit_code_for(const Error& error) {
     switch (error.code) {
         case ErrorCode::Cancelled:
@@ -304,7 +280,7 @@ int main(int argc, char** argv) {
     std::signal(SIGINT, on_sigint);
 
     if (args->command == "speak") {
-        auto tts = make_tts(settings);
+        auto tts = podclass::app::make_tts(settings);
         if (!tts) {
             std::cerr << "error [" << podclass::to_string(tts.error().code)
                       << "]: " << tts.error().message << '\n';
@@ -345,43 +321,11 @@ int main(int argc, char** argv) {
         return kExitConfig;
     }
 
-    podclass::transport::HttpsClientOptions http_options;
-    http_options.proxy = settings.https_proxy;
-    http_options.ca_cert_file = settings.ca_cert_file;
-    auto http = std::make_shared<podclass::transport::HttpsClient>(http_options);
-
-    podclass::providers::gemini::GeminiConfig gemini_config;
-    gemini_config.api_key = settings.gemini_api_key;
-    gemini_config.model = settings.gemini_model;
-    // Provider chain: Gemini (free default) -> Groq (free fallback) -> local server.
-    std::vector<std::shared_ptr<podclass::providers::ILLMProvider>> chain;
-    if (!settings.gemini_api_key.empty()) {
-        chain.push_back(
-            std::make_shared<podclass::providers::gemini::GeminiProvider>(gemini_config, http));
-    }
-    if (!settings.groq_api_key.empty()) {
-        podclass::providers::openai_compat::OpenAiCompatConfig groq;
-        groq.api_key = settings.groq_api_key;
-        groq.model = settings.groq_model;
-        chain.push_back(
-            std::make_shared<podclass::providers::openai_compat::OpenAiCompatProvider>(groq, http));
-    }
-    if (!settings.local_llm_url.empty()) {
-        podclass::providers::openai_compat::OpenAiCompatConfig local;
-        local.provider_name = "local";
-        local.base_url = settings.local_llm_url;
-        local.require_api_key = false;
-        local.model = settings.local_llm_model;
-        chain.push_back(std::make_shared<podclass::providers::openai_compat::OpenAiCompatProvider>(
-            local, http));
-    }
-    const std::string chain_names = std::string(chain.size() > 1 ? "provider chain (" : "") +
-                                    (settings.gemini_api_key.empty() ? "" : "gemini ") +
-                                    (settings.groq_api_key.empty() ? "" : "groq ") +
-                                    (settings.local_llm_url.empty() ? "" : "local ") +
-                                    (chain.size() > 1 ? ")" : "");
-    auto fallback = std::make_shared<podclass::providers::FallbackLlmProvider>(std::move(chain));
-    podclass::providers::FallbackLlmProvider& gemini = *fallback;  // the whole chain
+    auto http = podclass::app::make_http_client(settings);
+    const auto llm_chain = podclass::app::make_llm_chain(settings, http);
+    const std::string chain_names = llm_chain.description;
+    auto fallback = llm_chain.provider;
+    podclass::providers::ILLMProvider& gemini = *fallback;  // the whole chain
 
     if (args->command == "bench") {
         std::vector<podclass::services::BenchmarkInput> inputs;
@@ -454,7 +398,7 @@ int main(int argc, char** argv) {
             print_lesson((*generated)->lesson);
         }
         if (!args->audio_dir.empty()) {
-            auto tts = make_tts(settings);
+            auto tts = podclass::app::make_tts(settings);
             if (!tts) {
                 std::cerr << "error [" << podclass::to_string(tts.error().code)
                           << "]: " << tts.error().message << '\n';

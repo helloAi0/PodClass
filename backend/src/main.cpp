@@ -1,19 +1,26 @@
 // podclass-server - the PodClass HTTP backend.
 //
-//   podclass_server [--host 127.0.0.1] [--port 8080] [--env-file .env]
+//   podclass_server [--host 127.0.0.1] [--port 8080] [--env-file .env] [--data-dir data]
 //
-// Phase 3 Task 1: health endpoint + the gateway (limits, error envelope).
-// Lesson endpoints arrive in Tasks 2-5. Ctrl+C stops the server cleanly.
+// Endpoints: GET /api/v1/health, POST/GET /api/v1/lessons (Task 3). SSE events,
+// cancel and audio arrive in Tasks 4-5. Ctrl+C stops the server cleanly.
 #include <atomic>
 #include <chrono>
 #include <csignal>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <thread>
 
 #include "api/api_gateway.hpp"
 #include "api/core_routes.hpp"
+#include "api/lesson_routes.hpp"
+#include "app/provider_factory.hpp"
 #include "config/build_info.hpp"
+#include "config/settings.hpp"
+#include "services/lesson_service.hpp"
+#include "storage/audio_store.hpp"
+#include "storage/sqlite_lesson_repository.hpp"
 #include "transport/http_server.hpp"
 
 namespace {
@@ -28,6 +35,8 @@ extern "C" void on_signal(int /*signal*/) {
 
 int main(int argc, char** argv) {
     podclass::transport::HttpServerOptions options;
+    std::string env_file = ".env";
+    std::string data_dir_override;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--host" && i + 1 < argc) {
@@ -42,14 +51,67 @@ int main(int argc, char** argv) {
                 std::cerr << "error: --port must be 0..65535\n";
                 return 1;
             }
+        } else if (arg == "--env-file" && i + 1 < argc) {
+            env_file = argv[++i];
+        } else if (arg == "--data-dir" && i + 1 < argc) {
+            data_dir_override = argv[++i];
         } else {
-            std::cerr << "Usage: podclass_server [--host 127.0.0.1] [--port 8080]\n";
+            std::cerr << "Usage: podclass_server [--host 127.0.0.1] [--port 8080] "
+                         "[--env-file .env] [--data-dir data]\n";
             return 1;
         }
     }
 
+    auto dotenv = podclass::config::load_dotenv_file(env_file);
+    if (!dotenv) {
+        std::cerr << "error: " << dotenv.error().message << '\n';
+        return 2;
+    }
+    auto settings = podclass::config::load_settings(podclass::config::layered(
+        podclass::config::process_environment(), std::move(dotenv).value()));
+    if (!data_dir_override.empty()) {
+        settings.data_dir = data_dir_override;
+    }
+
+    const auto chain =
+        podclass::app::make_llm_chain(settings, podclass::app::make_http_client(settings));
+    if (!chain.provider) {
+        std::cerr << "error: no LLM provider is configured. Set GEMINI_API_KEY (free key: "
+                     "https://aistudio.google.com/apikey) in backend/.env; see .env.example.\n";
+        return 2;
+    }
+
+    const std::filesystem::path data_dir = settings.data_dir;
+    std::error_code ec;
+    std::filesystem::create_directories(data_dir, ec);
+    auto repository =
+        podclass::storage::SqliteLessonRepository::open({data_dir / "podclass.db", {}});
+    if (!repository) {
+        std::cerr << "error: " << repository.error().message << '\n';
+        return 2;
+    }
+    std::shared_ptr<podclass::storage::ILessonRepository> lessons = std::move(repository).value();
+    auto audio_store = std::make_shared<podclass::storage::AudioStore>(data_dir / "audio");
+
+    std::shared_ptr<podclass::providers::ITTSEngine> voice;
+    if (!settings.tts_model_dir.empty()) {
+        auto tts = podclass::app::make_tts(settings);
+        if (!tts) {
+            std::cerr << "error: " << tts.error().message << '\n';
+            return 2;
+        }
+        voice = std::move(tts).value();
+    }
+    auto service = std::make_shared<podclass::services::LessonService>(
+        lessons, audio_store, chain.provider, voice, podclass::services::LessonServiceOptions{});
+    if (const auto recovered = service->recover(); recovered && *recovered > 0) {
+        std::cout << "Marked " << *recovered
+                  << " unfinished lesson(s) from the last run as failed.\n";
+    }
+
     podclass::api::Router router;
     podclass::api::register_core_routes(router);
+    podclass::api::register_lesson_routes(router, service, lessons);
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
     podclass::transport::HttpServer server(gateway, options);
@@ -62,15 +124,19 @@ int main(int argc, char** argv) {
     std::signal(SIGINT, on_signal);
     std::signal(SIGTERM, on_signal);
     std::cout << podclass::build_summary() << '\n'
+              << "LLM: " << chain.description << " | voice: "
+              << (voice ? std::string(voice->name()) : "none (lessons are text only)")
+              << " | data: " << data_dir.string() << '\n'
               << "Listening on http://" << options.host << ':' << *port << "/api/v1/health\n";
     if (options.host != "127.0.0.1" && options.host != "localhost") {
         std::cout << "warning: listening beyond this computer; there is no login yet (ADR 0006).\n";
     }
-    std::cout << "Press Ctrl+C to stop.\n";
+    std::cout << "Press Ctrl+C to stop." << std::endl;  // flush: logs may be piped to a file
     while (g_stop == 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     std::cout << "Stopping...\n";
-    server.stop();
+    server.stop();        // no new requests
+    service->shutdown();  // cancels running lessons and joins the workers
     return 0;
 }

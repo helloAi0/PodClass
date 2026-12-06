@@ -74,7 +74,15 @@ add_library(podclass_core STATIC
     src/util/sha256.cpp
     src/util/ids.cpp
     src/storage/audio_store.cpp
-    src/storage/sqlite_lesson_repository.cpp)
+    src/storage/sqlite_lesson_repository.cpp
+    src/jobs/job_pool.cpp
+    src/services/lesson_service.cpp
+    src/api/lesson_routes.cpp)
+
+# Composition root helpers (settings -> real providers), shared by the CLI and the server.
+add_library(podclass_app STATIC src/app/provider_factory.cpp)
+target_include_directories(podclass_app PUBLIC src)
+target_link_libraries(podclass_app PUBLIC podclass_core PRIVATE podclass_warnings)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -104,6 +112,7 @@ if(PODCLASS_WITH_SHERPA)
     target_include_directories(podclass_sherpa SYSTEM PRIVATE ${SHERPA_ONNX_ROOT}/include)
     target_link_libraries(podclass_sherpa PUBLIC podclass_core PRIVATE podclass_warnings ${SHERPA_C_API})
     target_compile_definitions(podclass_core PUBLIC PODCLASS_WITH_SHERPA=1)
+    target_link_libraries(podclass_app PUBLIC podclass_sherpa)
 endif()
 
 # cpp-httplib 0.69 has unreachable code after a `throw` inside an inline
@@ -121,15 +130,12 @@ endif()
 
 # --- Server executable: podclass_server (HTTP API, Phase 3)
 add_executable(podclass_server src/main.cpp)
-target_link_libraries(podclass_server PRIVATE podclass_core podclass_warnings)
+target_link_libraries(podclass_server PRIVATE podclass_app podclass_core podclass_warnings)
 
 # --- Developer command line: podclass-cli -------------------------------------
 add_executable(podclass_cli src/cli/main.cpp)
 set_target_properties(podclass_cli PROPERTIES OUTPUT_NAME podclass-cli)
-target_link_libraries(podclass_cli PRIVATE podclass_core podclass_warnings)
-if(PODCLASS_WITH_SHERPA)
-    target_link_libraries(podclass_cli PRIVATE podclass_sherpa)
-endif()
+target_link_libraries(podclass_cli PRIVATE podclass_app podclass_core podclass_warnings)
 
 # --- Tests ----------------------------------------------------------------------
 if(PODCLASS_BUILD_TESTS)
@@ -159,7 +165,10 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/sha256_test.cpp
         tests/unit/ids_test.cpp
         tests/unit/audio_store_test.cpp
-        tests/unit/sqlite_lesson_repository_test.cpp)
+        tests/unit/sqlite_lesson_repository_test.cpp
+        tests/unit/job_pool_test.cpp
+        tests/unit/lesson_service_test.cpp
+        tests/unit/lesson_routes_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings SQLiteCpp GTest::gtest GTest::gtest_main)

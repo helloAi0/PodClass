@@ -112,6 +112,17 @@ TEST(HttpsClient, PostsBodyAndHeaders) {
     EXPECT_EQ(echo["content_type"], "application/json");
 }
 
+TEST(HttpsClient, LoopbackBypassesTheConfiguredProxy) {
+    // A corporate HTTPS_PROXY must not capture traffic to the local llama-server.
+    LocalServer server;
+    podclass::transport::HttpsClientOptions options;
+    options.proxy = "http://127.0.0.1:9";  // nothing listens there
+    HttpsClient client(options);
+    const auto r = client.send(post(server.url("/echo"), R"({"x":1})"), std::stop_token{});
+    ASSERT_TRUE(r) << r.error().message;
+    EXPECT_EQ(r->status, 200);
+}
+
 TEST(HttpsClient, ReturnsErrorStatusesAsResponsesNotErrors) {
     LocalServer server;
     HttpsClient client;

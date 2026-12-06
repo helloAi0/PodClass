@@ -65,7 +65,11 @@ Result<HttpResponse> HttpsClient::send(const HttpRequest& request, std::stop_tok
     if (!options_.ca_cert_file.empty()) {
         client.set_ca_cert_path(options_.ca_cert_file);
     }
-    if (options_.proxy) {
+    // Loopback never goes through a proxy (the usual NO_PROXY rule): a proxy
+    // cannot reach this computer's own llama-server, and would see local traffic.
+    const bool loopback =
+        url->host == "localhost" || url->host == "127.0.0.1" || url->host == "[::1]";
+    if (options_.proxy && !loopback) {
         auto proxy = parse_proxy(*options_.proxy);
         if (!proxy) {
             return std::move(proxy).error();

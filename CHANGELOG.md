@@ -23,7 +23,10 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 - Phase 3 Task 2: `SqliteLessonRepository` with migrations, `AudioStore` (content-hashed), `Sha256`, lesson ids; `sqlitecpp` dependency. 193 tests.
 
+- Phase 3 Task 3: `JobPool`, `LessonService`, `POST/GET /api/v1/lessons`, shared provider factory, `podclass_server` composition (data dir, voice, LLM chain). 218 tests.
+
 #### Fixed
+- Loopback requests (local llama-server) no longer go through `HTTPS_PROXY`.
 - Read timeouts were reported as connection errors (cpp-httplib uses `Error::Read`).
 - MSVC C4702 from `httplib.h` failed the Windows build under `/WX`.
 

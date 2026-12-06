@@ -22,10 +22,8 @@ bool one_of(std::string_view value, std::initializer_list<std::string_view> allo
 ExplanationEngine::ExplanationEngine(std::shared_ptr<providers::ILLMProvider> llm)
     : llm_(std::move(llm)) {}
 
-Result<GeneratedLesson> ExplanationEngine::generate(std::string_view notes,
-                                                    const LessonOptions& options,
-                                                    std::stop_token token) const {
-    // --- 1. Cheap checks first: no quota is spent on bad input ---------------
+Result<void> ExplanationEngine::validate_request(std::string_view notes,
+                                                 const LessonOptions& options) {
     const auto trimmed = text::trim(notes);
     if (trimmed.empty()) {
         return Error{ErrorCode::InvalidArgument, "the notes are empty"};
@@ -43,6 +41,17 @@ Result<GeneratedLesson> ExplanationEngine::generate(std::string_view notes,
         return Error{ErrorCode::InvalidArgument,
                      "level must be school, undergraduate or postgraduate"};
     }
+    return ok();
+}
+
+Result<GeneratedLesson> ExplanationEngine::generate(std::string_view notes,
+                                                    const LessonOptions& options,
+                                                    std::stop_token token) const {
+    // --- 1. Cheap checks first: no quota is spent on bad input ---------------
+    if (auto valid = validate_request(notes, options); !valid) {
+        return valid.error();
+    }
+    const auto trimmed = text::trim(notes);
 
     // --- 2. First attempt -----------------------------------------------------
     providers::LlmRequest request;

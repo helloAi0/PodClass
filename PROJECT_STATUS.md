@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 2 of 6 done)* |
-| **Last completed task** | Phase 3, Task 2 — SQLite lesson repository with migrations, content-hashed audio store, SHA-256, lesson ids (193 tests) |
-| **Next task** | Phase 3, Task 3 — job scheduler + `POST /api/v1/lessons` (202) running the Phase 2 pipeline |
+| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 3 of 6 done)* |
+| **Last completed task** | Phase 3, Task 3 — `JobPool`, `LessonService`, `POST/GET /api/v1/lessons`; real end-to-end run over HTTP (218 tests) |
+| **Next task** | Phase 3, Task 4 — SSE event stream `GET /lessons/{id}/events`, `POST /lessons/{id}/cancel` |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -21,8 +21,8 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | :--- | :--- | :--- |
 | 1 | `podclass_server`: router, gateway (limits, rate limit, error envelope), health endpoint | ✅ |
 | 2 | SQLite repository + migrations; content-hashed audio store | ✅ |
-| 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | next |
-| 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `GET /lessons/{id}`; `POST .../cancel` | |
+| 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | ✅ |
+| 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `POST .../cancel` (`GET /lessons/{id}` and the list were done in Task 3) | next |
 | 5 | Audio endpoint with `Range` (206) | |
 | 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | |
 
@@ -38,6 +38,14 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
 ## Task Log
+
+### Phase 3, Task 3 — Job Scheduler and the Lesson Endpoints
+
+- **Built:** `jobs::JobPool` (fixed workers, bounded queue → "busy", per-job stop tokens, shutdown drains with tokens already stopped); `services::LessonService` (validate → store "generating" → queue; worker: LLM → per segment voice → WAV → `AudioStore` → repository → finish; cancel; recover); `ExplanationEngine::validate_request`; `api/lesson_routes` (`POST /api/v1/lessons` → **202** + `Location`; `GET /api/v1/lessons/{id}`; `GET /api/v1/lessons?limit&offset`); `app/provider_factory` (the Gemini → Groq → local chain and voice, now shared by the CLI and the server); `podclass_server` composes everything (`--data-dir`, `--env-file`, `PODCLASS_DATA_DIR`).
+- **Behaviour choices:** no voice installed, or no voice for the language (Hindi before Phase 6) → the lesson completes as **text only** (segments without `audio_url`) instead of failing. A queue-full POST is refused with 429 + `Retry-After` and leaves no database row. The notes are **not stored** (privacy).
+- **Verified here:** 218/218 tests (199 unit + 19 integration), ASan/UBSan and TSan (3 runs) clean. **Real end to end over HTTP:** `podclass_server` with a local fake OpenAI-style LLM and the real Kokoro voice: `POST` → 202; polling showed `generating 0 → 1 → 2 segments → completed`; three real mono 24 kHz WAV files (3.13 s, 2.61 s, 2.36 s) in the content-hashed store. **Not run:** a real Gemini/Groq call.
+- **Bug found by that run:** `HttpsClient` sent loopback requests through `HTTPS_PROXY`, so a local llama-server would have failed behind any proxy ("local HTTP 405"). Loopback now bypasses the proxy; test `LoopbackBypassesTheConfiguredProxy`.
+- **Not done yet:** `audio_url` links exist but `GET /api/v1/audio/{hash}.wav` is Task 5; no progress stream yet (clients poll); no per-user ownership (ADR 0006, later).
 
 ### Phase 3, Task 2 — Persistence: SQLite Repository and Content-Hashed Audio Store
 

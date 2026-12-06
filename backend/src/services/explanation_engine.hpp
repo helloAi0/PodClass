@@ -29,6 +29,12 @@ class ExplanationEngine {
 public:
     explicit ExplanationEngine(std::shared_ptr<providers::ILLMProvider> llm);
 
+    // The cheap checks generate() starts with (empty, too long, bad language or
+    // level). Callers that accept requests asynchronously run it first, so bad
+    // input is refused at once instead of becoming a failed job later.
+    [[nodiscard]] static Result<void> validate_request(std::string_view notes,
+                                                       const LessonOptions& options);
+
     // Errors: InvalidArgument (empty/too long/bad options, no LLM call made),
     // ParseError (still invalid after the repair attempt), Cancelled, or any
     // provider error (passed through so the caller's fallback chain can react).
