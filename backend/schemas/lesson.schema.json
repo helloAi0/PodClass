@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PodClass lesson",
+  "description": "A spoken lesson made of segments. display_text is shown on screen (may contain LaTeX or code); spoken_text is read aloud (plain words only).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "language", "level", "segments"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Short lesson title.",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "language": {
+      "type": "string",
+      "description": "Language of spoken_text.",
+      "enum": ["en", "hi", "hinglish"]
+    },
+    "level": {
+      "type": "string",
+      "enum": ["school", "undergraduate", "postgraduate"]
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "display_text", "spoken_text"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "introduction",
+              "intuition",
+              "definition",
+              "equation_walkthrough",
+              "worked_example",
+              "code_walkthrough",
+              "recap",
+              "quiz"
+            ]
+          },
+          "display_text": {
+            "type": "string",
+            "description": "What the student sees: short text, LaTeX between $$ $$, or code.",
+            "maxLength": 2000
+          },
+          "spoken_text": {
+            "type": "string",
+            "description": "What the student hears: natural sentences, every symbol written out in words, no LaTeX, no code.",
+            "minLength": 1,
+            "maxLength": 1500
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+Newton's second law of motion
+
+The net force acting on a body equals its mass multiplied by its acceleration:
+F = m a
+Force is measured in newtons (N), mass in kilograms (kg) and acceleration in metres per second squared (m/s^2).
+One newton is the force that gives a 1 kg mass an acceleration of 1 m/s^2.
+
+Example: a 2 kg trolley accelerates at 3 m/s^2. The net force is F = 2 x 3 = 6 N.
+If the same force acts on a 4 kg trolley, the acceleration halves: a = F / m = 6 / 4 = 1.5 m/s^2.

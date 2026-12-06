@@ -35,6 +35,15 @@ configure_file(
     ${CMAKE_CURRENT_BINARY_DIR}/generated/podclass/config/build_info.hpp
     @ONLY)
 
+# --- Embedded lesson schema (schemas/lesson.schema.json is the source of truth)
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/schemas/lesson.schema.json LESSON_SCHEMA_JSON)
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/services/lesson_schema.hpp.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/podclass/services/lesson_schema.hpp
+    @ONLY)
+# Re-run CMake when the schema changes, so the embedded copy never goes stale.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS schemas/lesson.schema.json)
+
 # --- Core library: everything except main(), so tests can link it -----------
 add_library(podclass_core STATIC
     src/domain/error.cpp
@@ -44,20 +53,26 @@ add_library(podclass_core STATIC
     src/providers/gemini/gemini_provider.cpp
     src/config/settings.cpp
     src/transport/url.cpp
-    src/transport/https_client.cpp)
+    src/transport/https_client.cpp
+    src/domain/lesson.cpp
+    src/services/lesson_validator.cpp
+    src/services/lesson_prompt.cpp
+    src/services/explanation_engine.cpp)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
 find_package(Threads REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)   # cpp-httplib, built with OpenSSL
+find_package(nlohmann_json_schema_validator CONFIG REQUIRED)
 target_link_libraries(podclass_core
     PUBLIC
         Threads::Threads                 # std::jthread needs the platform thread library
         nlohmann_json::nlohmann_json     # JSON appears in provider interfaces
     PRIVATE
         podclass_warnings
-        httplib::httplib)                # only transport/https_client.cpp includes it
+        httplib::httplib
+        nlohmann_json_schema_validator::validator)                # only transport/https_client.cpp includes it
 
 # cpp-httplib 0.69 has unreachable code after a `throw` inside an inline
 # constructor (httplib.h, Client::Client). MSVC reports it as C4702 during code
@@ -92,7 +107,10 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/cancellable_job_test.cpp
         tests/unit/gemini_provider_test.cpp
         tests/unit/url_test.cpp
-        tests/unit/settings_test.cpp)
+        tests/unit/settings_test.cpp
+        tests/unit/lesson_validator_test.cpp
+        tests/unit/lesson_prompt_test.cpp
+        tests/unit/explanation_engine_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings GTest::gtest GTest::gtest_main)

@@ -7,6 +7,7 @@
   "dependencies": [
     "gtest",
     "nlohmann-json",
+    "json-schema-validator",
     {
       "name": "cpp-httplib",
       "default-features": false,

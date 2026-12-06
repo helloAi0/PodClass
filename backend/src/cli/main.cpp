@@ -3,6 +3,8 @@
 //   podclass-cli config                  show which settings were found (never the key)
 //   podclass-cli ask "What is F = ma?"   plain-text answer from Gemini
 //   podclass-cli ask --json "..."        structured JSON answer (tests structured output)
+//   podclass-cli lesson notes.txt        notes file -> validated spoken lesson
+//       [--language en|hi|hinglish] [--level school|undergraduate|postgraduate] [--json]
 //
 // Options: --env-file <path> (default: .env in the current folder)
 // Ctrl+C cancels an in-flight request through the same stop_token mechanism the
@@ -13,10 +15,13 @@
 #include <atomic>
 #include <chrono>
 #include <csignal>
+#include <fstream>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -25,6 +30,7 @@
 #include "config/settings.hpp"
 #include "jobs/cancellable_job.hpp"
 #include "providers/gemini/gemini_provider.hpp"
+#include "services/explanation_engine.hpp"
 #include "transport/https_client.hpp"
 
 #ifdef _WIN32
@@ -57,12 +63,16 @@ extern "C" void on_sigint(int /*signal*/) {
 void print_usage() {
     std::cerr << "Usage:\n"
                  "  podclass-cli config [--env-file <path>]\n"
-                 "  podclass-cli ask [--json] [--env-file <path>] \"<question>\"\n";
+                 "  podclass-cli ask [--json] [--env-file <path>] \"<question>\"\n"
+                 "  podclass-cli lesson <notes.txt> [--language en|hi|hinglish]\n"
+                 "               [--level school|undergraduate|postgraduate] [--json]\n";
 }
 
 struct Args {
     std::string command;
-    std::string question;
+    std::string question;  // ask: the question; lesson: the notes file path
+    std::string language = "en";
+    std::string level = "undergraduate";
     bool json = false;
     std::string env_file = ".env";
 };
@@ -80,13 +90,17 @@ std::optional<Args> parse_args(int argc, char** argv) {
             args.json = true;
         } else if (arg == "--env-file" && i + 1 < argc) {
             args.env_file = argv[++i];
+        } else if (arg == "--language" && i + 1 < argc) {
+            args.language = argv[++i];
+        } else if (arg == "--level" && i + 1 < argc) {
+            args.level = argv[++i];
         } else if (arg.starts_with("--")) {
             return std::nullopt;
         } else {
             positional.push_back(arg);
         }
     }
-    if (args.command == "ask") {
+    if (args.command == "ask" || args.command == "lesson") {
         if (positional.size() != 1 || positional[0].empty()) {
             return std::nullopt;
         }
@@ -95,6 +109,47 @@ std::optional<Args> parse_args(int argc, char** argv) {
         return std::nullopt;
     }
     return args;
+}
+
+std::optional<std::string> read_text_file(const std::string& path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) {
+        return std::nullopt;
+    }
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    std::string text = buffer.str();
+    if (text.starts_with("\xEF\xBB\xBF")) {
+        text.erase(0, 3);  // UTF-8 BOM from Notepad
+    }
+    return text;
+}
+
+void print_lesson(const podclass::Lesson& lesson) {
+    std::cout << "# " << lesson.title << "  [" << lesson.language << ", " << lesson.level << "]\n";
+    int n = 1;
+    for (const auto& segment : lesson.segments) {
+        std::cout << "\n[" << n++ << "] " << podclass::to_string(segment.kind) << '\n';
+        if (!segment.display_text.empty()) {
+            std::cout << "  SHOW: " << segment.display_text << '\n';
+        }
+        std::cout << "  SAY:  " << segment.spoken_text << '\n';
+    }
+}
+
+// Runs `work` on a CancellableJob; Ctrl+C requests stop. Returns elapsed ms.
+long long run_cancellable(const std::function<void(std::stop_token)>& work) {
+    const auto started = std::chrono::steady_clock::now();
+    podclass::jobs::CancellableJob job(work);
+    while (!job.wait_for(std::chrono::milliseconds(50))) {
+        if (g_interrupted != 0) {
+            std::cerr << "\nCancelling...\n";
+            job.request_stop();
+        }
+    }
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
+                                                                 started)
+        .count();
 }
 
 int exit_code_for(const Error& error) {
@@ -173,24 +228,50 @@ int main(int argc, char** argv) {
     gemini_config.model = settings.gemini_model;
     podclass::providers::gemini::GeminiProvider gemini(gemini_config, http);
 
-    std::cerr << "Asking " << gemini_config.model << " (Ctrl+C to cancel)...\n";
     std::signal(SIGINT, on_sigint);
 
-    // Run the call on a CancellableJob; this thread watches for Ctrl+C.
+    if (args->command == "lesson") {
+        const auto notes = read_text_file(args->question);
+        if (!notes) {
+            std::cerr << "error: cannot read " << args->question << '\n';
+            return kExitUsage;
+        }
+        podclass::services::LessonOptions options;
+        options.language = args->language;
+        options.level = args->level;
+        // Non-owning shared_ptr to the stack object: it outlives the engine here.
+        const podclass::services::ExplanationEngine engine(
+            std::shared_ptr<podclass::providers::ILLMProvider>(&gemini, [](auto*) {}));
+
+        std::cerr << "Generating a lesson with " << gemini_config.model
+                  << " (Ctrl+C to cancel)...\n";
+        std::optional<Result<podclass::services::GeneratedLesson>> generated;
+        const auto ms = run_cancellable([&](std::stop_token token) {
+            generated.emplace(engine.generate(*notes, options, token));
+        });
+        if (!generated || !*generated) {
+            const Error error =
+                generated ? generated->error() : Error{ErrorCode::Internal, "no result"};
+            std::cerr << "error [" << podclass::to_string(error.code) << "]: " << error.message
+                      << '\n';
+            return exit_code_for(error);
+        }
+        if (args->json) {
+            std::cout << podclass::to_json((*generated)->lesson).dump(2) << '\n';
+        } else {
+            print_lesson((*generated)->lesson);
+        }
+        std::cerr << "\n[model " << (*generated)->model << " | attempts " << (*generated)->attempts
+                  << " | " << (*generated)->input_tokens << " in / " << (*generated)->output_tokens
+                  << " out tokens | " << ms << " ms]\n";
+        return kExitOk;
+    }
+
+    std::cerr << "Asking " << gemini_config.model << " (Ctrl+C to cancel)...\n";
     std::optional<Result<LlmResponse>> outcome;
     const auto request = make_request(*args);
-    const auto started = std::chrono::steady_clock::now();
-    podclass::jobs::CancellableJob job(
+    const auto elapsed_ms = run_cancellable(
         [&](std::stop_token token) { outcome.emplace(gemini.complete(request, token)); });
-    while (!job.wait_for(std::chrono::milliseconds(50))) {
-        if (g_interrupted != 0) {
-            std::cerr << "\nCancelling...\n";
-            job.request_stop();
-        }
-    }
-    const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                std::chrono::steady_clock::now() - started)
-                                .count();
 
     if (!outcome) {
         std::cerr << "error: the request ended without a result\n";

@@ -13,6 +13,7 @@
 
 #include "jobs/cancellable_job.hpp"
 #include "providers/gemini/gemini_provider.hpp"
+#include "services/explanation_engine.hpp"
 
 namespace {
 
@@ -51,6 +52,20 @@ public:
                 {"usageMetadata", {{"promptTokenCount", 7}, {"candidatesTokenCount", 3}}}};
             res.set_content(reply.dump(), "application/json");
         });
+        // A fake Gemini that answers with a lesson, and records the schema it was sent.
+        server_.Post("/v1beta/models/lesson-model:generateContent",
+                     [this](const httplib::Request& req, httplib::Response& res) {
+                         last_body_ = nlohmann::json::parse(req.body);
+                         const std::string lesson = R"({"title":"Ohm's Law","language":"en",
+                           "level":"undergraduate","segments":[
+                           {"kind":"introduction","display_text":"V, I, R","spoken_text":"Meet voltage."},
+                           {"kind":"equation_walkthrough","display_text":"$$V = IR$$","spoken_text":"Voltage equals current times resistance."},
+                           {"kind":"recap","display_text":"V = IR","spoken_text":"That is Ohm's law."}]})";
+                         nlohmann::json reply = {{"candidates",
+                                                  {{{"content", {{"parts", {{{"text", lesson}}}}}},
+                                                    {"finishReason", "STOP"}}}}};
+                         res.set_content(reply.dump(), "application/json");
+                     });
         port_ = server_.bind_to_any_port("127.0.0.1");
         thread_ = std::jthread([this] { server_.listen_after_bind(); });
         server_.wait_until_ready();
@@ -64,6 +79,8 @@ public:
     [[nodiscard]] std::string url(const std::string& path) const {
         return "http://127.0.0.1:" + std::to_string(port_) + path;
     }
+
+    nlohmann::json last_body_;  // written by the server thread; read after the call returns
 
 private:
     httplib::Server server_;
@@ -157,6 +174,29 @@ TEST(GeminiEndToEnd, ProviderAndHttpsClientWorkTogether) {
     ASSERT_TRUE(r) << r.error().message;
     EXPECT_EQ(r->text, "echo: What is F = ma?");
     EXPECT_EQ(r->input_tokens, 7);
+}
+
+TEST(LessonEndToEnd, EngineGeminiAndHttpsClientProduceAValidatedLesson) {
+    LocalServer server;
+    podclass::providers::gemini::GeminiConfig config;
+    config.api_key = "local-test";
+    config.model = "lesson-model";
+    config.base_url = server.url("/v1beta");
+    auto gemini = std::make_shared<podclass::providers::gemini::GeminiProvider>(
+        config, std::make_shared<HttpsClient>());
+    const podclass::services::ExplanationEngine engine(gemini);
+
+    const auto r = engine.generate("Ohm's law: V = IR.", {}, std::stop_token{});
+    ASSERT_TRUE(r) << r.error().message;
+    EXPECT_EQ(r->lesson.title, "Ohm's Law");
+    EXPECT_EQ(r->attempts, 1);
+    // What actually went over the wire: notes in source_material, schema attached.
+    const auto& body = server.last_body_;
+    EXPECT_EQ(body["generationConfig"]["responseMimeType"], "application/json");
+    EXPECT_EQ(body["generationConfig"]["responseJsonSchema"]["properties"]["segments"]["maxItems"],
+              12);
+    EXPECT_EQ(body["contents"][0]["parts"][0]["text"].get<std::string>().find("<source_material>"),
+              0U);
 }
 
 }  // namespace
