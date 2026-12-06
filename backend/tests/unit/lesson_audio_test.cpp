@@ -93,8 +93,12 @@ TEST(LessonAudio, ManifestListsEverySegmentWithItsAudioFile) {
     ASSERT_TRUE(audio.has_value());
     ASSERT_TRUE(write_manifest(lesson, *audio, dir).has_value());
 
-    std::ifstream in(dir / "manifest.json");
-    const auto doc = nlohmann::json::parse(in);
+    nlohmann::json doc;
+    {
+        std::ifstream in(dir /
+                         "manifest.json");  // closed before remove_all (Windows locks open files)
+        doc = nlohmann::json::parse(in);
+    }
     EXPECT_EQ(doc["title"], "T");
     ASSERT_EQ(doc["segments"].size(), 3U);
     EXPECT_EQ(doc["segments"][1]["audio_file"], "segment-02-equation_walkthrough.wav");
