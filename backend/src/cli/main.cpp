@@ -5,6 +5,9 @@
 //   podclass-cli ask --json "..."        structured JSON answer (tests structured output)
 //   podclass-cli lesson notes.txt        notes file -> validated spoken lesson
 //       [--language en|hi|hinglish] [--level school|undergraduate|postgraduate] [--json]
+//       [--audio <folder>]   also voice every segment (needs the sherpa-onnx build)
+//   podclass-cli speak "Hello" --out hello.wav [--speaker N] [--speed 1.0]
+//                                        text -> WAV with the offline Kokoro voice
 //
 // Options: --env-file <path> (default: .env in the current folder)
 // Ctrl+C cancels an in-flight request through the same stop_token mechanism the
@@ -26,14 +29,21 @@
 #include <thread>
 #include <vector>
 
+#include "audio/wav_writer.hpp"
 #include "config/build_info.hpp"
 #include "config/settings.hpp"
 #include "jobs/cancellable_job.hpp"
 #include "providers/fallback_llm_provider.hpp"
 #include "providers/gemini/gemini_provider.hpp"
 #include "providers/openai_compat/openai_compat_provider.hpp"
+#include "providers/tts_engine.hpp"
 #include "services/explanation_engine.hpp"
+#include "services/lesson_audio.hpp"
 #include "transport/https_client.hpp"
+
+#ifdef PODCLASS_WITH_SHERPA
+#include "providers/sherpa/sherpa_tts_engine.hpp"
+#endif
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -67,7 +77,9 @@ void print_usage() {
                  "  podclass-cli config [--env-file <path>]\n"
                  "  podclass-cli ask [--json] [--env-file <path>] \"<question>\"\n"
                  "  podclass-cli lesson <notes.txt> [--language en|hi|hinglish]\n"
-                 "               [--level school|undergraduate|postgraduate] [--json]\n";
+                 "               [--level school|undergraduate|postgraduate] [--json]\n"
+                 "               [--audio <folder>]\n"
+                 "  podclass-cli speak \"<text>\" --out <file.wav> [--speaker N] [--speed 1.0]\n";
 }
 
 struct Args {
@@ -76,8 +88,32 @@ struct Args {
     std::string language = "en";
     std::string level = "undergraduate";
     bool json = false;
+    std::string out_file;   // speak: WAV path
+    std::string audio_dir;  // lesson: folder for per-segment WAV files
+    int speaker = 0;
+    float speed = 1.0F;
     std::string env_file = ".env";
 };
+
+bool parse_int(const std::string& text, int& out) {
+    try {
+        std::size_t used = 0;
+        out = std::stoi(text, &used);
+        return used == text.size();
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+bool parse_float(const std::string& text, float& out) {
+    try {
+        std::size_t used = 0;
+        out = std::stof(text, &used);
+        return used == text.size();
+    } catch (const std::exception&) {
+        return false;
+    }
+}
 
 std::optional<Args> parse_args(int argc, char** argv) {
     if (argc < 2) {
@@ -96,13 +132,28 @@ std::optional<Args> parse_args(int argc, char** argv) {
             args.language = argv[++i];
         } else if (arg == "--level" && i + 1 < argc) {
             args.level = argv[++i];
+        } else if (arg == "--out" && i + 1 < argc) {
+            args.out_file = argv[++i];
+        } else if (arg == "--audio" && i + 1 < argc) {
+            args.audio_dir = argv[++i];
+        } else if (arg == "--speaker" && i + 1 < argc) {
+            if (!parse_int(argv[++i], args.speaker)) {
+                return std::nullopt;
+            }
+        } else if (arg == "--speed" && i + 1 < argc) {
+            if (!parse_float(argv[++i], args.speed)) {
+                return std::nullopt;
+            }
         } else if (arg.starts_with("--")) {
             return std::nullopt;
         } else {
             positional.push_back(arg);
         }
     }
-    if (args.command == "ask" || args.command == "lesson") {
+    if (args.command == "speak" && args.out_file.empty()) {
+        return std::nullopt;
+    }
+    if (args.command == "ask" || args.command == "lesson" || args.command == "speak") {
         if (positional.size() != 1 || positional[0].empty()) {
             return std::nullopt;
         }
@@ -152,6 +203,27 @@ long long run_cancellable(const std::function<void(std::stop_token)>& work) {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
                                                                  started)
         .count();
+}
+
+// Builds the offline voice, or explains exactly what is missing.
+Result<std::unique_ptr<podclass::providers::ITTSEngine>> make_tts(
+    const podclass::config::Settings& settings) {
+#ifdef PODCLASS_WITH_SHERPA
+    if (settings.tts_model_dir.empty()) {
+        return Error{ErrorCode::InvalidArgument,
+                     "PODCLASS_TTS_MODEL_DIR is not set. Download kokoro-en-v0_19 (see "
+                     "docs/learning/phase-2-task-5.md) and point this setting at the folder."};
+    }
+    podclass::providers::SherpaTtsConfig config;
+    config.model_dir = settings.tts_model_dir;
+    config.lexicon = settings.tts_lexicon;
+    return podclass::providers::make_sherpa_tts_engine(config);
+#else
+    (void)settings;
+    return Error{ErrorCode::InvalidArgument,
+                 "this build has no speech engine. Rebuild with -DPODCLASS_WITH_SHERPA=ON "
+                 "-DSHERPA_ONNX_ROOT=<folder> (see docs/learning/phase-2-task-5.md)."};
+#endif
 }
 
 int exit_code_for(const Error& error) {
@@ -212,6 +284,41 @@ int main(int argc, char** argv) {
         return kExitOk;
     }
 
+    std::signal(SIGINT, on_sigint);
+
+    if (args->command == "speak") {
+        auto tts = make_tts(settings);
+        if (!tts) {
+            std::cerr << "error [" << podclass::to_string(tts.error().code)
+                      << "]: " << tts.error().message << '\n';
+            return exit_code_for(tts.error());
+        }
+        podclass::providers::TtsRequest request;
+        request.text = args->question;
+        request.language = args->language;
+        request.speaker_id = args->speaker;
+        request.speed = args->speed;
+        std::cerr << "Speaking with " << (*tts)->name() << " (Ctrl+C to cancel)...\n";
+        std::optional<Result<podclass::audio::AudioClip>> clip;
+        const auto speak_ms = run_cancellable(
+            [&](std::stop_token token) { clip.emplace((*tts)->synthesize(request, token)); });
+        if (!clip || !*clip) {
+            const Error error = clip ? clip->error() : Error{ErrorCode::Internal, "no result"};
+            std::cerr << "error [" << podclass::to_string(error.code) << "]: " << error.message
+                      << '\n';
+            return exit_code_for(error);
+        }
+        if (auto written = podclass::audio::write_wav_file(args->out_file, **clip); !written) {
+            std::cerr << "error [" << podclass::to_string(written.error().code)
+                      << "]: " << written.error().message << '\n';
+            return kExitProvider;
+        }
+        std::cout << "Wrote " << args->out_file << " (" << (*clip)->duration_seconds() << " s, "
+                  << (*clip)->sample_rate << " Hz)\n";
+        std::cerr << "[synthesis " << speak_ms << " ms]\n";
+        return kExitOk;
+    }
+
     if (settings.gemini_api_key.empty() && settings.groq_api_key.empty() &&
         settings.local_llm_url.empty()) {
         std::cerr << "error: no LLM provider is configured. GEMINI_API_KEY is not set.\n"
@@ -259,8 +366,6 @@ int main(int argc, char** argv) {
     auto fallback = std::make_shared<podclass::providers::FallbackLlmProvider>(std::move(chain));
     podclass::providers::FallbackLlmProvider& gemini = *fallback;  // the whole chain
 
-    std::signal(SIGINT, on_sigint);
-
     if (args->command == "lesson") {
         const auto notes = read_text_file(args->question);
         if (!notes) {
@@ -289,6 +394,33 @@ int main(int argc, char** argv) {
             std::cout << podclass::to_json((*generated)->lesson).dump(2) << '\n';
         } else {
             print_lesson((*generated)->lesson);
+        }
+        if (!args->audio_dir.empty()) {
+            auto tts = make_tts(settings);
+            if (!tts) {
+                std::cerr << "error [" << podclass::to_string(tts.error().code)
+                          << "]: " << tts.error().message << '\n';
+                return exit_code_for(tts.error());
+            }
+            std::optional<Result<std::vector<podclass::services::SegmentAudio>>> files;
+            const auto audio_ms = run_cancellable([&](std::stop_token token) {
+                files.emplace(podclass::services::render_lesson_audio(
+                    (*generated)->lesson, **tts, args->audio_dir, {args->speaker, args->speed},
+                    token));
+            });
+            if (!files || !*files) {
+                const Error error =
+                    files ? files->error() : Error{ErrorCode::Internal, "no result"};
+                std::cerr << "error [" << podclass::to_string(error.code) << "]: " << error.message
+                          << '\n';
+                return exit_code_for(error);
+            }
+            double total = 0.0;
+            for (const auto& f : **files) {
+                total += f.duration_seconds;
+            }
+            std::cerr << "\nWrote " << (*files)->size() << " WAV files to " << args->audio_dir
+                      << " (" << total << " s of audio, " << audio_ms << " ms)\n";
         }
         std::cerr << "\n[model " << (*generated)->model << " | attempts " << (*generated)->attempts
                   << " | " << (*generated)->input_tokens << " in / " << (*generated)->output_tokens

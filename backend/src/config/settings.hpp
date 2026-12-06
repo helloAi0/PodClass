@@ -42,6 +42,8 @@ struct Settings {
     std::string local_llm_url;  // PODCLASS_LOCAL_LLM_URL, e.g. http://127.0.0.1:8080/v1 (optional)
     std::string local_llm_model;  // PODCLASS_LOCAL_LLM_MODEL (optional)                //
                                   // PODCLASS_GEMINI_MODEL (default below)
+    std::string tts_model_dir;    // PODCLASS_TTS_MODEL_DIR: unpacked kokoro folder (optional)
+    std::string tts_lexicon;      // PODCLASS_TTS_LEXICON: lexicon file (optional)
     std::optional<std::string> https_proxy;  // HTTPS_PROXY / https_proxy (optional)
     std::string ca_cert_file;                // PODCLASS_CA_CERT_FILE (optional extra CA bundle)
 

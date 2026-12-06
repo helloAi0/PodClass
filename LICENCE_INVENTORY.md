@@ -103,6 +103,8 @@ Model files are **never committed** (`.gitignore` blocks `*.onnx`, `*.bin`, `*.g
 
 ## 7. The GPL-3.0 Question (espeak-ng)
 
+> **Update (Phase 2 Task 5, 6 Dec 2026):** the sherpa-onnx v2.0.x C API marks `data_dir` (espeak-ng-data) as *"Ignored since v2.0.0"*, and the repo's Kokoro example uses `lexicon-en-us.txt` instead. Running Kokoro through it needed no espeak-ng data. The prebuilt's binary content has **not** been inspected for espeak-ng code; until it is, treat the finding below as possible, not confirmed. The Piper Hindi path (Phase 6) may still use espeak-ng.
+
 **Finding:** Piper and Kokoro voices use **espeak-ng** to turn text into phonemes, and espeak-ng is **GPL-3.0** (confirmed from its `COPYING` file). If the sherpa-onnx build we use includes espeak-ng (to be confirmed by inspecting the build in the Phase 2 spike), then the **PodClass server binary** contains GPL-3.0 code.
 
 **What that means in practice:**

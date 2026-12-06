@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 4 of 6 done)* |
-| **Last completed task** | Phase 2, Task 4 — OpenAI-compatible adapter (Groq/local) + fallback chain (129 tests); live runs await your keys |
-| **Next task** | Phase 2, Task 5 — `ITTSEngine` + sherpa-onnx spike → WAV per segment |
+| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 5 of 6 done)* |
+| **Last completed task** | Phase 2, Task 5 — `ITTSEngine`, WAV writer, sherpa-onnx/Kokoro adapter; real speech generated in the sandbox (139 tests) |
+| **Next task** | Phase 2, Task 6 — end-to-end `podclass-cli`, LLM benchmark (G5), Phase 2 review |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -23,10 +23,19 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 2 | HTTPS client (cpp-httplib + OpenSSL), config/`.env`, `podclass-cli ask`: first live call | ✅ (live call pending your key) |
 | 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | ✅ |
 | 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | ✅ (docs-confirmed; live check pending) |
-| 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | next |
+| 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | ✅ (G3 on Linux verified; your Windows run pending) |
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | |
 
 ## Task Log
+
+### Phase 2, Task 5 — `ITTSEngine`, WAV Writer and the sherpa-onnx Spike
+
+- **Built:** `ITTSEngine` + `AudioClip`; PCM16 WAV encoder/writer (atomic `.part` rename); `render_lesson_audio` (one WAV per segment, only `spoken_text` voiced); `FakeTtsEngine`; optional `SherpaTtsEngine` (CMake `-DPODCLASS_WITH_SHERPA=ON -DSHERPA_ONNX_ROOT=...`); `podclass-cli speak` and `lesson --audio`.
+- **Gate G3 (sherpa-onnx on the target):** the v2.0.3 prebuilt C library exists for `win-x64-shared-MD-Release` (MSVC dynamic runtime). Linking and running was verified on **Linux x64**; the Windows build is not yet run by me.
+- **Gate G2 part (Kokoro licence):** the `kokoro-en-v0_19` archive ships an Apache-2.0 `LICENSE`.
+- **Measured here (Linux, 2 threads, CPU):** 4.9 s of speech in 2.35 s synthesis (≈0.5× real time), 24 kHz mono; model load was the slow part of a 25 s first run (cold disk).
+- **Finding that changes ADR 0002:** sherpa-onnx 2.x ignores `espeak-ng-data` for Kokoro; English needs a **lexicon file** instead (`lexicon-en-us.txt`). Without it every request fails. See LICENCE_INVENTORY §7.
+- **Not done:** Hindi (Kokoro v0_19 is English only; Piper hi_IN is Phase 6, Gate G7); the local GGUF LLM model (Gate G2, remainder); listening quality check (I can't listen; only checked RMS 0.056 / peak 0.41, i.e. non-silent audio).
 
 ### Phase 2, Task 4 — OpenAI-Compatible Adapter and Fallback Chain
 

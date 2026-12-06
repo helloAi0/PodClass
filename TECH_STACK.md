@@ -78,7 +78,7 @@ See [ADR 0005](docs/adr/0005-http-library.md).
 | PostgreSQL (Phase 10) | libpqxx | chosen in Phase 10 | BSD-3 † | Behind the same repository interface |
 | Logging | **spdlog** | 1.17.0 [Releases][spdlog] | MIT † | Fast, structured, header-only option |
 | Unit tests + mocks | **GoogleTest / gMock** | 1.18.x, requires C++17+ [README][gtest] | BSD-3 † | gMock gives mock `ILLMProvider`/`ITTSEngine` for tests |
-| Speech (TTS, STT, VAD) | **sherpa-onnx** | pinned in Phase 2 | Apache-2.0 | ADRs 0002, 0003; integrated via prebuilt release or CMake `FetchContent` (decided in the Phase 2 spike) |
+| Speech (TTS, STT, VAD) | **sherpa-onnx** | **v2.0.3** (prebuilt C library, Task 5) | Apache-2.0 | ADRs 0002, 0003; integrated via prebuilt release or CMake `FetchContent` (decided in the Phase 2 spike) |
 | OCR (offline) | **Tesseract 5** (`libtesseract`) | pinned in Phase 7 | Apache-2.0 | ADR 0004 |
 
 **Language standard:** C++20 (`std::jthread`/`std::stop_token` for cancellation, concepts, `std::span`, designated initialisers). C++23's `std::expected` is not assumed; a small `Result<T>` type is written in Phase 1 instead.

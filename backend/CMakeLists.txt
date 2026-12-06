@@ -8,6 +8,8 @@ project(podclass_backend
     LANGUAGES CXX)
 
 option(PODCLASS_BUILD_TESTS "Build the GoogleTest unit tests" ON)
+option(PODCLASS_WITH_SHERPA "Build the sherpa-onnx text-to-speech adapter (needs SHERPA_ONNX_ROOT)" OFF)
+set(SHERPA_ONNX_ROOT "" CACHE PATH "Unpacked sherpa-onnx prebuilt (contains include/ and lib/)")
 
 # --- Language standard: C++20, no compiler-specific extensions -------------
 set(CMAKE_CXX_STANDARD 20)
@@ -59,7 +61,9 @@ add_library(podclass_core STATIC
     src/domain/lesson.cpp
     src/services/lesson_validator.cpp
     src/services/lesson_prompt.cpp
-    src/services/explanation_engine.cpp)
+    src/services/explanation_engine.cpp
+    src/audio/wav_writer.cpp
+    src/services/lesson_audio.cpp)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -75,6 +79,19 @@ target_link_libraries(podclass_core
         podclass_warnings
         httplib::httplib
         nlohmann_json_schema_validator::validator)                # only transport/https_client.cpp includes it
+
+# --- Optional: real text-to-speech through sherpa-onnx (ADR 0002) -----------
+# Off by default so a plain build needs no 300 MB model and no prebuilt library.
+if(PODCLASS_WITH_SHERPA)
+    if(NOT SHERPA_ONNX_ROOT)
+        message(FATAL_ERROR "PODCLASS_WITH_SHERPA=ON needs -DSHERPA_ONNX_ROOT=<unpacked prebuilt>")
+    endif()
+    find_library(SHERPA_C_API sherpa-onnx-c-api PATHS ${SHERPA_ONNX_ROOT}/lib NO_DEFAULT_PATH REQUIRED)
+    add_library(podclass_sherpa STATIC src/providers/sherpa/sherpa_tts_engine.cpp)
+    target_include_directories(podclass_sherpa SYSTEM PRIVATE ${SHERPA_ONNX_ROOT}/include)
+    target_link_libraries(podclass_sherpa PUBLIC podclass_core PRIVATE podclass_warnings ${SHERPA_C_API})
+    target_compile_definitions(podclass_core PUBLIC PODCLASS_WITH_SHERPA=1)
+endif()
 
 # cpp-httplib 0.69 has unreachable code after a `throw` inside an inline
 # constructor (httplib.h, Client::Client). MSVC reports it as C4702 during code
@@ -95,6 +112,9 @@ target_link_libraries(podclass_server PRIVATE podclass_core podclass_warnings)
 add_executable(podclass_cli src/cli/main.cpp)
 set_target_properties(podclass_cli PROPERTIES OUTPUT_NAME podclass-cli)
 target_link_libraries(podclass_cli PRIVATE podclass_core podclass_warnings)
+if(PODCLASS_WITH_SHERPA)
+    target_link_libraries(podclass_cli PRIVATE podclass_sherpa)
+endif()
 
 # --- Tests ----------------------------------------------------------------------
 if(PODCLASS_BUILD_TESTS)
@@ -114,7 +134,9 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/lesson_prompt_test.cpp
         tests/unit/explanation_engine_test.cpp
         tests/unit/openai_compat_provider_test.cpp
-        tests/unit/fallback_llm_provider_test.cpp)
+        tests/unit/fallback_llm_provider_test.cpp
+        tests/unit/wav_writer_test.cpp
+        tests/unit/lesson_audio_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings GTest::gtest GTest::gtest_main)

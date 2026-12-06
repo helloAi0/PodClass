@@ -137,6 +137,8 @@ Settings load_settings(const EnvLookup& env) {
     s.groq_model = non_empty(env, "PODCLASS_GROQ_MODEL").value_or(std::string(kDefaultGroqModel));
     s.local_llm_url = non_empty(env, "PODCLASS_LOCAL_LLM_URL").value_or("");
     s.local_llm_model = non_empty(env, "PODCLASS_LOCAL_LLM_MODEL").value_or("local");
+    s.tts_model_dir = non_empty(env, "PODCLASS_TTS_MODEL_DIR").value_or("");
+    s.tts_lexicon = non_empty(env, "PODCLASS_TTS_LEXICON").value_or("");
     s.https_proxy = non_empty(env, "HTTPS_PROXY");
     if (!s.https_proxy) {
         s.https_proxy = non_empty(env, "https_proxy");
@@ -149,6 +151,7 @@ std::string Settings::describe() const {
     return "GEMINI_API_KEY=" + std::string(gemini_api_key.empty() ? "(not set)" : "(set)") +
            ", GROQ_API_KEY=" + std::string(groq_api_key.empty() ? "(not set)" : "(set)") +
            ", local LLM=" + (local_llm_url.empty() ? "(none)" : local_llm_url) +
+           ", TTS model=" + (tts_model_dir.empty() ? "(none)" : tts_model_dir) +
            ", model=" + gemini_model + ", proxy=" + (https_proxy ? "(set)" : "(none)") +
            ", extra CA file=" + (ca_cert_file.empty() ? "(none)" : ca_cert_file);
 }
