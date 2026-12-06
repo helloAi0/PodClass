@@ -12,6 +12,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 - `HttpsClient` (cpp-httplib + OpenSSL) with proxy support, OS certificate store, and socket-level cancellation; `parse_url` / `parse_proxy`.
 - Settings from the environment and `.env` (`.env.example`); `podclass-cli config | ask [--json]` with Ctrl+C cancel.
 - Integration tests against a local server; CI vcpkg binary cache. 81 tests.
+- Explanation Engine: lesson JSON Schema (embedded at build), schema + teaching-rule validation, `<source_material>` tag neutralisation, one repair attempt, 20,000-character limit counted in Unicode characters; `podclass-cli lesson`; sample notes incl. a prompt-injection sample. 108 tests.
 
 #### Fixed
 - Read timeouts were reported as connection errors (cpp-httplib uses `Error::Read`).

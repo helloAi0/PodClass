@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 2 of 6 done)* |
-| **Last completed task** | Phase 2, Task 2 — HTTPS client, settings/`.env`, `podclass-cli ask` (81 tests, CI green); **live Gemini call awaits your API key** |
-| **Next task** | Phase 2, Task 3 — Lesson JSON schema + Explanation Engine |
+| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 3 of 6 done)* |
+| **Last completed task** | Phase 2, Task 3 — Explanation Engine: lesson schema, validation, one repair, `podclass-cli lesson` (108 tests); **live Gemini run awaits your API key** |
+| **Next task** | Phase 2, Task 4 — OpenAI-compatible adapter (Groq) + fallback chain |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -21,12 +21,24 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | :--- | :--- | :--- |
 | 1 | `ILLMProvider`, `IHttpClient`, Gemini adapter (fake-HTTP tests) | ✅ |
 | 2 | HTTPS client (cpp-httplib + OpenSSL), config/`.env`, `podclass-cli ask`: first live call | ✅ (live call pending your key) |
-| 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | next |
-| 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | |
+| 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | ✅ |
+| 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | next |
 | 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | |
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | |
 
 ## Task Log
+
+### Phase 2, Task 3 — Explanation Engine
+
+- **Files created or modified:**
+  - `backend/schemas/lesson.schema.json`, `backend/src/services/lesson_schema.hpp.in` (embedded at build time)
+  - `backend/src/domain/lesson.{hpp,cpp}`, `backend/src/services/{lesson_validator,lesson_prompt,explanation_engine}.{hpp,cpp}`
+  - `backend/src/cli/main.cpp` (`lesson` command), `backend/samples/{newtons-second-law,prompt-injection-test}.txt`
+  - `backend/tests/fakes/fake_llm_provider.hpp`, `backend/tests/unit/{lesson_validator,lesson_prompt,explanation_engine}_test.cpp`, `backend/tests/integration/https_client_test.cpp` (+ end-to-end lesson test)
+  - `backend/vcpkg.json` (+ `json-schema-validator`), `backend/CMakeLists.txt`, `docs/learning/phase-2-task-3.md`
+- **Tests run:** GCC 13 / Clang 18: 108/108 (100 unit + 8 integration); ASan/UBSan and TSan clean; clang-format clean. CLI smoke: usage → exit 1, missing key → exit 2. CI run 47600565321: Windows MSVC 19.52 and Linux GCC 15.2 both 108/108; vcpkg cache restored.
+- **Dependencies installed:** json-schema-validator 2.4.0 (vcpkg).
+- **Known limitations:** No live lesson yet (needs your key). The LaTeX check is marker-based (`$`, `\`, `^{`, `_{`, triple backticks); an ordinary "$5" in spoken text would be flagged and repaired to words. No check that spoken_text is really in the requested language (Phase 6 benchmark). The CLI checks the key before checking that the notes file exists.
 
 ### Phase 2, Task 2 — HTTPS Client, Settings and `podclass-cli`
 
