@@ -70,7 +70,11 @@ add_library(podclass_core STATIC
     src/api/rate_limiter.cpp
     src/api/api_gateway.cpp
     src/api/core_routes.cpp
-    src/transport/http_server.cpp)
+    src/transport/http_server.cpp
+    src/util/sha256.cpp
+    src/util/ids.cpp
+    src/storage/audio_store.cpp
+    src/storage/sqlite_lesson_repository.cpp)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -78,6 +82,7 @@ find_package(Threads REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(httplib CONFIG REQUIRED)   # cpp-httplib, built with OpenSSL
 find_package(nlohmann_json_schema_validator CONFIG REQUIRED)
+find_package(SQLiteCpp CONFIG REQUIRED)    # RAII wrapper over SQLite (TECH_STACK.md §2.2)
 target_link_libraries(podclass_core
     PUBLIC
         Threads::Threads                 # std::jthread needs the platform thread library
@@ -85,6 +90,7 @@ target_link_libraries(podclass_core
     PRIVATE
         podclass_warnings
         httplib::httplib
+        SQLiteCpp
         nlohmann_json_schema_validator::validator)                # only transport/https_client.cpp includes it
 
 # --- Optional: real text-to-speech through sherpa-onnx (ADR 0002) -----------
@@ -149,10 +155,14 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/lesson_benchmark_test.cpp
         tests/unit/router_test.cpp
         tests/unit/rate_limiter_test.cpp
-        tests/unit/api_gateway_test.cpp)
+        tests/unit/api_gateway_test.cpp
+        tests/unit/sha256_test.cpp
+        tests/unit/ids_test.cpp
+        tests/unit/audio_store_test.cpp
+        tests/unit/sqlite_lesson_repository_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
-        podclass_core podclass_warnings GTest::gtest GTest::gtest_main)
+        podclass_core podclass_warnings SQLiteCpp GTest::gtest GTest::gtest_main)
 
     # Integration tests: real HttpsClient against a local server (no internet).
     add_executable(podclass_integration_tests

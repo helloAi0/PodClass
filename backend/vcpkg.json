@@ -8,6 +8,7 @@
     "gtest",
     "nlohmann-json",
     "json-schema-validator",
+    "sqlitecpp",
     {
       "name": "cpp-httplib",
       "default-features": false,

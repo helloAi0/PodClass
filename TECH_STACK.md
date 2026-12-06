@@ -114,7 +114,7 @@ Dependencies are added to `vcpkg.json` **in the task that first uses them**, so 
 }
 ```
 
-Planned additions: `spdlog` (Phase 2), `sqlitecpp` (Phase 3).
+`sqlitecpp` was added in Phase 3 Task 2. Planned: `spdlog` (Phase 3, with request logging).
 
 [`backend/CMakePresets.json`](backend/CMakePresets.json) defines `dev` (Debug) and `release` configure, build and test presets. All use Ninja, `build/<preset>` and the vcpkg toolchain from `$env{VCPKG_ROOT}`. The C++ standard is set in `CMakeLists.txt` (`CMAKE_CXX_STANDARD 20`, extensions off), not in the preset.
 

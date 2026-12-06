@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 1 of 6 done)* |
-| **Last completed task** | Phase 3, Task 1 — HTTP server skeleton: gateway (404/405/413/415/429), error envelope, health endpoint (169 tests) |
-| **Next task** | Phase 3, Task 2 — SQLite lesson repository + migrations, content-hashed audio store |
+| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 2 of 6 done)* |
+| **Last completed task** | Phase 3, Task 2 — SQLite lesson repository with migrations, content-hashed audio store, SHA-256, lesson ids (193 tests) |
+| **Next task** | Phase 3, Task 3 — job scheduler + `POST /api/v1/lessons` (202) running the Phase 2 pipeline |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -20,8 +20,8 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | # | Task | Status |
 | :--- | :--- | :--- |
 | 1 | `podclass_server`: router, gateway (limits, rate limit, error envelope), health endpoint | ✅ |
-| 2 | SQLite repository + migrations; content-hashed audio store | next |
-| 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | |
+| 2 | SQLite repository + migrations; content-hashed audio store | ✅ |
+| 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | next |
 | 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `GET /lessons/{id}`; `POST .../cancel` | |
 | 5 | Audio endpoint with `Range` (206) | |
 | 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | |
@@ -38,6 +38,13 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
 ## Task Log
+
+### Phase 3, Task 2 — Persistence: SQLite Repository and Content-Hashed Audio Store
+
+- **Built:** `ILessonRepository` + `SqliteLessonRepository` (SQLiteCpp 3.3.3; `PRAGMA user_version` migrations, each in a transaction; WAL; foreign keys with cascade; every value bound as a parameter); `AudioStore` (`<root>/ab/<sha256>.wav`, dedupe, atomic temp-then-rename, strict hash/extension validation); self-written `Sha256` (NIST vectors incl. the million-`a` test); `util/ids` (`lsn_` + 16 random hex, validator).
+- **Rules enforced by tests:** `finish()` succeeds once (a late cancel cannot undo a success); a database from a **newer** PodClass is refused; a non-database file gives an error, not a crash; SQL-injection strings are just data; deleting a lesson cascades; `fail_interrupted()` turns lessons stuck in "generating" after a crash into "failed"; data survives closing and reopening the file.
+- **Verified here:** 193/193 tests (175 unit + 18 integration), ASan/UBSan and TSan clean. **Caveat:** the sandbox built SQLiteCpp 3.3.3 from its git tag against the system SQLite 3.45.1; the vcpkg port (which CI uses) brings its own SQLite. CI is the check for that combination.
+- **Not done yet:** nothing calls the repository yet (Task 3); no retention/cleanup policy for old lessons or orphaned audio files (Phase 10); no encryption at rest.
 
 ### Phase 3, Task 1 — HTTP Server Skeleton
 
