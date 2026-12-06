@@ -90,7 +90,17 @@ jobs:
         working-directory: backend
         run: ctest --preset dev
 
-      - name: Run the server binary
+      - name: Start the server and call /health
         working-directory: backend
         shell: bash
-        run: ./build/dev/podclass_server
+        run: |
+          ./build/dev/podclass_server --port 18080 &
+          server_pid=$!
+          ok=0
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18080/api/v1/health; then ok=1; break; fi
+            sleep 0.5
+          done
+          kill "$server_pid" || true
+          echo
+          test "$ok" = 1
