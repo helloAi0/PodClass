@@ -8,7 +8,7 @@ PodClass converts textbooks, lecture notes, photographs of handwritten or printe
 
 ## Project Status
 
-**Phases 0 (design) and 1 (toolchain + C++ foundations) are complete.** The C++20 backend skeleton builds and passes 37 unit tests on Windows MSVC and Linux GCC in CI. Next: Phase 2, the console prototype. Set up a Windows 11 machine with [docs/setup/windows-11.md](docs/setup/windows-11.md) and check it with `scripts/verify-env.ps1`. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Phases 0 (design), 1 (toolchain) and 2 (console prototype) are complete.** The C++20 backend turns notes into a validated lesson (Gemini → Groq → local fallback) and into one WAV file per segment (offline Kokoro voice), passing 145 tests on Windows MSVC and Linux GCC in CI. Next: Phase 3, the HTTP + SSE backend. Set up a Windows 11 machine with [docs/setup/windows-11.md](docs/setup/windows-11.md) and check it with `scripts/verify-env.ps1`. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
 

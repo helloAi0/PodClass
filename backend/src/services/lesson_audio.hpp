@@ -32,4 +32,10 @@ struct VoiceOptions {
     const Lesson& lesson, providers::ITTSEngine& engine, const std::filesystem::path& out_dir,
     const VoiceOptions& voice, std::stop_token token);
 
+// Writes <out_dir>/manifest.json: the lesson plus, per segment, its WAV file
+// name and duration. Phase 3's server and the web player read this shape.
+[[nodiscard]] Result<void> write_manifest(const Lesson& lesson,
+                                          const std::vector<SegmentAudio>& audio,
+                                          const std::filesystem::path& out_dir);
+
 }  // namespace podclass::services

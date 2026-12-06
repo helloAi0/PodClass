@@ -6,14 +6,17 @@
 #include <httplib.h>
 
 #include <chrono>
+#include <filesystem>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <thread>
 
+#include "fakes/fake_tts_engine.hpp"
 #include "jobs/cancellable_job.hpp"
 #include "providers/gemini/gemini_provider.hpp"
 #include "services/explanation_engine.hpp"
+#include "services/lesson_audio.hpp"
 
 namespace {
 
@@ -197,6 +200,33 @@ TEST(LessonEndToEnd, EngineGeminiAndHttpsClientProduceAValidatedLesson) {
               12);
     EXPECT_EQ(body["contents"][0]["parts"][0]["text"].get<std::string>().find("<source_material>"),
               0U);
+}
+
+TEST(NotesToAudioEndToEnd, NotesBecomeLessonThenOneWavPerSegmentAndManifest) {
+    LocalServer server;
+    podclass::providers::gemini::GeminiConfig config;
+    config.api_key = "local-test";
+    config.model = "lesson-model";
+    config.base_url = server.url("/v1beta");
+    auto gemini = std::make_shared<podclass::providers::gemini::GeminiProvider>(
+        config, std::make_shared<HttpsClient>());
+    const podclass::services::ExplanationEngine engine(gemini);
+    const auto lesson = engine.generate("Ohm's law: V = IR.", {}, std::stop_token{});
+    ASSERT_TRUE(lesson) << lesson.error().message;
+
+    podclass::testing::FakeTtsEngine tts;
+    const auto dir = std::filesystem::temp_directory_path() / "podclass_e2e_audio";
+    std::filesystem::remove_all(dir);
+    const auto audio = podclass::services::render_lesson_audio(lesson->lesson, tts, dir, {}, {});
+    ASSERT_TRUE(audio) << audio.error().message;
+    ASSERT_TRUE(podclass::services::write_manifest(lesson->lesson, *audio, dir));
+
+    EXPECT_EQ(audio->size(), lesson->lesson.segments.size());
+    for (const auto& segment : *audio) {
+        EXPECT_GT(std::filesystem::file_size(segment.file), 44U);
+    }
+    EXPECT_TRUE(std::filesystem::exists(dir / "manifest.json"));
+    std::filesystem::remove_all(dir);
 }
 
 }  // namespace

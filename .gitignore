@@ -50,3 +50,12 @@ uploads/
 Thumbs.db
 .idea/
 *.swp
+
+# Speech models and sherpa-onnx downloads (Task 5/6): never commit
+*.onnx
+voices.bin
+*.tar.bz2
+kokoro-*/
+sherpa-onnx-*/
+lexicon-*.txt
+*.wav

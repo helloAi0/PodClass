@@ -6,6 +6,8 @@
 //   podclass-cli lesson notes.txt        notes file -> validated spoken lesson
 //       [--language en|hi|hinglish] [--level school|undergraduate|postgraduate] [--json]
 //       [--audio <folder>]   also voice every segment (needs the sherpa-onnx build)
+//   podclass-cli bench <notes.txt>... [--runs N] [--json]
+//                                        repeat lesson generation; success rate, attempts, latency
 //   podclass-cli speak "Hello" --out hello.wav [--speaker N] [--speed 1.0]
 //                                        text -> WAV with the offline Kokoro voice
 //
@@ -39,6 +41,7 @@
 #include "providers/tts_engine.hpp"
 #include "services/explanation_engine.hpp"
 #include "services/lesson_audio.hpp"
+#include "services/lesson_benchmark.hpp"
 #include "transport/https_client.hpp"
 
 #ifdef PODCLASS_WITH_SHERPA
@@ -79,6 +82,7 @@ void print_usage() {
                  "  podclass-cli lesson <notes.txt> [--language en|hi|hinglish]\n"
                  "               [--level school|undergraduate|postgraduate] [--json]\n"
                  "               [--audio <folder>]\n"
+                 "  podclass-cli bench <notes.txt>... [--runs N] [--json]\n"
                  "  podclass-cli speak \"<text>\" --out <file.wav> [--speaker N] [--speed 1.0]\n";
 }
 
@@ -88,8 +92,10 @@ struct Args {
     std::string language = "en";
     std::string level = "undergraduate";
     bool json = false;
-    std::string out_file;   // speak: WAV path
-    std::string audio_dir;  // lesson: folder for per-segment WAV files
+    std::string out_file;            // speak: WAV path
+    std::string audio_dir;           // lesson: folder for per-segment WAV files
+    std::vector<std::string> files;  // bench: all positional arguments
+    int runs = 3;
     int speaker = 0;
     float speed = 1.0F;
     std::string env_file = ".env";
@@ -136,6 +142,10 @@ std::optional<Args> parse_args(int argc, char** argv) {
             args.out_file = argv[++i];
         } else if (arg == "--audio" && i + 1 < argc) {
             args.audio_dir = argv[++i];
+        } else if (arg == "--runs" && i + 1 < argc) {
+            if (!parse_int(argv[++i], args.runs) || args.runs < 1 || args.runs > 20) {
+                return std::nullopt;
+            }
         } else if (arg == "--speaker" && i + 1 < argc) {
             if (!parse_int(argv[++i], args.speaker)) {
                 return std::nullopt;
@@ -149,6 +159,13 @@ std::optional<Args> parse_args(int argc, char** argv) {
         } else {
             positional.push_back(arg);
         }
+    }
+    if (args.command == "bench") {
+        if (positional.empty()) {
+            return std::nullopt;
+        }
+        args.files = positional;
+        return args;
     }
     if (args.command == "speak" && args.out_file.empty()) {
         return std::nullopt;
@@ -366,6 +383,47 @@ int main(int argc, char** argv) {
     auto fallback = std::make_shared<podclass::providers::FallbackLlmProvider>(std::move(chain));
     podclass::providers::FallbackLlmProvider& gemini = *fallback;  // the whole chain
 
+    if (args->command == "bench") {
+        std::vector<podclass::services::BenchmarkInput> inputs;
+        for (const auto& file : args->files) {
+            auto text = read_text_file(file);
+            if (!text) {
+                std::cerr << "error: cannot read " << file << '\n';
+                return kExitUsage;
+            }
+            inputs.push_back({file, std::move(*text)});
+        }
+        podclass::services::LessonOptions options;
+        options.language = args->language;
+        options.level = args->level;
+        const podclass::services::ExplanationEngine engine(fallback);
+        std::cerr << "Benchmarking " << chain_names << ": " << inputs.size() << " file(s) x "
+                  << args->runs << " run(s), one at a time (Ctrl+C to stop)...\n";
+        std::optional<podclass::services::BenchmarkReport> report;
+        run_cancellable([&](std::stop_token token) {
+            report.emplace(
+                podclass::services::run_benchmark(engine, inputs, args->runs, options, token));
+        });
+        if (!report) {
+            return kExitProvider;
+        }
+        if (args->json) {
+            std::cout << podclass::services::to_json(*report).dump(2) << '\n';
+        } else {
+            for (const auto& r : report->runs) {
+                std::cout << r.input << "  " << (r.ok ? "ok" : "FAIL " + r.error_code)
+                          << "  attempts=" << r.attempts << "  " << r.millis << " ms  "
+                          << r.output_tokens << " out tokens  " << r.model << '\n';
+            }
+            const auto& s = report->summary;
+            std::cout << "\n"
+                      << s.succeeded << "/" << s.total << " valid lessons, " << s.first_try
+                      << " on the first try; median " << s.median_ms << " ms, p95 " << s.p95_ms
+                      << " ms\n";
+        }
+        return g_interrupted != 0 ? kExitCancelled : kExitOk;
+    }
+
     if (args->command == "lesson") {
         const auto notes = read_text_file(args->question);
         if (!notes) {
@@ -414,6 +472,13 @@ int main(int argc, char** argv) {
                 std::cerr << "error [" << podclass::to_string(error.code) << "]: " << error.message
                           << '\n';
                 return exit_code_for(error);
+            }
+            if (auto m = podclass::services::write_manifest((*generated)->lesson, **files,
+                                                            args->audio_dir);
+                !m) {
+                std::cerr << "error [" << podclass::to_string(m.error().code)
+                          << "]: " << m.error().message << '\n';
+                return kExitProvider;
             }
             double total = 0.0;
             for (const auto& f : **files) {

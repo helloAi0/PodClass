@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <fstream>
 
 #include "fakes/fake_tts_engine.hpp"
 
@@ -82,4 +83,23 @@ TEST(LessonAudio, EmptySpokenTextIsRejectedBeforeSynthesis) {
     ASSERT_FALSE(r.has_value());
     EXPECT_EQ(r.error().code, ErrorCode::InvalidArgument);
     EXPECT_TRUE(tts.requests.empty());
+}
+
+TEST(LessonAudio, ManifestListsEverySegmentWithItsAudioFile) {
+    podclass::testing::FakeTtsEngine tts;
+    const auto dir = fresh_dir("podclass_lesson_manifest");
+    const auto lesson = sample_lesson();
+    auto audio = render_lesson_audio(lesson, tts, dir, {}, {});
+    ASSERT_TRUE(audio.has_value());
+    ASSERT_TRUE(write_manifest(lesson, *audio, dir).has_value());
+
+    std::ifstream in(dir / "manifest.json");
+    const auto doc = nlohmann::json::parse(in);
+    EXPECT_EQ(doc["title"], "T");
+    ASSERT_EQ(doc["segments"].size(), 3U);
+    EXPECT_EQ(doc["segments"][1]["audio_file"], "segment-02-equation_walkthrough.wav");
+    EXPECT_EQ(doc["segments"][1]["display_text"], "$$F = m a$$");
+    EXPECT_GT(doc["segments"][2]["duration_seconds"].get<double>(), 0.0);
+    EXPECT_EQ(write_manifest(lesson, {}, dir).error().code, ErrorCode::InvalidArgument);
+    std::filesystem::remove_all(dir);
 }

@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 5 of 6 done)* |
-| **Last completed task** | Phase 2, Task 5 — `ITTSEngine`, WAV writer, sherpa-onnx/Kokoro adapter; real speech generated in the sandbox (139 tests) |
-| **Next task** | Phase 2, Task 6 — end-to-end `podclass-cli`, LLM benchmark (G5), Phase 2 review |
+| **Current phase** | Phase 2 — C++20 Console Prototype *(complete, 6 of 6 tasks; review signed off with open live-run items)* |
+| **Last completed task** | Phase 2, Task 6 — notes → lesson → WAV + `manifest.json` end to end, `podclass-cli bench`, [Phase 2 review](docs/PHASE_2_REVIEW.md) (145 tests) |
+| **Next task** | Phase 3, Task 1 — HTTP server skeleton (cpp-httplib), health endpoint, error mapping |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -24,9 +24,15 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | ✅ |
 | 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | ✅ (docs-confirmed; live check pending) |
 | 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | ✅ (G3 on Linux verified; your Windows run pending) |
-| 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | |
+| 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
 ## Task Log
+
+### Phase 2, Task 6 — End to End, Benchmark Harness, Phase 2 Review
+
+- **Built:** `write_manifest` (`manifest.json` = lesson + audio file + duration per segment); `lesson --audio <dir>` now writes WAVs and the manifest; `lesson_benchmark` service and `podclass-cli bench <notes>... [--runs N] [--json]`; the gradient-descent sample from the acceptance criteria; an integration test running a lesson from a fake Gemini over a real socket into WAV files + manifest. 145 tests.
+- **Review:** [docs/PHASE_2_REVIEW.md](docs/PHASE_2_REVIEW.md). Criteria met by tests: 5 of 6 fully; the "audio plays in a standard player" and "≥ 4 segments from the gradient-descent paragraph" criteria need a live LLM key.
+- **Gate G5 (benchmark):** the tool is ready; **no benchmark numbers exist yet** because this sandbox cannot reach Gemini/Groq. Run `podclass-cli bench backend\samples\*.txt --runs 5`.
 
 ### Phase 2, Task 5 — `ITTSEngine`, WAV Writer and the sherpa-onnx Spike
 

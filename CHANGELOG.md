@@ -17,6 +17,8 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 - `ITTSEngine`, `AudioClip`, PCM16 WAV writer, `render_lesson_audio`, `FakeTtsEngine`; optional sherpa-onnx/Kokoro adapter (`PODCLASS_WITH_SHERPA`); `podclass-cli speak` and `lesson --audio`; `PODCLASS_TTS_MODEL_DIR` / `PODCLASS_TTS_LEXICON`. 139 tests.
 
+- `manifest.json` per lesson; `podclass-cli lesson --audio`, `podclass-cli bench`; `lesson_benchmark` service; gradient-descent sample; notes-to-audio integration test. 145 tests.
+
 #### Fixed
 - Read timeouts were reported as connection errors (cpp-httplib uses `Error::Read`).
 - MSVC C4702 from `httplib.h` failed the Windows build under `/WX`.

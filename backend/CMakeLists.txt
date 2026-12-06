@@ -63,7 +63,8 @@ add_library(podclass_core STATIC
     src/services/lesson_prompt.cpp
     src/services/explanation_engine.cpp
     src/audio/wav_writer.cpp
-    src/services/lesson_audio.cpp)
+    src/services/lesson_audio.cpp
+    src/services/lesson_benchmark.cpp)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -136,13 +137,15 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/openai_compat_provider_test.cpp
         tests/unit/fallback_llm_provider_test.cpp
         tests/unit/wav_writer_test.cpp
-        tests/unit/lesson_audio_test.cpp)
+        tests/unit/lesson_audio_test.cpp
+        tests/unit/lesson_benchmark_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings GTest::gtest GTest::gtest_main)
 
     # Integration tests: real HttpsClient against a local server (no internet).
     add_executable(podclass_integration_tests tests/integration/https_client_test.cpp)
+    target_include_directories(podclass_integration_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_integration_tests PRIVATE
         podclass_core podclass_warnings httplib::httplib GTest::gtest GTest::gtest_main)
 

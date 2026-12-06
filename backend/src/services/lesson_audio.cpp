@@ -1,6 +1,8 @@
 #include "services/lesson_audio.hpp"
 
 #include <cstdio>
+#include <fstream>
+#include <nlohmann/json.hpp>
 
 #include "audio/wav_writer.hpp"
 
@@ -42,6 +44,31 @@ Result<std::vector<SegmentAudio>> render_lesson_audio(const Lesson& lesson,
         result.push_back({i, segment.kind, file, clip->duration_seconds()});
     }
     return result;
+}
+
+Result<void> write_manifest(const Lesson& lesson, const std::vector<SegmentAudio>& audio,
+                            const std::filesystem::path& out_dir) {
+    if (audio.size() != lesson.segments.size()) {
+        return Error{ErrorCode::InvalidArgument, "audio and lesson segment counts differ"};
+    }
+    nlohmann::json doc = to_json(lesson);
+    for (std::size_t i = 0; i < audio.size(); ++i) {
+        doc["segments"][i]["audio_file"] = audio[i].file.filename().string();
+        doc["segments"][i]["duration_seconds"] = audio[i].duration_seconds;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(out_dir, ec);
+    const auto path = out_dir / "manifest.json";
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    if (!file) {
+        return Error{ErrorCode::Internal, "cannot write " + path.string()};
+    }
+    file << doc.dump(2) << '\n';
+    file.flush();
+    if (!file) {
+        return Error{ErrorCode::Internal, "write failed for " + path.string()};
+    }
+    return ok();
 }
 
 }  // namespace podclass::services
