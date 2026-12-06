@@ -64,7 +64,13 @@ add_library(podclass_core STATIC
     src/services/explanation_engine.cpp
     src/audio/wav_writer.cpp
     src/services/lesson_audio.cpp
-    src/services/lesson_benchmark.cpp)
+    src/services/lesson_benchmark.cpp
+    src/api/api_types.cpp
+    src/api/router.cpp
+    src/api/rate_limiter.cpp
+    src/api/api_gateway.cpp
+    src/api/core_routes.cpp
+    src/transport/http_server.cpp)
 target_include_directories(podclass_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -101,11 +107,13 @@ endif()
 if(MSVC)
     set_source_files_properties(
         src/transport/https_client.cpp
+        src/transport/http_server.cpp
         tests/integration/https_client_test.cpp
+        tests/integration/http_server_test.cpp
         PROPERTIES COMPILE_OPTIONS /wd4702)
 endif()
 
-# --- Server executable (an HTTP server from Phase 3; prints build info for now)
+# --- Server executable: podclass_server (HTTP API, Phase 3)
 add_executable(podclass_server src/main.cpp)
 target_link_libraries(podclass_server PRIVATE podclass_core podclass_warnings)
 
@@ -138,13 +146,18 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/fallback_llm_provider_test.cpp
         tests/unit/wav_writer_test.cpp
         tests/unit/lesson_audio_test.cpp
-        tests/unit/lesson_benchmark_test.cpp)
+        tests/unit/lesson_benchmark_test.cpp
+        tests/unit/router_test.cpp
+        tests/unit/rate_limiter_test.cpp
+        tests/unit/api_gateway_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings GTest::gtest GTest::gtest_main)
 
     # Integration tests: real HttpsClient against a local server (no internet).
-    add_executable(podclass_integration_tests tests/integration/https_client_test.cpp)
+    add_executable(podclass_integration_tests
+        tests/integration/https_client_test.cpp
+        tests/integration/http_server_test.cpp)
     target_include_directories(podclass_integration_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_integration_tests PRIVATE
         podclass_core podclass_warnings httplib::httplib GTest::gtest GTest::gtest_main)

@@ -8,12 +8,23 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 2 — C++20 Console Prototype *(complete, 6 of 6 tasks; review signed off with open live-run items)* |
-| **Last completed task** | Phase 2, Task 6 — notes → lesson → WAV + `manifest.json` end to end, `podclass-cli bench`, [Phase 2 review](docs/PHASE_2_REVIEW.md) (145 tests) |
-| **Next task** | Phase 3, Task 1 — HTTP server skeleton (cpp-httplib), health endpoint, error mapping |
+| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 1 of 6 done)* |
+| **Last completed task** | Phase 3, Task 1 — HTTP server skeleton: gateway (404/405/413/415/429), error envelope, health endpoint (169 tests) |
+| **Next task** | Phase 3, Task 2 — SQLite lesson repository + migrations, content-hashed audio store |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
+
+## Phase 3 Task Plan
+
+| # | Task | Status |
+| :--- | :--- | :--- |
+| 1 | `podclass_server`: router, gateway (limits, rate limit, error envelope), health endpoint | ✅ |
+| 2 | SQLite repository + migrations; content-hashed audio store | next |
+| 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | |
+| 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `GET /lessons/{id}`; `POST .../cancel` | |
+| 5 | Audio endpoint with `Range` (206) | |
+| 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | |
 
 ## Phase 2 Task Plan
 
@@ -27,6 +38,14 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
 ## Task Log
+
+### Phase 3, Task 1 — HTTP Server Skeleton
+
+- **Built:** `api/` (HTTP-library-free): `ApiRequest/ApiResponse`, `Router` (`{param}` patterns, 404 vs 405 with `Allow`), `RateLimiter` (token bucket, injectable clock), `ApiGateway` (rate limit → size → route → media type → handler, exceptions → 500 with no leaked text, `X-Request-Id`, `nosniff`, `no-store`), `core_routes` (`GET /api/v1/health`). `transport/http_server` adapts cpp-httplib. `podclass_server [--host] [--port]` listens on 127.0.0.1:8080 by default.
+- **Error envelope:** `{"error":{"code","message","retryable","request_id"}}` for every error, including those produced by the HTTP library itself (413).
+- **Verified here:** 169/169 tests (151 unit + 18 integration), ASan/UBSan and TSan clean; real `curl` run: 200, 404, 405 + `Allow`, 413 for a 2 MB body, then 200 ×28 followed by 429 on a 40-request burst; Ctrl+C stops cleanly.
+- **Found by a test:** cpp-httplib's default socket options let a second server share the same port on Linux (`SO_REUSEPORT`) and let another program take it on Windows (`SO_REUSEADDR`). We set `SO_REUSEADDR` (POSIX) / `SO_EXCLUSIVEADDRUSE` (Windows). **The Windows branch is compiled by CI but not run by me.**
+- **Not done yet:** no login (ADR 0006: Phase 3 is loopback-only), no CORS (Phase 4), no TLS (a reverse proxy in Phase 10).
 
 ### Phase 2, Task 6 — End to End, Benchmark Harness, Phase 2 Review
 

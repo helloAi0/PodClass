@@ -19,6 +19,8 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 - `manifest.json` per lesson; `podclass-cli lesson --audio`, `podclass-cli bench`; `lesson_benchmark` service; gradient-descent sample; notes-to-audio integration test. 145 tests.
 
+- Phase 3 Task 1: `podclass_server` with router, gateway (413/415/429 and a uniform JSON error envelope), `GET /api/v1/health`; `RateLimiter`; `HttpServer`. 169 tests.
+
 #### Fixed
 - Read timeouts were reported as connection errors (cpp-httplib uses `Error::Read`).
 - MSVC C4702 from `httplib.h` failed the Windows build under `/WX`.
