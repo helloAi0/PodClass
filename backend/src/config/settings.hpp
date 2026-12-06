@@ -35,8 +35,13 @@ using EnvLookup = std::function<std::optional<std::string>(std::string_view name
 [[nodiscard]] EnvLookup layered(EnvLookup primary, std::map<std::string, std::string> dotenv);
 
 struct Settings {
-    std::string gemini_api_key;              // GEMINI_API_KEY (required for Gemini)
-    std::string gemini_model;                // PODCLASS_GEMINI_MODEL (default below)
+    std::string gemini_api_key;  // GEMINI_API_KEY (required for Gemini)
+    std::string gemini_model;
+    std::string groq_api_key;   // GROQ_API_KEY (optional fallback)
+    std::string groq_model;     // PODCLASS_GROQ_MODEL
+    std::string local_llm_url;  // PODCLASS_LOCAL_LLM_URL, e.g. http://127.0.0.1:8080/v1 (optional)
+    std::string local_llm_model;  // PODCLASS_LOCAL_LLM_MODEL (optional)                //
+                                  // PODCLASS_GEMINI_MODEL (default below)
     std::optional<std::string> https_proxy;  // HTTPS_PROXY / https_proxy (optional)
     std::string ca_cert_file;                // PODCLASS_CA_CERT_FILE (optional extra CA bundle)
 
@@ -45,6 +50,7 @@ struct Settings {
 };
 
 inline constexpr std::string_view kDefaultGeminiModel = "gemini-3.5-flash";
+inline constexpr std::string_view kDefaultGroqModel = "openai/gpt-oss-120b";
 
 [[nodiscard]] Settings load_settings(const EnvLookup& env);
 

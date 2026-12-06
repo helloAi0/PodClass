@@ -29,7 +29,9 @@
 #include "config/build_info.hpp"
 #include "config/settings.hpp"
 #include "jobs/cancellable_job.hpp"
+#include "providers/fallback_llm_provider.hpp"
 #include "providers/gemini/gemini_provider.hpp"
+#include "providers/openai_compat/openai_compat_provider.hpp"
 #include "services/explanation_engine.hpp"
 #include "transport/https_client.hpp"
 
@@ -210,8 +212,9 @@ int main(int argc, char** argv) {
         return kExitOk;
     }
 
-    if (settings.gemini_api_key.empty()) {
-        std::cerr << "error: GEMINI_API_KEY is not set.\n"
+    if (settings.gemini_api_key.empty() && settings.groq_api_key.empty() &&
+        settings.local_llm_url.empty()) {
+        std::cerr << "error: no LLM provider is configured. GEMINI_API_KEY is not set.\n"
                      "  Get a free key at https://aistudio.google.com/apikey, then either\n"
                      "  put GEMINI_API_KEY=... in backend/.env (see .env.example), or run\n"
                      "  $env:GEMINI_API_KEY = \"...\"   (PowerShell, this window only)\n";
@@ -226,7 +229,35 @@ int main(int argc, char** argv) {
     podclass::providers::gemini::GeminiConfig gemini_config;
     gemini_config.api_key = settings.gemini_api_key;
     gemini_config.model = settings.gemini_model;
-    podclass::providers::gemini::GeminiProvider gemini(gemini_config, http);
+    // Provider chain: Gemini (free default) -> Groq (free fallback) -> local server.
+    std::vector<std::shared_ptr<podclass::providers::ILLMProvider>> chain;
+    if (!settings.gemini_api_key.empty()) {
+        chain.push_back(
+            std::make_shared<podclass::providers::gemini::GeminiProvider>(gemini_config, http));
+    }
+    if (!settings.groq_api_key.empty()) {
+        podclass::providers::openai_compat::OpenAiCompatConfig groq;
+        groq.api_key = settings.groq_api_key;
+        groq.model = settings.groq_model;
+        chain.push_back(
+            std::make_shared<podclass::providers::openai_compat::OpenAiCompatProvider>(groq, http));
+    }
+    if (!settings.local_llm_url.empty()) {
+        podclass::providers::openai_compat::OpenAiCompatConfig local;
+        local.provider_name = "local";
+        local.base_url = settings.local_llm_url;
+        local.require_api_key = false;
+        local.model = settings.local_llm_model;
+        chain.push_back(std::make_shared<podclass::providers::openai_compat::OpenAiCompatProvider>(
+            local, http));
+    }
+    const std::string chain_names = std::string(chain.size() > 1 ? "provider chain (" : "") +
+                                    (settings.gemini_api_key.empty() ? "" : "gemini ") +
+                                    (settings.groq_api_key.empty() ? "" : "groq ") +
+                                    (settings.local_llm_url.empty() ? "" : "local ") +
+                                    (chain.size() > 1 ? ")" : "");
+    auto fallback = std::make_shared<podclass::providers::FallbackLlmProvider>(std::move(chain));
+    podclass::providers::FallbackLlmProvider& gemini = *fallback;  // the whole chain
 
     std::signal(SIGINT, on_sigint);
 
@@ -240,11 +271,9 @@ int main(int argc, char** argv) {
         options.language = args->language;
         options.level = args->level;
         // Non-owning shared_ptr to the stack object: it outlives the engine here.
-        const podclass::services::ExplanationEngine engine(
-            std::shared_ptr<podclass::providers::ILLMProvider>(&gemini, [](auto*) {}));
+        const podclass::services::ExplanationEngine engine(fallback);
 
-        std::cerr << "Generating a lesson with " << gemini_config.model
-                  << " (Ctrl+C to cancel)...\n";
+        std::cerr << "Generating a lesson with " << chain_names << " (Ctrl+C to cancel)...\n";
         std::optional<Result<podclass::services::GeneratedLesson>> generated;
         const auto ms = run_cancellable([&](std::stop_token token) {
             generated.emplace(engine.generate(*notes, options, token));
@@ -267,7 +296,7 @@ int main(int argc, char** argv) {
         return kExitOk;
     }
 
-    std::cerr << "Asking " << gemini_config.model << " (Ctrl+C to cancel)...\n";
+    std::cerr << "Asking " << chain_names << " (Ctrl+C to cancel)...\n";
     std::optional<Result<LlmResponse>> outcome;
     const auto request = make_request(*args);
     const auto elapsed_ms = run_cancellable(

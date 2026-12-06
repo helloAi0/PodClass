@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 3 of 6 done)* |
-| **Last completed task** | Phase 2, Task 3 — Explanation Engine: lesson schema, validation, one repair, `podclass-cli lesson` (108 tests); **live Gemini run awaits your API key** |
-| **Next task** | Phase 2, Task 4 — OpenAI-compatible adapter (Groq) + fallback chain |
+| **Current phase** | Phase 2 — C++20 Console Prototype *(in progress, Task 4 of 6 done)* |
+| **Last completed task** | Phase 2, Task 4 — OpenAI-compatible adapter (Groq/local) + fallback chain (129 tests); live runs await your keys |
+| **Next task** | Phase 2, Task 5 — `ITTSEngine` + sherpa-onnx spike → WAV per segment |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -22,11 +22,18 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 1 | `ILLMProvider`, `IHttpClient`, Gemini adapter (fake-HTTP tests) | ✅ |
 | 2 | HTTPS client (cpp-httplib + OpenSSL), config/`.env`, `podclass-cli ask`: first live call | ✅ (live call pending your key) |
 | 3 | Lesson JSON schema + Explanation Engine (prompt, validation, one repair attempt, no LaTeX in `spoken_text`) | ✅ |
-| 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | next |
-| 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | |
+| 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | ✅ (docs-confirmed; live check pending) |
+| 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | next |
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | |
 
 ## Task Log
+
+### Phase 2, Task 4 — OpenAI-Compatible Adapter and Fallback Chain
+
+- **Files created or modified:** `backend/src/providers/openai_compat/*`, `backend/src/providers/fallback_llm_provider.*`, `backend/src/config/settings.*`, `backend/src/cli/main.cpp`, `backend/.env.example`, `backend/CMakeLists.txt`, two new unit-test files, `docs/learning/phase-2-task-4.md`.
+- **Tests run:** GCC 13 / Clang 18: 129/129; ASan/UBSan/TSan clean; clang-format clean. (CI result recorded after push.)
+- **Gate G4:** Groq strict JSON-schema support confirmed from Groq docs (gpt-oss-120b, gpt-oss-20b, qwen3.8-27b); free-plan limits are visible only in the Groq console (docs table shows Developer plan: 30 RPM / 1K RPD / 8K TPM / 200K TPD). Gemini per-model limits still need the AI Studio console. Live behaviour unverified.
+- **Known limitations:** No `retry-after` handling (IHttpClient doesn't expose headers yet); no cooldown that skips a rate-limited provider for a while; a Gemini 400 is not retried on Groq by design.
 
 ### Phase 2, Task 3 — Explanation Engine
 

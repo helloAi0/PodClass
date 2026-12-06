@@ -51,6 +51,8 @@ add_library(podclass_core STATIC
     src/util/text.cpp
     src/jobs/cancellable_job.cpp
     src/providers/gemini/gemini_provider.cpp
+    src/providers/openai_compat/openai_compat_provider.cpp
+    src/providers/fallback_llm_provider.cpp
     src/config/settings.cpp
     src/transport/url.cpp
     src/transport/https_client.cpp
@@ -110,7 +112,9 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/settings_test.cpp
         tests/unit/lesson_validator_test.cpp
         tests/unit/lesson_prompt_test.cpp
-        tests/unit/explanation_engine_test.cpp)
+        tests/unit/explanation_engine_test.cpp
+        tests/unit/openai_compat_provider_test.cpp
+        tests/unit/fallback_llm_provider_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings GTest::gtest GTest::gtest_main)

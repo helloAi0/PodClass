@@ -133,6 +133,10 @@ Settings load_settings(const EnvLookup& env) {
     s.gemini_api_key = non_empty(env, "GEMINI_API_KEY").value_or("");
     s.gemini_model =
         non_empty(env, "PODCLASS_GEMINI_MODEL").value_or(std::string(kDefaultGeminiModel));
+    s.groq_api_key = non_empty(env, "GROQ_API_KEY").value_or("");
+    s.groq_model = non_empty(env, "PODCLASS_GROQ_MODEL").value_or(std::string(kDefaultGroqModel));
+    s.local_llm_url = non_empty(env, "PODCLASS_LOCAL_LLM_URL").value_or("");
+    s.local_llm_model = non_empty(env, "PODCLASS_LOCAL_LLM_MODEL").value_or("local");
     s.https_proxy = non_empty(env, "HTTPS_PROXY");
     if (!s.https_proxy) {
         s.https_proxy = non_empty(env, "https_proxy");
@@ -143,6 +147,8 @@ Settings load_settings(const EnvLookup& env) {
 
 std::string Settings::describe() const {
     return "GEMINI_API_KEY=" + std::string(gemini_api_key.empty() ? "(not set)" : "(set)") +
+           ", GROQ_API_KEY=" + std::string(groq_api_key.empty() ? "(not set)" : "(set)") +
+           ", local LLM=" + (local_llm_url.empty() ? "(none)" : local_llm_url) +
            ", model=" + gemini_model + ", proxy=" + (https_proxy ? "(set)" : "(none)") +
            ", extra CA file=" + (ca_cert_file.empty() ? "(none)" : ca_cert_file);
 }
