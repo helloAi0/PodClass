@@ -31,7 +31,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 ### Phase 2, Task 4 — OpenAI-Compatible Adapter and Fallback Chain
 
 - **Files created or modified:** `backend/src/providers/openai_compat/*`, `backend/src/providers/fallback_llm_provider.*`, `backend/src/config/settings.*`, `backend/src/cli/main.cpp`, `backend/.env.example`, `backend/CMakeLists.txt`, two new unit-test files, `docs/learning/phase-2-task-4.md`.
-- **Tests run:** GCC 13 / Clang 18: 129/129; ASan/UBSan/TSan clean; clang-format clean. (CI result recorded after push.)
+- **Tests run:** GCC 13 / Clang 18: 129/129; ASan/UBSan/TSan clean; clang-format clean. CI run for commit ac089ca: Windows MSVC and Linux GCC both 129/129.
 - **Gate G4:** Groq strict JSON-schema support confirmed from Groq docs (gpt-oss-120b, gpt-oss-20b, qwen3.8-27b); free-plan limits are visible only in the Groq console (docs table shows Developer plan: 30 RPM / 1K RPD / 8K TPM / 200K TPD). Gemini per-model limits still need the AI Studio console. Live behaviour unverified.
 - **Known limitations:** No `retry-after` handling (IHttpClient doesn't expose headers yet); no cooldown that skips a rate-limited provider for a while; a Gemini 400 is not retried on Groq by design.
 
