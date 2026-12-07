@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(complete — see [docs/PHASE_3_REVIEW.md](docs/PHASE_3_REVIEW.md))* |
-| **Last completed task** | Phase 3, Task 6 — `API_SPECIFICATION.md`, restart-persistence tests, Phase 3 review (262 tests) |
-| **Next task** | Phase 4 — Web app (React + TypeScript): paste notes, live segments via `EventSource`, audio player, LaTeX |
+| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 1 of 6 done)* |
+| **Last completed task** | Phase 4, Task 1 — Vite/React/TS scaffold, typed API client, `useLesson` SSE hook (27 tests; real Chromium check against the real server) |
+| **Next task** | Phase 4, Task 2 — input page and lesson view with KaTeX rendering |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -37,7 +37,25 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | ✅ (G3 on Linux verified; your Windows run pending) |
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
+## Phase 4 Plan (web app)
+
+| # | Task | Status |
+| :--- | :--- | :--- |
+| 1 | Vite + React + TS scaffold; typed API client; `useLesson` (GET + SSE) with tests; frontend CI | ✅ |
+| 2 | Input page; lesson view; KaTeX rendering of `display_text` | next |
+| 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | |
+| 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | |
+| 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | |
+| 6 | Phase 4 review and sign-off | |
+
 ## Task Log
+
+### Phase 4, Task 1 — Web App Foundation
+
+- **Built:** `frontend/` with exactly pinned React 19.3.1, TypeScript 7.0.2 (strict), Vite 8.4.1, Vitest 5.1.2; dev proxy `/api` → backend (`PODCLASS_BACKEND`); `api/client.ts` (typed, validating, `ApiError`; audio URLs restricted to `/api/v1/audio/<hash>.wav`); `lesson/lessonState.ts` (pure reducer: dedupe by index, finished lessons final); `lesson/useLesson.ts` (GET, then SSE only while generating; closes on terminal events and unmount); `.github/workflows/frontend.yml` (Windows + Linux).
+- **Verified here:** typecheck, 27/27 tests, production build (219 kB, 68 kB gzipped). Real headless Chromium through the Vite proxy to the real C++ server with the real Kokoro voice: events at 1.02 / 2.56 / 3.99 / 5.28 s (not buffered), audio `Range` → 206 `RIFF`. **Not run:** Windows locally (CI), a real LLM, any screen (none exists yet).
+- **Not done yet:** all UI (Tasks 2–5).
+
 
 ### Phase 3, Task 6 — Contract, Restart Test and Review
 

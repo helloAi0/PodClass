@@ -4,6 +4,10 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Phase 4 — Web App (in progress)
+
+- Phase 4 Task 1: `frontend/` (React 19.3.1, TypeScript 7.0.2, Vite 8.4.1, Vitest); typed validating API client; `lessonReducer`; `useLesson` hook (GET + Server-Sent Events); frontend CI on Windows and Linux. 27 tests.
+
 ### Phase 2 — C++20 Console Prototype (in progress)
 
 #### Added
