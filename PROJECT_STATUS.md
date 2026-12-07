@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 3 of 6 done)* |
-| **Last completed task** | Phase 3, Task 3 — `JobPool`, `LessonService`, `POST/GET /api/v1/lessons`; real end-to-end run over HTTP (218 tests) |
-| **Next task** | Phase 3, Task 4 — SSE event stream `GET /lessons/{id}/events`, `POST /lessons/{id}/cancel` |
+| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 4 of 6 done)* |
+| **Last completed task** | Phase 3, Task 4 — SSE `GET /lessons/{id}/events` (resume with `Last-Event-ID`), `POST /lessons/{id}/cancel`; real run with `curl -N` (245 tests) |
+| **Next task** | Phase 3, Task 5 — `GET /api/v1/audio/{hash}.wav` with `Range` (206) |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -22,8 +22,8 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 1 | `podclass_server`: router, gateway (limits, rate limit, error envelope), health endpoint | ✅ |
 | 2 | SQLite repository + migrations; content-hashed audio store | ✅ |
 | 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | ✅ |
-| 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `POST .../cancel` (`GET /lessons/{id}` and the list were done in Task 3) | next |
-| 5 | Audio endpoint with `Range` (206) | |
+| 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `POST .../cancel` (`GET /lessons/{id}` and the list were done in Task 3) | ✅ |
+| 5 | Audio endpoint with `Range` (206) | next |
 | 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | |
 
 ## Phase 2 Task Plan
@@ -38,6 +38,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
 ## Task Log
+
+### Phase 3, Task 4 — Live Progress: SSE and Cancel
+
+- **Built:** `EventHub` (ordered per-lesson events, blocking readers, bounded retention); `lesson_events` (one builder for live events and database replays); `api/sse` (wire format); streaming responses (`StreamSink`, `ApiResponse::stream`, `ApiRequest::server_stop`, httplib chunked provider); `GET /api/v1/lessons/{id}/events` (keepalive every 15 s, `Last-Event-ID` or `?last_event_id`, max 8 open streams → 429); `POST /api/v1/lessons/{id}/cancel` (202 / 404 / 409). Events: `lesson.title`, `segment.ready`, terminal `lesson.completed` / `lesson.failed` / `lesson.cancelled`, published only if `finish()` won. Server workers 8 → 16.
+- **Verified here:** 245/245 tests (224 unit + 21 integration) on ASan/UBSan and TSan (3 runs clean). Real run: server + fake LLM + real Kokoro, `curl -N` received 5 events with real audio hashes; resume with `Last-Event-ID: 3` returned events 4–5; cancel after completion gave 409; Ctrl+C ended an open stream. **Not run:** browser `EventSource`; real Gemini/Groq; Windows locally (CI only).
+- **Not done yet:** `audio_url` is not served until Task 5; no per-user ownership (ADR 0006).
 
 ### Phase 3, Task 3 — Job Scheduler and the Lesson Endpoints
 

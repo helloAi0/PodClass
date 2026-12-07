@@ -77,6 +77,10 @@ add_library(podclass_core STATIC
     src/storage/sqlite_lesson_repository.cpp
     src/jobs/job_pool.cpp
     src/services/lesson_service.cpp
+    src/services/event_hub.cpp
+    src/services/lesson_json.cpp
+    src/services/lesson_events.cpp
+    src/api/sse.cpp
     src/api/lesson_routes.cpp)
 
 # Composition root helpers (settings -> real providers), shared by the CLI and the server.
@@ -168,7 +172,11 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/sqlite_lesson_repository_test.cpp
         tests/unit/job_pool_test.cpp
         tests/unit/lesson_service_test.cpp
-        tests/unit/lesson_routes_test.cpp)
+        tests/unit/lesson_routes_test.cpp
+        tests/unit/event_hub_test.cpp
+        tests/unit/sse_test.cpp
+        tests/unit/lesson_events_test.cpp
+        tests/unit/lesson_sse_routes_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings SQLiteCpp GTest::gtest GTest::gtest_main)
@@ -176,7 +184,8 @@ if(PODCLASS_BUILD_TESTS)
     # Integration tests: real HttpsClient against a local server (no internet).
     add_executable(podclass_integration_tests
         tests/integration/https_client_test.cpp
-        tests/integration/http_server_test.cpp)
+        tests/integration/http_server_test.cpp
+        tests/integration/sse_server_test.cpp)
     target_include_directories(podclass_integration_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_integration_tests PRIVATE
         podclass_core podclass_warnings httplib::httplib GTest::gtest GTest::gtest_main)

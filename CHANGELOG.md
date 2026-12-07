@@ -25,6 +25,8 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 - Phase 3 Task 3: `JobPool`, `LessonService`, `POST/GET /api/v1/lessons`, shared provider factory, `podclass_server` composition (data dir, voice, LLM chain). 218 tests.
 
+- Phase 3 Task 4: Server-Sent Events `GET /api/v1/lessons/{id}/events` with `Last-Event-ID` resume and database replay; `POST /api/v1/lessons/{id}/cancel`; `EventHub`; streaming responses in the API layer and transport. 245 tests.
+
 #### Fixed
 - Loopback requests (local llama-server) no longer go through `HTTPS_PROXY`.
 - Read timeouts were reported as connection errors (cpp-httplib uses `Error::Read`).

@@ -102,8 +102,10 @@ int main(int argc, char** argv) {
         }
         voice = std::move(tts).value();
     }
+    auto hub = std::make_shared<podclass::services::EventHub>();
     auto service = std::make_shared<podclass::services::LessonService>(
-        lessons, audio_store, chain.provider, voice, podclass::services::LessonServiceOptions{});
+        lessons, audio_store, chain.provider, voice, podclass::services::LessonServiceOptions{},
+        hub);
     if (const auto recovered = service->recover(); recovered && *recovered > 0) {
         std::cout << "Marked " << *recovered
                   << " unfinished lesson(s) from the last run as failed.\n";
@@ -111,7 +113,7 @@ int main(int argc, char** argv) {
 
     podclass::api::Router router;
     podclass::api::register_core_routes(router);
-    podclass::api::register_lesson_routes(router, service, lessons);
+    podclass::api::register_lesson_routes(router, service, lessons, hub);
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
     podclass::transport::HttpServer server(gateway, options);

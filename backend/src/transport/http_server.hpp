@@ -15,8 +15,8 @@ struct HttpServerOptions {
     // Loopback by default: a developer machine must not expose the API to the
     // network unless asked ("--host 0.0.0.0").
     std::string host = "127.0.0.1";
-    int port = 8080;         // 0 = let the OS pick a free port (tests)
-    int worker_threads = 8;  // each open SSE stream will hold one (ADR 0005)
+    int port = 8080;          // 0 = let the OS pick a free port (tests)
+    int worker_threads = 16;  // each open SSE stream holds one (ADR 0005); streams are capped at 8
     int read_timeout_seconds = 10;
     int write_timeout_seconds = 10;
 };

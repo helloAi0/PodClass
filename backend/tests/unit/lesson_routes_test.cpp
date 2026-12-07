@@ -2,6 +2,14 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
+#ifdef _WIN32
+#include <process.h>
+#define getpid _getpid
+#else
+#include <unistd.h>
+#endif
+
 #include <chrono>
 #include <filesystem>
 #include <thread>
@@ -19,11 +27,18 @@ using nlohmann::json;
 
 namespace {
 
+inline int next_dir_number() {
+    static std::atomic<int> n{0};
+    return n++;
+}
+
 struct Api {
     std::shared_ptr<storage::ILessonRepository> repo;
     std::shared_ptr<podclass::testing::FakeLlmProvider> llm =
         std::make_shared<podclass::testing::FakeLlmProvider>();
-    std::filesystem::path dir = std::filesystem::temp_directory_path() / "podclass_routes_audio";
+    std::filesystem::path dir = std::filesystem::temp_directory_path() /
+                                ("podclass_routes_audio_" + std::to_string(::getpid()) + "_" +
+                                 std::to_string(next_dir_number()));
     std::unique_ptr<ApiGateway> gateway;
     std::shared_ptr<services::LessonService> service;
 

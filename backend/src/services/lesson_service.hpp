@@ -3,8 +3,8 @@
 //   POST -> start() -> row "generating" -> [worker] notes -> Lesson -> per segment:
 //        voice -> WAV -> AudioStore (hash) -> repository -> finish(completed|failed|cancelled)
 //
-// start() returns as soon as the job is queued; the caller polls GET (or, in
-// Task 4, listens to SSE) for progress.
+// start() returns as soon as the job is queued; the caller polls GET (or listens to SSE) for
+// progress.
 #pragma once
 
 #include <memory>
@@ -13,6 +13,7 @@
 #include "domain/result.hpp"
 #include "jobs/job_pool.hpp"
 #include "providers/tts_engine.hpp"
+#include "services/event_hub.hpp"
 #include "services/explanation_engine.hpp"
 #include "storage/audio_store.hpp"
 #include "storage/lesson_repository.hpp"
@@ -36,7 +37,8 @@ public:
     LessonService(std::shared_ptr<storage::ILessonRepository> repository,
                   std::shared_ptr<storage::AudioStore> audio_store,
                   std::shared_ptr<providers::ILLMProvider> llm,
-                  std::shared_ptr<providers::ITTSEngine> tts, LessonServiceOptions options);
+                  std::shared_ptr<providers::ITTSEngine> tts, LessonServiceOptions options,
+                  std::shared_ptr<EventHub> events = nullptr);
     ~LessonService();  // stops and joins the workers first
 
     // Validates, stores a "generating" row, queues the job, returns the lesson id.
@@ -61,12 +63,14 @@ public:
 private:
     void run(const std::string& id, const LessonRequest& request, std::stop_token token);
     void finish_with(const std::string& id, const Error& error);
+    void publish(const std::string& id, std::string type, std::string data, bool terminal = false);
 
     std::shared_ptr<storage::ILessonRepository> repository_;
     std::shared_ptr<storage::AudioStore> audio_store_;
     ExplanationEngine engine_;
     std::shared_ptr<providers::ITTSEngine> tts_;
-    jobs::JobPool pool_;  // declared last: destroyed (and joined) first
+    std::shared_ptr<EventHub> events_;  // may be null (no live streaming)
+    jobs::JobPool pool_;                // declared last: destroyed (and joined) first
 };
 
 }  // namespace podclass::services

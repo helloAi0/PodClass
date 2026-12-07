@@ -1,6 +1,7 @@
 #include "services/lesson_service.hpp"
 
 #include "audio/wav_writer.hpp"
+#include "services/lesson_events.hpp"
 #include "util/ids.hpp"
 
 namespace podclass::services {
@@ -9,11 +10,12 @@ LessonService::LessonService(std::shared_ptr<storage::ILessonRepository> reposit
                              std::shared_ptr<storage::AudioStore> audio_store,
                              std::shared_ptr<providers::ILLMProvider> llm,
                              std::shared_ptr<providers::ITTSEngine> tts,
-                             LessonServiceOptions options)
+                             LessonServiceOptions options, std::shared_ptr<EventHub> events)
     : repository_(std::move(repository)),
       audio_store_(std::move(audio_store)),
       engine_(std::move(llm)),
       tts_(std::move(tts)),
+      events_(std::move(events)),
       pool_(options.workers, options.max_queued) {}
 
 LessonService::~LessonService() {
@@ -30,9 +32,15 @@ Result<std::string> LessonService::start(const LessonRequest& request) {
     if (auto created = repository_->create({id, request.language, request.level}); !created) {
         return created.error();
     }
+    if (events_) {
+        events_->open(id);
+    }
     auto submitted =
         pool_.submit(id, [this, id, request](std::stop_token token) { run(id, request, token); });
     if (!submitted) {
+        if (events_) {
+            events_->forget(id);
+        }
         (void)repository_->remove(id);  // never leave a "generating" row nobody will run
         return submitted.error();
     }
@@ -55,11 +63,23 @@ Result<int> LessonService::recover() {
     return repository_->fail_interrupted();
 }
 
+void LessonService::publish(const std::string& id, std::string type, std::string data,
+                            bool terminal) {
+    if (events_) {
+        events_->publish(id, std::move(type), std::move(data), terminal);
+    }
+}
+
+// The terminal event is published only if finish() won: a lesson that already
+// finished (say, completed just before a late cancel) must not announce twice.
 void LessonService::finish_with(const std::string& id, const Error& error) {
     if (error.code == ErrorCode::Cancelled) {
-        (void)repository_->finish(id, storage::LessonStatus::Cancelled, std::nullopt);
-    } else {
-        (void)repository_->finish(id, storage::LessonStatus::Failed, error);
+        if (repository_->finish(id, storage::LessonStatus::Cancelled, std::nullopt)) {
+            publish(id, "lesson.cancelled", cancelled_event_data(), true);
+        }
+    } else if (repository_->finish(id, storage::LessonStatus::Failed, error)) {
+        publish(id, "lesson.failed",
+                failed_event_data(std::string(to_string(error.code)), error.message), true);
     }
 }
 
@@ -78,6 +98,9 @@ void LessonService::run(const std::string& id, const LessonRequest& request,
     if (auto titled = repository_->set_title(id, lesson.title); !titled) {
         finish_with(id, titled.error());
         return;
+    }
+    if (!lesson.title.empty()) {
+        publish(id, "lesson.title", title_event_data(lesson.title));
     }
 
     bool voice_usable = tts_ != nullptr;
@@ -124,8 +147,12 @@ void LessonService::run(const std::string& id, const LessonRequest& request,
             finish_with(id, added.error());
             return;
         }
+        publish(id, "segment.ready", segment_event_data(stored));
     }
-    (void)repository_->finish(id, storage::LessonStatus::Completed, std::nullopt);
+    if (repository_->finish(id, storage::LessonStatus::Completed, std::nullopt)) {
+        publish(id, "lesson.completed",
+                completed_event_data(lesson.title, static_cast<int>(lesson.segments.size())), true);
+    }
 }
 
 }  // namespace podclass::services

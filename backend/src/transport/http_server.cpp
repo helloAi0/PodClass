@@ -44,10 +44,33 @@ bool to_method(const std::string& name, api::Method& out) {
     return true;
 }
 
+class HttplibSink final : public api::StreamSink {
+public:
+    explicit HttplibSink(httplib::DataSink& sink) : sink_(sink) {}
+    bool write(std::string_view chunk) override {
+        return sink_.is_writable() && sink_.write(chunk.data(), chunk.size());
+    }
+
+private:
+    httplib::DataSink& sink_;
+};
+
 void write(const api::ApiResponse& in, httplib::Response& out) {
     out.status = in.status;
     for (const auto& [name, value] : in.headers) {
         out.set_header(name, value);
+    }
+    if (in.stream) {
+        // One provider call runs the whole stream, then closes it.
+        auto body = in.stream;
+        out.set_chunked_content_provider(in.content_type,
+                                         [body](std::size_t /*offset*/, httplib::DataSink& sink) {
+                                             HttplibSink adapter(sink);
+                                             body(adapter);
+                                             sink.done();
+                                             return true;
+                                         });
+        return;
     }
     out.set_content(in.body, in.content_type);
 }
@@ -59,6 +82,7 @@ struct HttpServer::Impl {
     HttpServerOptions options;
     httplib::Server server;
     std::jthread thread;
+    std::stop_source stop;  // requested first in stop(): open streams must end
     std::mutex mutex;
     bool started = false;
 };
@@ -100,7 +124,10 @@ Result<int> HttpServer::start() {
     // buffered; the error handler below wraps that in our JSON envelope.
     server.set_payload_max_length(gateway->options().max_body_bytes);
 
-    const auto dispatch = [gateway](const httplib::Request& req, httplib::Response& res) {
+    impl_->stop = std::stop_source{};
+    const auto server_stop = impl_->stop.get_token();
+    const auto dispatch = [gateway, server_stop](const httplib::Request& req,
+                                                 httplib::Response& res) {
         api::ApiRequest request;
         if (!to_method(req.method, request.method)) {
             write(api::error_response(405, "method_not_allowed", "unsupported method", false,
@@ -112,6 +139,7 @@ Result<int> HttpServer::start() {
         request.body = req.body;
         request.client_ip = req.remote_addr;
         request.request_id = new_request_id();
+        request.server_stop = server_stop;
         for (const auto& [name, value] : req.headers) {
             request.headers[lower(name)] = value;
         }
@@ -165,6 +193,7 @@ void HttpServer::stop() {
     if (!impl_->started) {
         return;
     }
+    impl_->stop.request_stop();  // streaming handlers return, freeing their workers
     impl_->server.stop();
     if (impl_->thread.joinable()) {
         impl_->thread.join();
