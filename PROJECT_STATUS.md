@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 1 of 6 done)* |
-| **Last completed task** | Phase 4, Task 1 — Vite/React/TS scaffold, typed API client, `useLesson` SSE hook (27 tests; real Chromium check against the real server) |
-| **Next task** | Phase 4, Task 2 — input page and lesson view with KaTeX rendering |
+| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 2 of 6 done)* |
+| **Last completed task** | Phase 4, Task 2 — input page, lesson view, KaTeX rendering (62 tests; real Chromium at 360 and 1440 px) |
+| **Next task** | Phase 4, Task 3 — audio queue and player (first click starts, auto-advance, play/pause/seek/speed, highlight) |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -42,13 +42,19 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | # | Task | Status |
 | :--- | :--- | :--- |
 | 1 | Vite + React + TS scaffold; typed API client; `useLesson` (GET + SSE) with tests; frontend CI | ✅ |
-| 2 | Input page; lesson view; KaTeX rendering of `display_text` | next |
-| 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | |
+| 2 | Input page; lesson view; KaTeX rendering of `display_text` | ✅ |
+| 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | next |
 | 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | |
 | 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | |
 | 6 | Phase 4 review and sign-off | |
 
 ## Task Log
+
+### Phase 4, Task 2 — Screens and Equations
+
+- **Built:** `parseRichText` (text / inline and display math / code, prices stay text) and `RichText` (React tokens; KaTeX with `trust:false`); `InputPage` (notes, language, level, Unicode character counter, friendly errors); `LessonPage` (parts appear live, narration on request, Stop, failure reason, reconnect hint); hash routing (`#/lesson/<id>`, refresh restores); mobile-first CSS with dark mode.
+- **Verified here:** typecheck, 62/62 tests, build. Real headless Chromium + real server + real Kokoro voice at 360 px and 1440 px: 3 parts, 1 typeset equation, no horizontal scroll, no console errors, same lesson after reload; screenshots inspected. **Not run:** a real LLM, Windows locally (CI), screen reader, Hindi text.
+- **Not done yet:** audio playback (Task 3), saved playback position (Task 4), bundle leak check and the Playwright test in CI (Task 5). The bundle is now 493 kB (150 kB gzipped) because of KaTeX.
 
 ### Phase 4, Task 1 — Web App Foundation
 
