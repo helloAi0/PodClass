@@ -146,7 +146,16 @@ Result<int> HttpServer::start() {
         for (const auto& [name, value] : req.params) {
             request.query[name] = value;
         }
-        write(gateway->handle(std::move(request)), res);
+        auto response = gateway->handle(std::move(request));
+        if (response.status == 206) {
+            // The handler already sliced the body and set Content-Range. httplib
+            // would slice it AGAIN from the request's Range header (a 100-byte
+            // body asked for "bytes=44-143" came back as 44-99/100). Forget the
+            // parsed ranges so the response goes out exactly as built. The
+            // request object is httplib's own non-const one; it passes it as const.
+            const_cast<httplib::Request&>(req).ranges.clear();
+        }
+        write(response, res);
     };
     server.Get(".*", dispatch);
     server.Post(".*", dispatch);

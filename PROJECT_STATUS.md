@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 4 of 6 done)* |
-| **Last completed task** | Phase 3, Task 4 — SSE `GET /lessons/{id}/events` (resume with `Last-Event-ID`), `POST /lessons/{id}/cancel`; real run with `curl -N` (245 tests) |
-| **Next task** | Phase 3, Task 5 — `GET /api/v1/audio/{hash}.wav` with `Range` (206) |
+| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 5 of 6 done)* |
+| **Last completed task** | Phase 3, Task 5 — `GET /api/v1/audio/{hash}.wav` with `Range` (206/416/304); real run byte-identical (259 tests) |
+| **Next task** | Phase 3, Task 6 — `API_SPECIFICATION.md`, restart-persistence test, Phase 3 review |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -23,8 +23,8 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 2 | SQLite repository + migrations; content-hashed audio store | ✅ |
 | 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | ✅ |
 | 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `POST .../cancel` (`GET /lessons/{id}` and the list were done in Task 3) | ✅ |
-| 5 | Audio endpoint with `Range` (206) | next |
-| 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | |
+| 5 | Audio endpoint with `Range` (206) | ✅ |
+| 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | next |
 
 ## Phase 2 Task Plan
 
@@ -38,6 +38,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
 ## Task Log
+
+### Phase 3, Task 5 — Serving Audio with Range
+
+- **Built:** `api/http_range` (strict single-range parser: closed, open-ended, suffix, clamp, ignore garbage); `GET /api/v1/audio/{hash}.wav` → 200 / 206 / 416 / 304 / 404, `Accept-Ranges`, `ETag` = hash, `Cache-Control: immutable`; reads only the requested bytes.
+- **Verified here:** 259/259 tests (237 unit + 22 integration), ASan/UBSan. Real run with the real Kokoro voice: full download byte-identical to the stored file (valid 24 kHz mono WAV), Range slices identical, 416 and 304 correct. **Bug found by that run:** cpp-httplib re-sliced a handler's 206 body (duplicate `Content-Range`, 56 bytes instead of 100); fixed in the transport, real-socket regression test added. **Not run:** browser `<audio>`; Windows locally (CI).
+- **Not done yet:** multi-range requests (answered in full by design); no per-user access control on audio (hash URLs are unguessable but not private; ADR 0006).
 
 ### Phase 3, Task 4 — Live Progress: SSE and Cancel
 

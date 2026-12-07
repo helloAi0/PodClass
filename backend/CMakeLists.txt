@@ -81,6 +81,8 @@ add_library(podclass_core STATIC
     src/services/lesson_json.cpp
     src/services/lesson_events.cpp
     src/api/sse.cpp
+    src/api/http_range.cpp
+    src/api/audio_routes.cpp
     src/api/lesson_routes.cpp)
 
 # Composition root helpers (settings -> real providers), shared by the CLI and the server.
@@ -176,7 +178,9 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/event_hub_test.cpp
         tests/unit/sse_test.cpp
         tests/unit/lesson_events_test.cpp
-        tests/unit/lesson_sse_routes_test.cpp)
+        tests/unit/lesson_sse_routes_test.cpp
+        tests/unit/http_range_test.cpp
+        tests/unit/audio_routes_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings SQLiteCpp GTest::gtest GTest::gtest_main)

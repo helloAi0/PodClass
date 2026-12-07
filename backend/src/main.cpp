@@ -13,6 +13,7 @@
 #include <thread>
 
 #include "api/api_gateway.hpp"
+#include "api/audio_routes.hpp"
 #include "api/core_routes.hpp"
 #include "api/lesson_routes.hpp"
 #include "app/provider_factory.hpp"
@@ -114,6 +115,7 @@ int main(int argc, char** argv) {
     podclass::api::Router router;
     podclass::api::register_core_routes(router);
     podclass::api::register_lesson_routes(router, service, lessons, hub);
+    podclass::api::register_audio_routes(router, audio_store);
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
     podclass::transport::HttpServer server(gateway, options);

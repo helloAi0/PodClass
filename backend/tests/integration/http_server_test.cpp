@@ -171,3 +171,30 @@ TEST(HttpServer, PortAlreadyInUseGivesAClearError) {
     ASSERT_FALSE(r.has_value());
     EXPECT_NE(r.error().message.find("port"), std::string::npos);
 }
+
+TEST(HttpServer, ARangeResponseBuiltByAHandlerIsNotSlicedAgain) {
+    api::Router router;
+    router.add({api::Method::Get, "/api/v1/slice", [](const api::ApiRequest&) {
+                    api::ApiResponse r;
+                    r.status = 206;
+                    r.content_type = "audio/wav";
+                    r.body = std::string(100, 'x');  // already the requested slice
+                    r.headers.emplace_back("Content-Range", "bytes 44-143/1000");
+                    return r;
+                }});
+    auto gateway = std::make_shared<api::ApiGateway>(std::move(router), api::GatewayOptions{});
+    transport::HttpServerOptions http;
+    http.port = 0;
+    transport::HttpServer server(gateway, http);
+    const auto port = server.start();
+    ASSERT_TRUE(port.has_value());
+    httplib::Client c("127.0.0.1", *port);
+    c.set_read_timeout(5);
+    const auto res = c.Get("/api/v1/slice", httplib::Headers{{"Range", "bytes=44-143"}});
+    ASSERT_TRUE(res);
+    EXPECT_EQ(res->status, 206);
+    EXPECT_EQ(res->body.size(), 100U);
+    EXPECT_EQ(res->get_header_value("Content-Range"), "bytes 44-143/1000");
+    EXPECT_EQ(res->get_header_value_count("Content-Range"), 1U);
+    server.stop();
+}
