@@ -94,7 +94,11 @@ jobs:
         working-directory: backend
         shell: bash
         run: |
-          ./build/dev/podclass_server --port 18080 &
+          # The server needs one configured LLM provider to start. A local URL that
+          # nothing listens on is enough here: /health makes no LLM call.
+          export PODCLASS_LOCAL_LLM_URL=http://127.0.0.1:9/v1
+          ./build/dev/podclass_server --port 18080 --data-dir "$RUNNER_TEMP/podclass-data" \
+            --env-file /nonexistent &
           server_pid=$!
           ok=0
           for _ in $(seq 1 30); do
