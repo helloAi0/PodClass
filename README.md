@@ -8,7 +8,7 @@ PodClass converts textbooks, lecture notes, photographs of handwritten or printe
 
 ## Project Status
 
-**Phases 0 (design), 1 (toolchain) and 2 (console prototype) are complete.** The C++20 backend turns notes into a validated lesson (Gemini → Groq → local fallback) and into one WAV file per segment (offline Kokoro voice), passing 145 tests on Windows MSVC and Linux GCC in CI. Next: Phase 3, the HTTP + SSE backend. Set up a Windows 11 machine with [docs/setup/windows-11.md](docs/setup/windows-11.md) and check it with `scripts/verify-env.ps1`. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Phases 0 (design), 1 (toolchain), 2 (console prototype) and 3 (HTTP backend) are complete.** The C++20 backend turns notes into a validated lesson (Gemini → Groq → local fallback) and into one WAV file per segment (offline Kokoro voice), and serves it over a REST + Server-Sent Events API with seekable audio, persistence and cancel (see [API_SPECIFICATION.md](API_SPECIFICATION.md)); 262 tests pass on Windows MSVC and Linux GCC in CI. Next: Phase 4, the web app. Set up a Windows 11 machine with [docs/setup/windows-11.md](docs/setup/windows-11.md) and check it with `scripts/verify-env.ps1`. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
 
@@ -107,7 +107,7 @@ PodClass/
 ├── TECHNOLOGY_COMPARISON.md     # Benchmarks and trade-offs for LLM/TTS/STT/OCR
 ├── SECURITY_AND_PRIVACY.md      # Threat model, upload validation, and data handling
 ├── LICENCE_INVENTORY.md         # Verified software, model, and asset licences
-├── API_SPECIFICATION.md         # Backend HTTP/streaming endpoint contracts (Phase 3)
+├── API_SPECIFICATION.md         # Backend HTTP/streaming endpoint contracts (Phase 3, done)
 ├── CHANGELOG.md                 # Versioned release notes
 ├── LICENSE                      # MIT
 ├── .gitignore                   # Excludes secrets (.env), build artifacts, and model weights

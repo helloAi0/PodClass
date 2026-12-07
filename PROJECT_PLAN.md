@@ -146,12 +146,12 @@ flowchart LR
 - Integration tests hitting the running server
 
 **Acceptance criteria**
-- [ ] `curl -N` on the events endpoint shows `segment.ready` events arriving one by one
-- [ ] First `segment.ready` arrives before the lesson is fully generated (progressive delivery)
-- [ ] Cancel stops the job: no further events and no further provider calls (verified with mock call counter)
-- [ ] Oversized body → 413; wrong content type → 415; rate limit → 429 with error envelope
-- [ ] Audio endpoint supports `Range` (206 Partial Content)
-- [ ] Server restart keeps saved lessons
+- [x] `curl -N` on the events endpoint shows `segment.ready` events arriving one by one
+- [x] First `segment.ready` arrives before the lesson is fully generated (progressive delivery)
+- [x] Cancel stops the job: no further events and no further provider calls (verified with mock call counter)
+- [x] Oversized body → 413; wrong content type → 415; rate limit → 429 with error envelope
+- [x] Audio endpoint supports `Range` (206 Partial Content)
+- [x] Server restart keeps saved lessons
 
 **Risks:** SSE buffered by proxies → document headers, test through a local reverse proxy in Phase 10.
 

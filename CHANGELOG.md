@@ -29,6 +29,8 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 - Phase 3 Task 5: `GET /api/v1/audio/{hash}.wav` with `Range` (206/416), `ETag`/304 and immutable caching; `parse_range`. 259 tests.
 
+- Phase 3 Task 6: `API_SPECIFICATION.md`; restart-persistence and cancel/progressive tests; `docs/PHASE_3_REVIEW.md`. 262 tests.
+
 #### Fixed
 - A 206 response built by a handler was sliced a second time by cpp-httplib (wrong `Content-Range`).
 - Loopback requests (local llama-server) no longer go through `HTTPS_PROXY`.

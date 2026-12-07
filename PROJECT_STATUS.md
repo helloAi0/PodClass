@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(in progress, Task 5 of 6 done)* |
-| **Last completed task** | Phase 3, Task 5 — `GET /api/v1/audio/{hash}.wav` with `Range` (206/416/304); real run byte-identical (259 tests) |
-| **Next task** | Phase 3, Task 6 — `API_SPECIFICATION.md`, restart-persistence test, Phase 3 review |
+| **Current phase** | Phase 3 — C++20 HTTP Backend & REST/Streaming API *(complete — see [docs/PHASE_3_REVIEW.md](docs/PHASE_3_REVIEW.md))* |
+| **Last completed task** | Phase 3, Task 6 — `API_SPECIFICATION.md`, restart-persistence tests, Phase 3 review (262 tests) |
+| **Next task** | Phase 4 — Web app (React + TypeScript): paste notes, live segments via `EventSource`, audio player, LaTeX |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -24,7 +24,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 3 | Job scheduler (worker pool, cancellation) + `POST /api/v1/lessons` (202) running the Phase 2 pipeline | ✅ |
 | 4 | SSE event hub: `GET /lessons/{id}/events` (`segment.ready`, progressive); `POST .../cancel` (`GET /lessons/{id}` and the list were done in Task 3) | ✅ |
 | 5 | Audio endpoint with `Range` (206) | ✅ |
-| 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | next |
+| 6 | `API_SPECIFICATION.md`; restart-persistence test; Phase 3 review | ✅ |
 
 ## Phase 2 Task Plan
 
@@ -38,6 +38,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
 
 ## Task Log
+
+### Phase 3, Task 6 — Contract, Restart Test and Review
+
+- **Built:** `API_SPECIFICATION.md` (every endpoint, event, error code and limit); `BackendRun` helper + two restart tests (lesson JSON, audio bytes and the SSE stream identical after a restart with no LLM call; crash recovery → `failed`); a cancel/progressive test with mock call counters; `docs/PHASE_3_REVIEW.md`.
+- **Verified here:** 262/262 tests (238 unit + 24 integration), ASan/UBSan and TSan (3 runs, 0 reports). Real run with the real voice: events arrived at 0.96 / 2.56 / 3.76 / 4.84 s; a real server restarted on the same data directory kept the lesson and replayed its 5 events. **Not run:** live Gemini/Groq; browser; Windows locally.
+- **Not done yet:** authentication, retention, SSE through a reverse proxy (Phase 10).
 
 ### Phase 3, Task 5 — Serving Audio with Range
 

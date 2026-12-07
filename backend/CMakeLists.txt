@@ -189,7 +189,8 @@ if(PODCLASS_BUILD_TESTS)
     add_executable(podclass_integration_tests
         tests/integration/https_client_test.cpp
         tests/integration/http_server_test.cpp
-        tests/integration/sse_server_test.cpp)
+        tests/integration/sse_server_test.cpp
+        tests/integration/persistence_test.cpp)
     target_include_directories(podclass_integration_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_integration_tests PRIVATE
         podclass_core podclass_warnings httplib::httplib GTest::gtest GTest::gtest_main)
