@@ -37,7 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - name: Build (includes the bundle check: no keys, backend variable names or private addresses in dist/)
+      - name: "Build (includes the bundle check - no keys, backend variable names or private addresses in dist/)"
         run: npm run build
       - name: Install Chromium for the end-to-end test
         run: npx playwright install --with-deps chromium
