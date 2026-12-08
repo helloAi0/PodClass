@@ -53,6 +53,7 @@ export class PlayerController {
   private items: PlayableItem[] = [];
   private complete = false;
   private waitingAfter: number | null = null;
+  private pendingSeek: number | null = null;
   private listeners = new Set<() => void>();
   private attached = false;
   private state: PlayerState = {
@@ -71,7 +72,15 @@ export class PlayerController {
     this.handlers = {
       ended: () => this.onEnded(),
       timeupdate: () => this.sync(),
-      loadedmetadata: () => this.sync(),
+      loadedmetadata: () => {
+        if (this.pendingSeek !== null) {
+          // "Continue": jump to the saved second, but never to the very end of the part.
+          const limit = Number.isFinite(this.audio.duration) ? Math.max(0, this.audio.duration - 0.5) : this.pendingSeek;
+          this.audio.currentTime = Math.min(this.pendingSeek, limit);
+          this.pendingSeek = null;
+        }
+        this.sync();
+      },
       durationchange: () => this.sync(),
       playing: () => this.set({ status: "playing", error: null, ...this.timing() }),
       pause: () => {
@@ -116,12 +125,12 @@ export class PlayerController {
 
   // ---- user actions ------------------------------------------------------------------------
   /** First click on "Listen" (or "play from here" on a card). */
-  start(fromIndex?: number): void {
+  start(fromIndex?: number, atSeconds?: number): void {
     const item =
       fromIndex === undefined
         ? (this.items.find((i) => i.index === this.state.currentIndex) ?? this.items[0])
         : this.items.find((i) => i.index >= fromIndex);
-    if (item) this.playItem(item);
+    if (item) this.playItem(item, atSeconds);
   }
 
   /** Play/pause button. */
@@ -194,8 +203,9 @@ export class PlayerController {
   }
 
   // ---- internals ---------------------------------------------------------------------------
-  private playItem(item: PlayableItem): void {
+  private playItem(item: PlayableItem, atSeconds?: number): void {
     this.waitingAfter = null;
+    this.pendingSeek = atSeconds !== undefined && atSeconds > 0 ? atSeconds : null;
     this.audio.src = item.url;
     this.audio.playbackRate = this.state.rate;
     this.set({ status: "loading", currentIndex: item.index, position: 0, duration: 0, error: null });

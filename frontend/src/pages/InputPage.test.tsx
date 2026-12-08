@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../api/client";
+import { MemoryStore } from "../storage/memoryStore";
 import { jsonResponse } from "../test/fakes";
 import { InputPage, MAX_NOTES_CHARACTERS, countCharacters } from "./InputPage";
 
@@ -9,7 +10,7 @@ function setup(handler: () => Response | Promise<Response> = () => jsonResponse(
   const fetchImpl = vi.fn(() => Promise.resolve(handler()));
   const api = createApiClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
   const onCreated = vi.fn();
-  render(<InputPage api={api} onCreated={onCreated} />);
+  render(<InputPage api={api} onCreated={onCreated} store={new MemoryStore()} />);
   return { fetchImpl, onCreated };
 }
 
@@ -68,7 +69,7 @@ describe("InputPage", () => {
 
   it("explains when the server cannot be reached", async () => {
     const api = createApiClient({ fetchImpl: (() => Promise.reject(new TypeError("down"))) as typeof fetch });
-    render(<InputPage api={api} onCreated={vi.fn()} />);
+    render(<InputPage api={api} onCreated={vi.fn()} store={new MemoryStore()} />);
     await userEvent.type(screen.getByLabelText("Your notes"), "x");
     await userEvent.click(screen.getByRole("button", { name: "Create lesson" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Cannot reach the PodClass server");

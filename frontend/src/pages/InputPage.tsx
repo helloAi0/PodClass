@@ -1,6 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { ApiError, type ApiClient } from "../api/client";
 import type { Language, Level } from "../api/types";
+import type { LessonStore } from "../storage/store";
+import { RecentLessons } from "./RecentLessons";
 
 /** Mirrors the backend limit (API_SPECIFICATION.md): counted in Unicode characters, not UTF-16 units. */
 export const MAX_NOTES_CHARACTERS = 20_000;
@@ -31,9 +33,10 @@ function messageFor(error: unknown): string {
 export interface InputPageProps {
   api: ApiClient;
   onCreated: (lessonId: string) => void;
+  store: LessonStore;
 }
 
-export function InputPage({ api, onCreated }: InputPageProps) {
+export function InputPage({ api, onCreated, store }: InputPageProps) {
   const [notes, setNotes] = useState("");
   const [language, setLanguage] = useState<Language>("en");
   const [level, setLevel] = useState<Level>("undergraduate");
@@ -60,6 +63,7 @@ export function InputPage({ api, onCreated }: InputPageProps) {
   }
 
   return (
+    <>
     <form className="card input-form" onSubmit={(e) => void submit(e)} aria-busy={busy}>
       <h1>Turn your notes into a lesson</h1>
       <p className="muted">Paste text from your notes or textbook. PodClass explains it step by step and reads it aloud.</p>
@@ -113,5 +117,7 @@ export function InputPage({ api, onCreated }: InputPageProps) {
         {busy ? "Starting…" : "Create lesson"}
       </button>
     </form>
+    <RecentLessons store={store} />
+    </>
   );
 }

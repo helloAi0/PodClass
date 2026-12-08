@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 3 of 6 done)* |
-| **Last completed task** | Phase 4, Task 3 — audio player: queue, auto-advance, waiting, seek, speed, highlight (90 tests; real Chromium: 30–60 ms between parts) |
-| **Next task** | Phase 4, Task 4 — refresh restores lesson and playback position; recent lessons list |
+| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 4 of 6 done)* |
+| **Last completed task** | Phase 4, Task 4 — recent lessons and "Continue where you stopped" with IndexedDB (123 tests; real Chromium reload check) |
+| **Next task** | Phase 4, Task 5 — responsive polish, bundle leak check in CI, one Playwright end-to-end test |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -44,11 +44,17 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 1 | Vite + React + TS scaffold; typed API client; `useLesson` (GET + SSE) with tests; frontend CI | ✅ |
 | 2 | Input page; lesson view; KaTeX rendering of `display_text` | ✅ |
 | 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | ✅ |
-| 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | next |
-| 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | |
+| 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | ✅ |
+| 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | next |
 | 6 | Phase 4 review and sign-off | |
 
 ## Task Log
+
+### Phase 4, Task 4 — Recent Lessons and Continue
+
+- **Built:** `LessonStore` interface with `IdbStore` (IndexedDB `podclass` v1: `lessons`, `positions`), `MemoryStore`, and `createStore` (never throws, falls back to memory); `usePlaybackMemory` (saves every 5 s, on pause/part change, when the tab is hidden; clears when heard; never saves while a part is still loading); "Continue from part N (m:ss)" in the player bar; `RecentLessons` on the home page; vanished (404) lessons are forgotten; `PlayerController.start(part, seconds)` with a pending seek. Only titles and positions are stored, never notes or audio.
+- **Verified here:** typecheck, 123/123 tests (the same 7-behaviour suite on both store implementations via `fake-indexeddb`), build. Real headless Chromium + real server: play part 2, pause, **reload**, Continue resumed at the saved second, recent list shown, fresh profile empty, IndexedDB `podclass v1`, 0 console errors. **Not run:** Firefox/Safari/Windows, real full-storage, two tabs at once, tab close (up to ~5 s may be lost).
+- **Not done yet:** cross-device bookmarks (need accounts, Phase 10).
 
 ### Phase 4, Task 3 — Audio Player
 

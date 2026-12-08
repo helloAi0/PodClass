@@ -86,7 +86,7 @@ export function useLesson(
       })
       .catch((error: unknown) => {
         if (disposed || (error instanceof DOMException && error.name === "AbortError")) return;
-        dispatch({ type: "load-failed", message: describe(error) });
+        dispatch({ type: "load-failed", message: describe(error), notFound: error instanceof ApiError && error.status === 404 });
       });
 
     return () => {

@@ -139,6 +139,31 @@ describe("PlayerController", () => {
     expect(player.getState().currentIndex).toBe(2);
   });
 
+  it("continues from a saved position: the seek happens when the part's length is known", () => {
+    player.setPlaylist([item(0), item(1)], true);
+    player.start(1, 41);
+    expect(audio.src).toBe("/audio/1.wav");
+    expect(audio.currentTime).toBe(0); // nothing is loaded yet
+    audio.startPlaying(60);
+    expect(audio.currentTime).toBe(41);
+    expect(player.getState().position).toBe(41);
+  });
+
+  it("never resumes at the very end of a part", () => {
+    player.setPlaylist([item(0)], true);
+    player.start(0, 99);
+    audio.startPlaying(10);
+    expect(audio.currentTime).toBe(9.5);
+  });
+
+  it("a normal start does not reuse an old seek", () => {
+    player.setPlaylist([item(0), item(1)], true);
+    player.start(0, 5);
+    player.next(); // before the first part loaded
+    audio.startPlaying(10);
+    expect(audio.currentTime).toBe(0);
+  });
+
   it("starts from a chosen part", () => {
     player.setPlaylist([item(0), item(1), item(2)], true);
     player.start(2);

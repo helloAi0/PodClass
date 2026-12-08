@@ -16,10 +16,12 @@ export interface PlayerBarProps {
   state: PlayerState;
   controller: PlayerController;
   partCount: number | null; // known only when the lesson is complete
+  /** Where the listener stopped last time; offered before the first play. */
+  resume?: { part: number; seconds: number } | null;
 }
 
 /** Fixed to the bottom of the screen: the controls stay reachable while the lesson scrolls. */
-export function PlayerBar({ state, controller, partCount }: PlayerBarProps) {
+export function PlayerBar({ state, controller, partCount, resume = null }: PlayerBarProps) {
   if (state.available === 0) return null;
   const idle = state.status === "idle";
   const playing = state.status === "playing" || state.status === "loading";
@@ -32,6 +34,11 @@ export function PlayerBar({ state, controller, partCount }: PlayerBarProps) {
         <button className="primary play" onClick={() => controller.toggle()} aria-label={idle ? "Listen to the lesson" : label}>
           {playing ? "⏸" : "▶"} <span>{label}</span>
         </button>
+        {idle && resume !== null && (
+          <button onClick={() => controller.start(resume.part, resume.seconds)}>
+            Continue from part {resume.part + 1} ({formatTime(resume.seconds)})
+          </button>
+        )}
         {!idle && (
           <>
             <button onClick={() => controller.previous()} aria-label="Previous part">

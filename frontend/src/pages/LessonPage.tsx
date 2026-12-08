@@ -1,11 +1,13 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { ApiError, type ApiClient } from "../api/client";
 import type { LessonStatus, Segment } from "../api/types";
 import type { Connection } from "../lesson/lessonState";
 import { useLesson, type EventSourceFactory } from "../lesson/useLesson";
 import { PlayerBar } from "../player/PlayerBar";
+import { usePlaybackMemory } from "../player/usePlaybackMemory";
 import { usePlayer, type AudioFactory } from "../player/usePlayer";
 import { RichText } from "../rich/RichText";
+import type { LessonStore } from "../storage/store";
 
 const STATUS_TEXT: Record<LessonStatus, string> = {
   generating: "Preparing your lesson…",
@@ -81,12 +83,23 @@ export interface LessonPageProps {
   onNew: () => void;
   createEventSource?: EventSourceFactory;
   createAudio?: AudioFactory;
+  /** What the browser remembers (recent lessons, playback position). */
+  store: LessonStore;
 }
 
-export function LessonPage({ api, lessonId, onNew, createEventSource, createAudio }: LessonPageProps) {
-  const { lesson, connection, loadError } = useLesson(api, lessonId, createEventSource);
+export function LessonPage({ api, lessonId, onNew, createEventSource, createAudio, store }: LessonPageProps) {
+  const { lesson, connection, loadError, notFound } = useLesson(api, lessonId, createEventSource);
   const segments = lesson?.segments ?? NO_SEGMENTS;
   const { state: player, controller } = usePlayer(api, segments, lesson !== null && lesson.status !== "generating", createAudio);
+  const { saved } = usePlaybackMemory(store, lessonId, lesson === null ? null : lesson.title, player);
+  const resume =
+    saved !== null && segments.some((s) => s.index === saved.part && api.audioUrl(s.audio_url) !== null)
+      ? { part: saved.part, seconds: saved.seconds }
+      : null;
+  // A lesson the server no longer has must not stay in "recent lessons".
+  useEffect(() => {
+    if (notFound) void store.removeLesson(lessonId);
+  }, [notFound, store, lessonId]);
   const [stopping, setStopping] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
 
@@ -167,7 +180,7 @@ export function LessonPage({ api, lessonId, onNew, createEventSource, createAudi
           onPlay={(index) => controller.start(index)}
         />
       ))}
-      <PlayerBar state={player} controller={controller} partCount={total} />
+      <PlayerBar state={player} controller={controller} partCount={total} resume={resume} />
     </section>
   );
 }

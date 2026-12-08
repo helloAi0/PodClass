@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { createApiClient } from "./api/client";
+import { createStore } from "./storage/createStore";
 import { InputPage } from "./pages/InputPage";
 import { LessonPage } from "./pages/LessonPage";
 import { lessonHash, useRoute } from "./router";
@@ -8,6 +9,7 @@ import "./styles.css";
 export function App() {
   const route = useRoute();
   const api = useMemo(() => createApiClient(), []);
+  const store = useMemo(() => createStore(), []);
   const goNew = () => {
     window.location.hash = "";
   };
@@ -25,10 +27,11 @@ export function App() {
       <main id="main" tabIndex={-1}>
         {route.page === "lesson" ? (
           // key: a different lesson id starts from a clean state
-          <LessonPage key={route.id} api={api} lessonId={route.id} onNew={goNew} />
+          <LessonPage key={route.id} api={api} store={store} lessonId={route.id} onNew={goNew} />
         ) : (
           <InputPage
             api={api}
+            store={store}
             onCreated={(id) => {
               window.location.hash = lessonHash(id);
             }}

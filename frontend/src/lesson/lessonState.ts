@@ -19,13 +19,15 @@ export interface LessonState {
   connection: Connection;
   /** Set when loading failed (e.g. 404) before any lesson was known. */
   loadError: string | null;
+  /** The server said 404: the lesson is gone (or never existed). */
+  notFound: boolean;
 }
 
-export const initialLessonState: LessonState = { lesson: null, connection: "idle", loadError: null };
+export const initialLessonState: LessonState = { lesson: null, connection: "idle", loadError: null, notFound: false };
 
 export type LessonAction =
   | { type: "snapshot"; lesson: Lesson }
-  | { type: "load-failed"; message: string }
+  | { type: "load-failed"; message: string; notFound?: boolean }
   | { type: "connection"; connection: Connection }
   | { type: "event"; name: string; data: unknown };
 
@@ -74,7 +76,7 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       return { ...state, loadError: null, lesson: { ...incoming, segments: merged } };
     }
     case "load-failed":
-      return { ...state, loadError: action.message, connection: "closed" };
+      return { ...state, loadError: action.message, notFound: action.notFound === true, connection: "closed" };
     case "connection":
       return { ...state, connection: action.connection };
     case "event": {
