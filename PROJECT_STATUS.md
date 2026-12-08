@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 2 of 6 done)* |
-| **Last completed task** | Phase 4, Task 2 — input page, lesson view, KaTeX rendering (62 tests; real Chromium at 360 and 1440 px) |
-| **Next task** | Phase 4, Task 3 — audio queue and player (first click starts, auto-advance, play/pause/seek/speed, highlight) |
+| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 3 of 6 done)* |
+| **Last completed task** | Phase 4, Task 3 — audio player: queue, auto-advance, waiting, seek, speed, highlight (90 tests; real Chromium: 30–60 ms between parts) |
+| **Next task** | Phase 4, Task 4 — refresh restores lesson and playback position; recent lessons list |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -43,12 +43,18 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | :--- | :--- | :--- |
 | 1 | Vite + React + TS scaffold; typed API client; `useLesson` (GET + SSE) with tests; frontend CI | ✅ |
 | 2 | Input page; lesson view; KaTeX rendering of `display_text` | ✅ |
-| 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | next |
-| 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | |
+| 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | ✅ |
+| 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | next |
 | 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | |
 | 6 | Phase 4 review and sign-off | |
 
 ## Task Log
+
+### Phase 4, Task 3 — Audio Player
+
+- **Built:** `PlayerController` (framework-free queue: first click starts, auto-advance, `waiting` for parts not made yet, `finished`, previous/next, per-part seek, speed kept across parts, errors, reversible `attach/detach` for StrictMode); `usePlayer` (`useSyncExternalStore`); `PlayerBar` (fixed bottom, accessible); highlight and "Play from here" on cards; only allow-listed audio URLs are played.
+- **Verified here:** typecheck, 90/90 tests (19 controller, 9 page-level), build. Real headless Chromium + real server + real Kokoro voice: Listen pressed while still generating; parts 2 and 3 followed by themselves at 2×; gaps between parts 30 ms and 60 ms; 0 console errors; screenshot inspected. **Not run:** hearing the sound (no speakers), the `waiting` state in a real browser, iOS Safari, Windows locally (CI), several tabs at once.
+- **Not done yet:** playback position saved across refresh (Task 4); whole-lesson seek bar; Media Session (lock-screen controls).
 
 ### Phase 4, Task 2 — Screens and Equations
 

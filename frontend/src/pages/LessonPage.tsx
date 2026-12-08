@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { ApiError, type ApiClient } from "../api/client";
 import type { LessonStatus, Segment } from "../api/types";
 import type { Connection } from "../lesson/lessonState";
 import { useLesson, type EventSourceFactory } from "../lesson/useLesson";
+import { PlayerBar } from "../player/PlayerBar";
+import { usePlayer, type AudioFactory } from "../player/usePlayer";
 import { RichText } from "../rich/RichText";
 
 const STATUS_TEXT: Record<LessonStatus, string> = {
@@ -21,6 +23,8 @@ const KIND_TEXT: Record<string, string> = {
   quiz: "Quick check",
 };
 
+const NO_SEGMENTS: Segment[] = [];
+
 const kindLabel = (kind: string): string =>
   KIND_TEXT[kind] ?? kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
@@ -31,9 +35,23 @@ function connectionHint(connection: Connection, status: LessonStatus): string | 
   return null;
 }
 
-function SegmentCard({ segment, total }: { segment: Segment; total: number | null }) {
+const SegmentCard = memo(function SegmentCard({
+  segment,
+  total,
+  current,
+  onPlay,
+}: {
+  segment: Segment;
+  total: number | null;
+  current: boolean;
+  onPlay: (index: number) => void;
+}) {
   return (
-    <article className="card segment" aria-label={`Part ${segment.index + 1}: ${kindLabel(segment.kind)}`}>
+    <article
+      className={`card segment${current ? " segment-current" : ""}`}
+      aria-label={`Part ${segment.index + 1}: ${kindLabel(segment.kind)}`}
+      aria-current={current ? "true" : undefined}
+    >
       <header>
         <span className="chip">{kindLabel(segment.kind)}</span>
         <span className="muted">
@@ -46,20 +64,29 @@ function SegmentCard({ segment, total }: { segment: Segment; total: number | nul
         <summary>What is said aloud</summary>
         <p className="narration">{segment.spoken_text}</p>
       </details>
-      {segment.audio_url === null && <p className="muted">No audio for this part (text only).</p>}
+      {segment.audio_url === null ? (
+        <p className="muted">No audio for this part (text only).</p>
+      ) : (
+        <button className="link-button" onClick={() => onPlay(segment.index)}>
+          Play from here
+        </button>
+      )}
     </article>
   );
-}
+});
 
 export interface LessonPageProps {
   api: ApiClient;
   lessonId: string;
   onNew: () => void;
   createEventSource?: EventSourceFactory;
+  createAudio?: AudioFactory;
 }
 
-export function LessonPage({ api, lessonId, onNew, createEventSource }: LessonPageProps) {
+export function LessonPage({ api, lessonId, onNew, createEventSource, createAudio }: LessonPageProps) {
   const { lesson, connection, loadError } = useLesson(api, lessonId, createEventSource);
+  const segments = lesson?.segments ?? NO_SEGMENTS;
+  const { state: player, controller } = usePlayer(api, segments, lesson !== null && lesson.status !== "generating", createAudio);
   const [stopping, setStopping] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
 
@@ -102,7 +129,7 @@ export function LessonPage({ api, lessonId, onNew, createEventSource }: LessonPa
     <section className="lesson">
       <header className="lesson-header">
         <h1>{lesson.title !== "" ? lesson.title : "Your lesson"}</h1>
-        <p className={`status status-${lesson.status}`} role="status" aria-live="polite">
+        <p className={`status status-${lesson.status}`} role="status" aria-label="Lesson status" aria-live="polite">
           {STATUS_TEXT[lesson.status]}
           {generating && ` (${lesson.segments.length} ${lesson.segments.length === 1 ? "part" : "parts"} so far)`}
         </p>
@@ -132,8 +159,15 @@ export function LessonPage({ api, lessonId, onNew, createEventSource }: LessonPa
       </header>
 
       {lesson.segments.map((segment) => (
-        <SegmentCard key={segment.index} segment={segment} total={total} />
+        <SegmentCard
+          key={segment.index}
+          segment={segment}
+          total={total}
+          current={player.currentIndex === segment.index}
+          onPlay={(index) => controller.start(index)}
+        />
       ))}
+      <PlayerBar state={player} controller={controller} partCount={total} />
     </section>
   );
 }
