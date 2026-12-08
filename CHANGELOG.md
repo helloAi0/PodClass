@@ -4,7 +4,11 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-### Phase 4 — Web App (in progress)
+### Phase 5 — Interactive Tutor (in progress)
+
+- Phase 5 Task 1: tutor state machine as a pure function (`apply_event`), 9 states, effects returned not performed, invariants + exhaustive and random-walk tests. 295 backend tests.
+
+### Phase 4 — Web App (complete)
 
 - Phase 4 Task 1: `frontend/` (React 19.3.1, TypeScript 7.0.2, Vite 8.4.1, Vitest); typed validating API client; `lessonReducer`; `useLesson` hook (GET + Server-Sent Events); frontend CI on Windows and Linux. 27 tests.
 - Phase 4 Task 2: input page, lesson view, `parseRichText` + KaTeX `RichText`, hash routing, mobile-first CSS. 62 tests.

@@ -351,6 +351,7 @@ stateDiagram-v2
     Playing --> Buffering: next segment not yet ready
     Buffering --> Playing: segment ready
     Playing --> Interrupted: interrupt(k, offset)
+    Answering --> Interrupted: interrupt (cancels the answer job)
     Buffering --> Interrupted: interrupt(k, offset)
     Interrupted --> Answering: question received
     Interrupted --> Playing: resume without question
@@ -365,6 +366,8 @@ stateDiagram-v2
 
 **Invariants**
 
+- Interrupting while an answer is being made cancels that answer job; a late result from a cancelled job is ignored (job ids only grow).
+- Lesson generation keeps running while the student is interrupted; only the answer job is cancelled.
 - Exactly one active job per session per kind (lesson generation, answer). A new interrupt cancels the previous answer job.
 - `resume` always returns the stored `(segment_index, offset_ms)`; it never guesses.
 - State transitions are persisted, so a page refresh restores the same state.

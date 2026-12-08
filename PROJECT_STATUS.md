@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(complete, see docs/PHASE_4_REVIEW.md)* |
-| **Last completed task** | Phase 4, Task 6 — review and sign-off ([docs/PHASE_4_REVIEW.md](docs/PHASE_4_REVIEW.md)): 129 unit + 7 e2e tests, CI green on Windows and Linux |
-| **Next task** | Phase 5, Task 1 — tutor state machine (after your Phase 4 checklist, or in parallel) |
+| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 1 of 6 done)* |
+| **Last completed task** | Phase 5, Task 1 — tutor state machine as a pure function (33 tests; 295 in total) |
+| **Next task** | Phase 5, Task 2 — `TutorService`: persisted session, answer job, answer prompt |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -36,6 +36,23 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 4 | OpenAI-compatible adapter (Groq) + fallback chain; Gate G4 | ✅ (docs-confirmed; live check pending) |
 | 5 | `ITTSEngine` + sherpa-onnx spike → WAV per segment; Gates G2/G3 | ✅ (G3 on Linux verified; your Windows run pending) |
 | 6 | `podclass-cli` end to end; LLM benchmark (G5); Phase 2 review | ✅ (benchmark harness done; live numbers pending your keys) |
+
+## Phase 5 Plan (interactive tutor)
+
+| Task | Deliverable | Status |
+| :--- | :--- | :--- |
+| 1 | Tutor state machine (pure C++, exhaustive tests) | ✅ |
+| 2 | `TutorService`: SQLite-persisted session, answer job on `JobPool`, answer prompt and validation | next |
+| 3 | Endpoints interrupt / questions / resume, `answer.ready` SSE event, quick actions | |
+| 4 | Web UI: Interrupt, question box, answer card, Resume | |
+| 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | |
+| 6 | Phase 5 review and sign-off | |
+
+### Phase 5, Task 1 — Tutor State Machine
+
+- **Built:** `src/domain/tutor_state.{hpp,cpp}`: `apply_event(session, event) → {new session, effects}`; 9 states, 11 events, 4 effects; `is_consistent()` with 8 invariants. Added the edge `Answering → Interrupted` (second interrupt cancels the first answer).
+- **Verified here:** 33 unit tests incl. an exhaustive search over reachable sessions and a 20,000-step random walk; whole suite 295/295 on the ASan/UBSan build. **Not yet:** MSVC (CI), any use from a real request (Task 2/3).
+- **Decision:** lesson generation continues while the student is interrupted; "cancel pending generation" in ARCHITECTURE §5.2 is read as cancelling the *answer* job.
 
 ## Phase 4 Plan (web app)
 
