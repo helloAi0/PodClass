@@ -28,7 +28,7 @@ export default defineConfig({
         webServer: [
           { command: "node e2e/mock-backend.mjs", url: `http://127.0.0.1:${MOCK_PORT}/api/v1/health`, reuseExistingServer: !process.env["CI"] },
           {
-            command: `npx vite preview --port ${APP_PORT} --strictPort`,
+            command: `npx vite preview --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
             url: `http://127.0.0.1:${APP_PORT}`,
             env: { PODCLASS_BACKEND: `http://127.0.0.1:${MOCK_PORT}` },
             reuseExistingServer: !process.env["CI"],
