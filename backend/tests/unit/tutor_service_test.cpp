@@ -5,7 +5,15 @@
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <mutex>
 #include <thread>
+
+#ifdef _WIN32
+#include <process.h>
+#define getpid _getpid
+#else
+#include <unistd.h>
+#endif
 
 #include "fakes/fake_llm_provider.hpp"
 #include "fakes/fake_tts_engine.hpp"
