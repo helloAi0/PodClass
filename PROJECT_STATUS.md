@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 1 of 6 done)* |
-| **Last completed task** | Phase 5, Task 1 — tutor state machine as a pure function (33 tests; 295 in total) |
-| **Next task** | Phase 5, Task 2 — `TutorService`: persisted session, answer job, answer prompt |
+| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 2 of 6 done)* |
+| **Last completed task** | Phase 5, Task 2 — `TutorService`, persisted tutor sessions, answer prompt (336 backend tests) |
+| **Next task** | Phase 5, Task 3 — HTTP endpoints interrupt / questions / resume, answer delivery, quick actions |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -42,11 +42,18 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Task | Deliverable | Status |
 | :--- | :--- | :--- |
 | 1 | Tutor state machine (pure C++, exhaustive tests) | ✅ |
-| 2 | `TutorService`: SQLite-persisted session, answer job on `JobPool`, answer prompt and validation | next |
-| 3 | Endpoints interrupt / questions / resume, `answer.ready` SSE event, quick actions | |
+| 2 | `TutorService`: SQLite-persisted session, answer job on `JobPool`, answer prompt and validation | ✅ |
+| 3 | Endpoints interrupt / questions / resume, `answer.ready` SSE event, quick actions | next |
 | 4 | Web UI: Interrupt, question box, answer card, Resume | |
 | 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | |
 | 6 | Phase 5 review and sign-off | |
+
+### Phase 5, Task 2 — TutorService
+
+- **Built:** migration v2 (`tutor_sessions`, `tutor_turns`), `ITutorRepository`; `answer_prompt` (focus segment + neighbours + history, tag neutralising, schema, plain-words validation, 5 answer styles); `TutorService` (get / segment_finished / interrupt / ask / resume / recover); the session syncs itself with the lesson's progress; stale answers are discarded.
+- **Verified here:** 41 new tests (336 in total) on ASan/UBSan; 100 repeats of the service tests: 0 failures; ThreadSanitizer 3×5 runs: 0 reports. A real bug in my *test helper* was found by ASan (iterating a destroyed temporary).
+- **Not verified:** MSVC (CI), a real LLM's answers (only scripted ones), real voice for answers, any HTTP use (Task 3).
+- **Known gaps:** no repair attempt for an unusable answer; a lesson cancelled by the user is treated like a stopped lesson (the session ends `Failed` after the last made segment); no retention/cleanup of old turns.
 
 ### Phase 5, Task 1 — Tutor State Machine
 

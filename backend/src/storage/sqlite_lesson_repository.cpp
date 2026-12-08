@@ -11,7 +11,7 @@ namespace {
 
 // Migrations: index i upgrades the database from version i to version i+1.
 // NEVER edit a migration that has shipped; append a new one.
-constexpr std::array<const char*, 1> kMigrations = {
+constexpr std::array<const char*, 2> kMigrations = {
     // v1: lessons and their segments
     R"SQL(
     CREATE TABLE lessons (
@@ -35,6 +35,40 @@ constexpr std::array<const char*, 1> kMigrations = {
         audio_hash   TEXT NOT NULL DEFAULT '',
         duration_ms  INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (lesson_id, idx)
+    );
+    )SQL",
+    // v2: tutor sessions (one row per lesson) and question/answer turns
+    R"SQL(
+    CREATE TABLE tutor_sessions (
+        lesson_id           TEXT PRIMARY KEY REFERENCES lessons (id) ON DELETE CASCADE,
+        state               TEXT NOT NULL,
+        segments_ready      INTEGER NOT NULL,
+        generation_finished INTEGER NOT NULL,
+        generation_failed   INTEGER NOT NULL,
+        current_segment     INTEGER NOT NULL,
+        resume_segment      INTEGER,
+        resume_offset_ms    INTEGER,
+        after_lesson        INTEGER NOT NULL,
+        answer_jobs_started INTEGER NOT NULL,
+        active_answer_job   INTEGER NOT NULL,
+        updated_at          INTEGER NOT NULL
+    );
+    CREATE INDEX idx_tutor_sessions_state ON tutor_sessions (state);
+    CREATE TABLE tutor_turns (
+        lesson_id       TEXT NOT NULL REFERENCES lessons (id) ON DELETE CASCADE,
+        job_id          INTEGER NOT NULL,
+        question        TEXT NOT NULL,
+        style           TEXT NOT NULL,
+        about_segment   INTEGER NOT NULL,
+        about_offset_ms INTEGER NOT NULL,
+        status          TEXT NOT NULL CHECK (status IN ('pending','ready','failed','cancelled')),
+        answer_display  TEXT NOT NULL DEFAULT '',
+        answer_spoken   TEXT NOT NULL DEFAULT '',
+        audio_hash      TEXT NOT NULL DEFAULT '',
+        duration_ms     INTEGER NOT NULL DEFAULT 0,
+        error_message   TEXT NOT NULL DEFAULT '',
+        created_at      INTEGER NOT NULL,
+        PRIMARY KEY (lesson_id, job_id)
     );
     )SQL"};
 
@@ -338,6 +372,235 @@ Result<int> SqliteLessonRepository::fail_interrupted() {
                             "error_message = 'the server stopped before this lesson finished', "
                             "updated_at = ? WHERE status = 'generating'");
         q.bind(1, static_cast<std::int64_t>(impl_->now()));
+        return q.exec();
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+}  // namespace podclass::storage
+
+// ===== ITutorRepository ======================================================
+
+namespace podclass::storage {
+
+std::string_view to_string(TurnStatus status) noexcept {
+    switch (status) {
+        case TurnStatus::Pending:
+            return "pending";
+        case TurnStatus::Ready:
+            return "ready";
+        case TurnStatus::Failed:
+            return "failed";
+        case TurnStatus::Cancelled:
+            return "cancelled";
+    }
+    return "pending";
+}
+
+namespace {
+
+TurnStatus turn_status_from_string(std::string_view text) {
+    for (const auto s : {TurnStatus::Pending, TurnStatus::Ready, TurnStatus::Failed, TurnStatus::Cancelled}) {
+        if (to_string(s) == text) {
+            return s;
+        }
+    }
+    return TurnStatus::Failed;
+}
+
+}  // namespace
+
+Result<std::optional<TutorSession>> SqliteLessonRepository::load_session(const std::string& lesson_id) {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db,
+                            "SELECT state, segments_ready, generation_finished, generation_failed, "
+                            "current_segment, resume_segment, resume_offset_ms, after_lesson, "
+                            "answer_jobs_started, active_answer_job FROM tutor_sessions WHERE lesson_id = ?");
+        q.bind(1, lesson_id);
+        if (!q.executeStep()) {
+            return std::optional<TutorSession>{};
+        }
+        const auto state = tutor_state_from_string(q.getColumn(0).getString());
+        if (!state) {
+            return Error{ErrorCode::Internal, "stored tutor session has an unknown state"};
+        }
+        TutorSession s;
+        s.state = *state;
+        s.segments_ready = q.getColumn(1).getInt();
+        s.generation_finished = q.getColumn(2).getInt() != 0;
+        s.generation_failed = q.getColumn(3).getInt() != 0;
+        s.current_segment = q.getColumn(4).getInt();
+        if (!q.getColumn(5).isNull()) {
+            s.resume_point = Position{q.getColumn(5).getInt(), q.getColumn(6).getInt()};
+        }
+        s.after_lesson = q.getColumn(7).getInt() != 0;
+        s.answer_jobs_started = static_cast<std::uint64_t>(q.getColumn(8).getInt64());
+        s.active_answer_job = static_cast<std::uint64_t>(q.getColumn(9).getInt64());
+        if (!is_consistent(s)) {
+            return Error{ErrorCode::Internal, "stored tutor session is inconsistent"};
+        }
+        return std::optional<TutorSession>{s};
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<void> SqliteLessonRepository::save_session(const std::string& lesson_id, const TutorSession& s) {
+    if (!is_consistent(s)) {
+        return Error{ErrorCode::InvalidArgument, "refusing to store an inconsistent tutor session"};
+    }
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        if (!impl_->lesson_exists(lesson_id)) {
+            return Error{ErrorCode::NotFound, "no such lesson"};
+        }
+        SQLite::Statement q(*impl_->db,
+                            "INSERT OR REPLACE INTO tutor_sessions (lesson_id, state, segments_ready, "
+                            "generation_finished, generation_failed, current_segment, resume_segment, "
+                            "resume_offset_ms, after_lesson, answer_jobs_started, active_answer_job, updated_at) "
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
+        q.bind(1, lesson_id);
+        q.bind(2, std::string(to_string(s.state)));
+        q.bind(3, s.segments_ready);
+        q.bind(4, s.generation_finished ? 1 : 0);
+        q.bind(5, s.generation_failed ? 1 : 0);
+        q.bind(6, s.current_segment);
+        if (s.resume_point) {
+            q.bind(7, s.resume_point->segment_index);
+            q.bind(8, s.resume_point->offset_ms);
+        } else {
+            q.bind(7);  // NULL
+            q.bind(8);
+        }
+        q.bind(9, s.after_lesson ? 1 : 0);
+        q.bind(10, static_cast<std::int64_t>(s.answer_jobs_started));
+        q.bind(11, static_cast<std::int64_t>(s.active_answer_job));
+        q.bind(12, static_cast<std::int64_t>(impl_->now()));
+        q.exec();
+        return ok();
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<std::vector<std::string>> SqliteLessonRepository::lessons_in_state(TutorState state) {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db, "SELECT lesson_id FROM tutor_sessions WHERE state = ? ORDER BY lesson_id");
+        q.bind(1, std::string(to_string(state)));
+        std::vector<std::string> ids;
+        while (q.executeStep()) {
+            ids.push_back(q.getColumn(0).getString());
+        }
+        return ids;
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<void> SqliteLessonRepository::add_turn(const std::string& lesson_id, const StoredTurn& t) {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        if (!impl_->lesson_exists(lesson_id)) {
+            return Error{ErrorCode::NotFound, "no such lesson"};
+        }
+        SQLite::Statement exists(*impl_->db, "SELECT 1 FROM tutor_turns WHERE lesson_id = ? AND job_id = ?");
+        exists.bind(1, lesson_id);
+        exists.bind(2, static_cast<std::int64_t>(t.job_id));
+        if (exists.executeStep()) {
+            return Error{ErrorCode::Conflict, "that answer job already has a turn"};
+        }
+        SQLite::Statement q(*impl_->db,
+                            "INSERT INTO tutor_turns (lesson_id, job_id, question, style, about_segment, "
+                            "about_offset_ms, status, created_at) VALUES (?,?,?,?,?,?,?,?)");
+        q.bind(1, lesson_id);
+        q.bind(2, static_cast<std::int64_t>(t.job_id));
+        q.bind(3, t.question);
+        q.bind(4, t.style);
+        q.bind(5, t.about_segment);
+        q.bind(6, t.about_offset_ms);
+        q.bind(7, std::string(to_string(TurnStatus::Pending)));
+        q.bind(8, static_cast<std::int64_t>(impl_->now()));
+        q.exec();
+        return ok();
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<void> SqliteLessonRepository::finish_turn(const std::string& lesson_id, std::uint64_t job_id,
+                                                 const TurnOutcome& o) {
+    if (o.status == TurnStatus::Pending) {
+        return Error{ErrorCode::InvalidArgument, "a turn cannot be finished as pending"};
+    }
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db,
+                            "UPDATE tutor_turns SET status = ?, answer_display = ?, answer_spoken = ?, "
+                            "audio_hash = ?, duration_ms = ?, error_message = ? "
+                            "WHERE lesson_id = ? AND job_id = ? AND status = 'pending'");
+        q.bind(1, std::string(to_string(o.status)));
+        q.bind(2, o.answer_display);
+        q.bind(3, o.answer_spoken);
+        q.bind(4, o.audio_hash);
+        q.bind(5, o.duration_ms);
+        q.bind(6, o.error_message);
+        q.bind(7, lesson_id);
+        q.bind(8, static_cast<std::int64_t>(job_id));
+        if (q.exec() == 1) {
+            return ok();
+        }
+        SQLite::Statement exists(*impl_->db, "SELECT 1 FROM tutor_turns WHERE lesson_id = ? AND job_id = ?");
+        exists.bind(1, lesson_id);
+        exists.bind(2, static_cast<std::int64_t>(job_id));
+        if (exists.executeStep()) {
+            return Error{ErrorCode::Conflict, "the turn has already finished"};
+        }
+        return Error{ErrorCode::NotFound, "no such turn"};
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<std::vector<StoredTurn>> SqliteLessonRepository::turns(const std::string& lesson_id) {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db,
+                            "SELECT job_id, question, style, about_segment, about_offset_ms, status, "
+                            "answer_display, answer_spoken, audio_hash, duration_ms, error_message, created_at "
+                            "FROM tutor_turns WHERE lesson_id = ? ORDER BY job_id");
+        q.bind(1, lesson_id);
+        std::vector<StoredTurn> out;
+        while (q.executeStep()) {
+            StoredTurn t;
+            t.job_id = static_cast<std::uint64_t>(q.getColumn(0).getInt64());
+            t.question = q.getColumn(1).getString();
+            t.style = q.getColumn(2).getString();
+            t.about_segment = q.getColumn(3).getInt();
+            t.about_offset_ms = q.getColumn(4).getInt();
+            t.status = turn_status_from_string(q.getColumn(5).getString());
+            t.answer_display = q.getColumn(6).getString();
+            t.answer_spoken = q.getColumn(7).getString();
+            t.audio_hash = q.getColumn(8).getString();
+            t.duration_ms = q.getColumn(9).getInt();
+            t.error_message = q.getColumn(10).getString();
+            t.created_at = q.getColumn(11).getInt64();
+            out.push_back(std::move(t));
+        }
+        return out;
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<int> SqliteLessonRepository::fail_pending_turns() {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db,
+                            "UPDATE tutor_turns SET status = 'failed', error_message = 'interrupted' "
+                            "WHERE status = 'pending'");
         return q.exec();
     } catch (const std::exception& e) {
         return db_error(e);

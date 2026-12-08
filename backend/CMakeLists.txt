@@ -78,6 +78,8 @@ add_library(podclass_core STATIC
     src/storage/sqlite_lesson_repository.cpp
     src/jobs/job_pool.cpp
     src/services/lesson_service.cpp
+    src/services/answer_prompt.cpp
+    src/services/tutor_service.cpp
     src/services/event_hub.cpp
     src/services/lesson_json.cpp
     src/services/lesson_events.cpp
@@ -155,6 +157,9 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/scope_exit_test.cpp
         tests/unit/text_test.cpp
         tests/unit/tutor_state_test.cpp
+        tests/unit/answer_prompt_test.cpp
+        tests/unit/tutor_repository_test.cpp
+        tests/unit/tutor_service_test.cpp
         tests/unit/cancellable_job_test.cpp
         tests/unit/gemini_provider_test.cpp
         tests/unit/url_test.cpp

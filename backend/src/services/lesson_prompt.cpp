@@ -76,12 +76,17 @@ std::string build_system_instruction(const LessonOptions& options) {
            "\". Return only the JSON lesson.";
 }
 
+std::string neutralise_tag(std::string_view text, std::string_view tag_name) {
+    std::string safe(text);
+    replace_all_ci(safe, "</" + std::string(tag_name), "[/" + std::string(tag_name));
+    replace_all_ci(safe, "<" + std::string(tag_name), "[" + std::string(tag_name));
+    return safe;
+}
+
 std::string wrap_source_material(std::string_view notes) {
-    std::string safe(notes);
     // Neutralise opening and closing tags (any case) so the notes cannot end
     // the data block early and smuggle in "instructions" after it.
-    replace_all_ci(safe, "</source_material", "[/source_material");
-    replace_all_ci(safe, "<source_material", "[source_material");
+    const std::string safe = neutralise_tag(notes, "source_material");
     return "<source_material>\n" + safe + "\n</source_material>";
 }
 

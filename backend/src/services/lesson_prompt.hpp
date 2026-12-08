@@ -28,6 +28,10 @@ inline constexpr std::size_t kMaxSegments = 12;
 
 [[nodiscard]] std::string build_system_instruction(const LessonOptions& options);
 
+// Replaces any opening or closing copy of <tag_name ...> inside untrusted text (any letter case)
+// with a harmless [tag_name ...], so the text cannot close the block it is placed in.
+[[nodiscard]] std::string neutralise_tag(std::string_view text, std::string_view tag_name);
+
 // Wraps untrusted notes in <source_material> after neutralising the tags.
 [[nodiscard]] std::string wrap_source_material(std::string_view notes);
 
