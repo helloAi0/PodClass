@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 4 of 6 done)* |
-| **Last completed task** | Phase 4, Task 4 — recent lessons and "Continue where you stopped" with IndexedDB (123 tests; real Chromium reload check) |
-| **Next task** | Phase 4, Task 5 — responsive polish, bundle leak check in CI, one Playwright end-to-end test |
+| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 5 of 6 done)* |
+| **Last completed task** | Phase 4, Task 5 — bundle leak check, Playwright end-to-end test (mock and real backend), layout and accessibility checks (129 unit + 7 e2e tests) |
+| **Next task** | Phase 4, Task 6 — Phase 4 review and sign-off |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -45,10 +45,16 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 2 | Input page; lesson view; KaTeX rendering of `display_text` | ✅ |
 | 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | ✅ |
 | 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | ✅ |
-| 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | next |
-| 6 | Phase 4 review and sign-off | |
+| 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | ✅ |
+| 6 | Phase 4 review and sign-off | next |
 
 ## Task Log
+
+### Phase 4, Task 5 — Guard Rails
+
+- **Built:** `scripts/bundleCheck.mjs` (fails the build on key patterns, backend variable names, private addresses, source maps; unit-tested; never prints a whole secret); Playwright config + `e2e/lesson.spec.ts` (journey incl. reload → Continue, Stop, missing lesson, layout at 360/1440 px, tap targets ≥ 44 px, player does not hide content, axe scans in light and dark); `e2e/mock-backend.mjs` (API_SPECIFICATION.md stand-in); CI installs Chromium and runs the e2e on Windows and Linux; failing runs upload the report.
+- **Verified here:** typecheck, 129 unit tests, build + bundle check clean; planted fake key and `127.0.0.1` → check failed with exit 1; **7/7 e2e against the mock and 7/7 against the real C++ backend with the real voice**; axe: no violations. **Not run:** Windows/Firefox/WebKit locally (CI: Windows + Linux Chromium), screen reader, hearing the audio, real LLM.
+- **Not done yet:** KaTeX lazy-loading (bundle 506 kB / 155 kB gzipped, chunk-size warning), Stop test only checks the outcome loosely.
 
 ### Phase 4, Task 4 — Recent Lessons and Continue
 

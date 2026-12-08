@@ -10,6 +10,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 - Phase 4 Task 2: input page, lesson view, `parseRichText` + KaTeX `RichText`, hash routing, mobile-first CSS. 62 tests.
 - Phase 4 Task 3: `PlayerController`, `usePlayer`, `PlayerBar`; first-click start, auto-advance, waiting for unfinished parts, seek, speed, highlight. 90 tests.
 - Phase 4 Task 4: `LessonStore` (IndexedDB + memory fallback), `usePlaybackMemory`, "Continue from part N", `RecentLessons`, `fake-indexeddb` tests. 123 tests.
+- Phase 4 Task 5: bundle leak check in the build; Playwright end-to-end tests (mock and real backend); layout and axe accessibility checks; CI runs them on Windows and Linux. 129 unit + 7 e2e tests.
 
 ### Phase 2 — C++20 Console Prototype (in progress)
 

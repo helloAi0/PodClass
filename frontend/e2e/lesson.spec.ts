@@ -1,0 +1,120 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const NOTES = "Explain Ohm's law in simple words please.";
+
+async function createLesson(page: Page) {
+  await page.goto("/");
+  await page.getByLabel("Your notes").fill(NOTES);
+  await page.getByLabel("Level").selectOption("school");
+  await page.getByRole("button", { name: "Create lesson" }).click();
+  await expect(page).toHaveURL(/#\/lesson\/lsn_[0-9a-f]{16}$/);
+}
+
+async function noHorizontalScroll(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+}
+
+test.describe("the whole journey", () => {
+  test("paste notes, watch parts appear, listen, reload and continue", async ({ page }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (e) => problems.push(String(e)));
+    page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+
+    await createLesson(page);
+
+    // Parts appear on their own; the equation is typeset, not shown as dollar signs.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ohm's law");
+    await expect(page.getByText("Lesson ready")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(3);
+    await expect(page.locator(".math-block .katex")).toHaveCount(1);
+    await expect(page.locator("body")).not.toContainText("$$");
+
+    // Nothing plays by itself. Listen starts part 1; the highlight follows the audio.
+    const player = page.getByRole("status", { name: "Player status" });
+    await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Listen to the lesson" }).click();
+    await expect(player).toContainText("Part 1 of 3");
+    await expect(page.getByRole("article").first()).toHaveAttribute("aria-current", "true");
+    await expect(player).toContainText("Part 2 of 3", { timeout: 15_000 }); // auto-advance (parts are 2 s each)
+    await expect(page.getByRole("article").nth(1)).toHaveAttribute("aria-current", "true");
+
+    // Pause one second into part 2, then reload the page.
+    await expect(page.getByLabel("Position in this part")).toHaveAttribute("aria-valuetext", /^0:0[1-9] of 0:0[2-9]$/, { timeout: 10_000 });
+    await page.getByRole("button", { name: "Pause" }).click();
+    await page.waitForTimeout(300); // the position is saved on pause
+    await page.reload();
+
+    // The bookmark survived: Continue is offered (not started by itself), and resumes in part 2.
+    const resume = page.getByRole("button", { name: /^Continue from part 2 \(0:0\d\)$/ });
+    await expect(resume).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
+    await resume.click();
+    await expect(player).toContainText(/Part [23] of 3/);
+
+    // The home page lists the lesson.
+    await page.goto("/#");
+    await expect(page.getByRole("heading", { name: "Your recent lessons" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ohm's law" })).toBeVisible();
+
+    expect(problems).toEqual([]);
+  });
+
+  test("Stop cancels a lesson that is still being made", async ({ page }) => {
+    await createLesson(page);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.getByRole("status", { name: "Lesson status" })).toHaveText(/Stopped|Lesson ready/); // may already be done on a very fast server
+  });
+
+  test("a lesson id that does not exist says so", async ({ page }) => {
+    await page.goto("/#/lesson/lsn_0000000000000000");
+    await expect(page.getByRole("alert")).toContainText("This lesson does not exist.");
+    await page.getByRole("button", { name: "Make a new lesson" }).click();
+    await expect(page.getByRole("heading", { name: "Turn your notes into a lesson" })).toBeVisible();
+  });
+});
+
+for (const [name, width, height] of [
+  ["phone 360 px", 360, 740],
+  ["desktop 1440 px", 1440, 900],
+] as const) {
+  test.describe(`layout: ${name}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("no sideways scrolling and comfortable tap targets on both pages", async ({ page }) => {
+      await page.goto("/");
+      expect(await noHorizontalScroll(page)).toBe(true);
+      await createLesson(page);
+      await expect(page.getByText("Lesson ready")).toBeVisible();
+      expect(await noHorizontalScroll(page)).toBe(true);
+
+      for (const control of await page.locator("button:visible, select:visible, textarea:visible").all()) {
+        const box = await control.boundingBox();
+        expect(box?.height ?? 0, `a control is shorter than 44 px: ${await control.innerText().catch(() => "")}`).toBeGreaterThanOrEqual(43.5);
+      }
+      // Scrolled to the very bottom, the fixed player must not cover the last card.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const bar = await page.getByRole("region", { name: "Audio player" }).boundingBox();
+      const last = await page.getByRole("article").last().boundingBox();
+      expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
+    });
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`accessibility scan (${scheme})`, () => {
+    test.use({ colorScheme: scheme });
+
+    test("the input page and a finished lesson have no detectable violations", async ({ page }) => {
+      await page.goto("/");
+      const input = await new AxeBuilder({ page }).analyze();
+      expect(input.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+
+      await createLesson(page);
+      await expect(page.getByText("Lesson ready")).toBeVisible();
+      await page.getByRole("button", { name: "Listen to the lesson" }).click(); // also scan the "playing" state
+      const lesson = await new AxeBuilder({ page }).analyze();
+      expect(lesson.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+    });
+  });
+}

@@ -37,4 +37,22 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - name: Build (includes the bundle check: no keys, backend variable names or private addresses in dist/)
+        run: npm run build
+      - name: Install Chromium for the end-to-end test
+        run: npx playwright install --with-deps chromium
+        if: runner.os == 'Linux'
+      - name: Install Chromium for the end-to-end test
+        run: npx playwright install chromium
+        if: runner.os == 'Windows'
+      - name: End-to-end test (mock backend + production build, real Chromium)
+        run: npm run test:e2e
+      - name: Keep the Playwright report when the test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ runner.os }}
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7

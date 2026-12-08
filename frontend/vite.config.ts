@@ -13,10 +13,17 @@ export default defineConfig({
       "/api": { target: process.env["PODCLASS_BACKEND"] ?? "http://127.0.0.1:8080", changeOrigin: false },
     },
   },
+  // `vite preview` serves the production build (used by the end-to-end test) and forwards /api too.
+  preview: {
+    port: 4173,
+    proxy: {
+      "/api": { target: process.env["PODCLASS_BACKEND"] ?? "http://127.0.0.1:8080", changeOrigin: false },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
   },
 });

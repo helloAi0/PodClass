@@ -59,3 +59,7 @@ kokoro-*/
 sherpa-onnx-*/
 lexicon-*.txt
 *.wav
+
+# Playwright
+playwright-report/
+test-results/
