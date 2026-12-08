@@ -8,7 +8,7 @@ PodClass converts textbooks, lecture notes, photographs of handwritten or printe
 
 ## Project Status
 
-**Phases 0 (design), 1 (toolchain), 2 (console prototype) and 3 (HTTP backend) are complete.** The C++20 backend turns notes into a validated lesson (Gemini → Groq → local fallback) and into one WAV file per segment (offline Kokoro voice), and serves it over a REST + Server-Sent Events API with seekable audio, persistence and cancel (see [API_SPECIFICATION.md](API_SPECIFICATION.md)); 262 tests pass on Windows MSVC and Linux GCC in CI. Next: Phase 4, the web app. Set up a Windows 11 machine with [docs/setup/windows-11.md](docs/setup/windows-11.md) and check it with `scripts/verify-env.ps1`. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Phases 0 (design), 1 (toolchain), 2 (console prototype), 3 (HTTP backend) and 4 (web app) are complete.** The C++20 backend turns notes into a validated lesson (Gemini → Groq → local fallback) and into one WAV file per segment (offline Kokoro voice), and serves it over a REST + Server-Sent Events API with seekable audio, persistence and cancel (see [API_SPECIFICATION.md](API_SPECIFICATION.md)); 262 tests pass on Windows MSVC and Linux GCC in CI. The React web app (paste notes, watch parts appear, listen with seek and speed, resume after reload) has 129 unit and 7 browser tests. Next: Phase 5, the interactive tutor. Set up a Windows 11 machine with [docs/setup/windows-11.md](docs/setup/windows-11.md) and check it with `scripts/verify-env.ps1`. Live tracker: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
 

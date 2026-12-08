@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(in progress, Task 5 of 6 done)* |
-| **Last completed task** | Phase 4, Task 5 — bundle leak check, Playwright end-to-end test (mock and real backend), layout and accessibility checks (129 unit + 7 e2e tests) |
-| **Next task** | Phase 4, Task 6 — Phase 4 review and sign-off |
+| **Current phase** | Phase 4 — React + TypeScript Web App & Audio Player *(complete, see docs/PHASE_4_REVIEW.md)* |
+| **Last completed task** | Phase 4, Task 6 — review and sign-off ([docs/PHASE_4_REVIEW.md](docs/PHASE_4_REVIEW.md)): 129 unit + 7 e2e tests, CI green on Windows and Linux |
+| **Next task** | Phase 5, Task 1 — tutor state machine (after your Phase 4 checklist, or in parallel) |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -46,9 +46,13 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 3 | Audio queue: first-click start, auto-advance, play/pause/seek/speed, current-segment highlight | ✅ |
 | 4 | Refresh restores lesson and playback position (IndexedDB); recent lessons list | ✅ |
 | 5 | Responsive layout (360 px / 1440 px); bundle leak check in CI; one Playwright end-to-end test | ✅ |
-| 6 | Phase 4 review and sign-off | next |
+| 6 | Phase 4 review and sign-off | ✅ |
 
 ## Task Log
+
+### Phase 4, Task 6 — Review and Sign-off
+
+- **Done:** [docs/PHASE_4_REVIEW.md](docs/PHASE_4_REVIEW.md): all six acceptance criteria ticked with evidence (first play is the user's click by browser rule); honest not-verified list (no live LLM, audio never heard, Chromium only, no screen-reader test); your 20-minute checklist; tag `v0.4.0` waits for you.
 
 ### Phase 4, Task 5 — Guard Rails
 
@@ -371,7 +375,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 - [x] **Phase 1** — Windows 11 Dev Environment & C++ Fundamentals *(complete, 4 Dec 2026)*
 - [ ] **Phase 2** — C++20 Console Prototype
 - [ ] **Phase 3** — C++20 HTTP Backend & API
-- [ ] **Phase 4** — React + TypeScript Web App & Audio Player
+- [x] **Phase 4** — React + TypeScript Web App & Audio Player
 - [ ] **Phase 5** — Interactive AI Tutor & Interruption
 - [ ] **Phase 6** — Multilingual & Synthetic Voice Personas
 - [ ] **Phase 7** — Photo-to-Notes (OCR) & Voice Input (STT)

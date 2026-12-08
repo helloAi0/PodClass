@@ -167,12 +167,12 @@ flowchart LR
 - Component tests and one end-to-end browser test
 
 **Acceptance criteria**
-- [ ] Paste text → first audio starts playing automatically while later segments still load
-- [ ] Current segment highlighted in sync with audio
-- [ ] Equations render visually; narration speaks them in words
-- [ ] Refresh restores lesson and playback position
-- [ ] No API keys or provider URLs in the built JS bundle (`dist/` grep check in CI)
-- [ ] Usable at 360 px width (mobile) and 1440 px (desktop)
+- [x] Paste text → first audio starts playing automatically while later segments still load *(first play is the user's click, per the browser rule above)*
+- [x] Current segment highlighted in sync with audio
+- [x] Equations render visually; narration speaks them in words
+- [x] Refresh restores lesson and playback position
+- [x] No API keys or provider URLs in the built JS bundle (`dist/` grep check in CI)
+- [x] Usable at 360 px width (mobile) and 1440 px (desktop)
 
 **Risks:** Browser autoplay rules → first playback is user-initiated; queue continues after that.
 
