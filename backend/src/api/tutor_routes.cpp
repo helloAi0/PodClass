@@ -1,6 +1,7 @@
 #include "api/tutor_routes.hpp"
 
-#include <limits>
+#include <optional>
+#include <utility>
 
 #include "services/answer_prompt.hpp"
 #include "services/tutor_json.hpp"
@@ -40,7 +41,7 @@ std::optional<json> read_object(const ApiRequest& request, ApiResponse& error) {
         error = bad_request(request, "the body must be a JSON object");
         return std::nullopt;
     }
-    return body;
+    return std::optional<json>(std::move(body));  // explicit: newer nlohmann_json makes the implicit form ambiguous
 }
 
 // Reads a required whole number in [0, max]. Floats, strings and out-of-range values are refused.
