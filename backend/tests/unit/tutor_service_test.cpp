@@ -458,3 +458,47 @@ TEST(TutorService, RecoverRepairsASessionLeftAnsweringByACrash) {
     EXPECT_EQ(v->turns.at(0).status, storage::TurnStatus::Failed);
     EXPECT_EQ(*r.svc->recover(), 0);  // idempotent
 }
+
+// ---- Ten questions in a row ---------------------------------------------------
+
+// The student asks ten different questions about different parts, one after another (the service is
+// restarted halfway, like a server restart). Every prompt must hold: its own question, the part the
+// student stopped on, and ONLY the last three exchanges: never the whole conversation.
+TEST(TutorService, TenQuestionsInARowKeepTheRightContextAndOnlyTheLastThreeExchanges) {
+    Rig r;
+    auto llm = std::make_shared<podclass::testing::FakeLlmProvider>();
+    for (int n = 1; n <= 10; ++n) {
+        llm->push_text(R"({"display_text":"Shown ANSWERMARK)" + std::to_string(n) + R"(.","spoken_text":"Spoken ANSWERMARK)" +
+                       std::to_string(n) + R"(."})");
+    }
+    r.make_service(llm);
+    r.lesson("lsn_a", 6, true);
+
+    for (int n = 1; n <= 10; ++n) {
+        if (n == 6) r.make_service(llm);  // a restart in the middle: history comes from the database
+        const int seg = (n * 2) % 6;      // jump around: 2,4,0,2,4,0,2,4,0,2
+        if (n > 1) {
+            ASSERT_TRUE(r.svc->resume("lsn_a").has_value());  // back to the lesson, then a new place
+        }
+        ASSERT_TRUE(r.svc->interrupt("lsn_a", seg, 100 * n).has_value()) << "question " << n;
+        ASSERT_TRUE(r.svc->ask("lsn_a", "QUESTIONMARK" + std::to_string(n) + " why?").has_value()) << "question " << n;
+        const auto turn = r.wait_turn("lsn_a", static_cast<std::uint64_t>(n));
+        ASSERT_EQ(turn.status, storage::TurnStatus::Ready) << "question " << n;
+
+        ASSERT_EQ(llm->requests.size(), static_cast<std::size_t>(n));
+        const auto& prompt = llm->requests.at(static_cast<std::size_t>(n) - 1).user_content;
+        EXPECT_TRUE(has(prompt, "QUESTIONMARK" + std::to_string(n) + " why?")) << n;
+        EXPECT_TRUE(has(prompt, "DISPLAY-TEXT-" + std::to_string(seg))) << "focus part missing in question " << n;
+        for (int earlier = 1; earlier < n; ++earlier) {
+            const bool within_last_three = n - earlier <= 3;
+            EXPECT_EQ(has(prompt, "QUESTIONMARK" + std::to_string(earlier) + " why?"), within_last_three)
+                << "question " << earlier << " in the prompt of question " << n;
+            EXPECT_EQ(has(prompt, "ANSWERMARK" + std::to_string(earlier) + "."), within_last_three)
+                << "answer " << earlier << " in the prompt of question " << n;
+        }
+        EXPECT_LT(prompt.size(), 12000U) << "the prompt must stay bounded as the conversation grows";
+    }
+    const auto view = r.svc->get("lsn_a");
+    ASSERT_TRUE(view.has_value());
+    EXPECT_EQ(view->turns.size(), 10U);
+}

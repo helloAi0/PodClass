@@ -12,6 +12,8 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 - Phase 5 Task 4: tutor web UI (Ask button, question box, quick actions, answer cards with audio, Resume at the exact second); the server now trusts the client's position after seeking; mock backend and e2e cover the journey. 350 backend, 153 frontend unit, 8 e2e tests.
 
+- Phase 5 Task 5: measured stop latency in the browser (8–12 ms to silence, asserted ≤ 200 ms), 10-question context test with restart. 351 backend tests.
+
 ### Phase 4 — Web App (complete)
 
 - Phase 4 Task 1: `frontend/` (React 19.3.1, TypeScript 7.0.2, Vite 8.4.1, Vitest); typed validating API client; `lessonReducer`; `useLesson` hook (GET + Server-Sent Events); frontend CI on Windows and Linux. 27 tests.

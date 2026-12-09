@@ -65,19 +65,59 @@ test.describe("the whole journey", () => {
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(String(e)));
     page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+    // The player's <audio> is not in the page's DOM, so remember every element that is ever played.
+    await page.addInitScript(() => {
+      const list: HTMLMediaElement[] = [];
+      (window as unknown as { __audios: HTMLMediaElement[] }).__audios = list;
+      const realPlay = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        if (!list.includes(this)) list.push(this);
+        return realPlay.call(this);
+      };
+    });
     await createLesson(page);
     await expect(page.getByText("Lesson ready")).toBeVisible();
     await page.getByRole("button", { name: "Listen to the lesson" }).click();
     await expect(page.getByLabel("Position in this part")).toHaveAttribute("aria-valuetext", /^0:0[1-9] of /, { timeout: 10_000 });
+    expect(await page.evaluate(() => (window as unknown as { __audios: HTMLMediaElement[] }).__audios.some((a) => !a.paused))).toBe(true); // really playing now
 
+    // Measure, inside the page, from the click to (a) the audio element being paused and (b) the server's reply.
+    await page.evaluate(() => {
+      const w = window as unknown as { __stop: { t0: number; paused: number; server: number }; __audios: HTMLMediaElement[] };
+      w.__stop = { t0: 0, paused: 0, server: 0 };
+      document.addEventListener("click", (e) => {
+        if (!(e.target as Element).closest('[aria-label="Interrupt and ask a question"]')) return;
+        w.__stop.t0 = performance.now();
+        const watch = () => {
+          if (w.__audios.every((a) => a.paused)) w.__stop.paused = performance.now();
+          else requestAnimationFrame(watch);
+        };
+        watch();
+      }, true);
+      const realFetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const reply = await realFetch(...args);
+        if (String(args[0]).endsWith("/tutor/interrupt")) w.__stop.server = performance.now();
+        return reply;
+      };
+    });
     await page.getByRole("button", { name: "Interrupt and ask a question" }).click();
     const panel = page.getByRole("region", { name: "Ask the tutor" });
     await expect(panel).toContainText(/The lesson is paused at part \d, 0:0\d/);
     // The sound is really silent now.
-    expect(await page.evaluate(() => [...document.querySelectorAll("audio")].every((a) => a.paused))).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { __audios: HTMLMediaElement[] }).__audios.every((a) => a.paused))).toBe(true);
 
     const scan = await new AxeBuilder({ page }).analyze(); // the open tutor panel too
     expect(scan.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+
+    const stop = await page.evaluate(() => (window as unknown as { __stop: { t0: number; paused: number; server: number } }).__stop);
+    const toSilence = stop.paused - stop.t0;
+    const toServer = stop.server - stop.t0;
+    console.log(`measured: click to silence ${toSilence.toFixed(1)} ms, click to server reply ${toServer.toFixed(1)} ms`);
+    expect(stop.t0).toBeGreaterThan(0);
+    expect(toSilence).toBeGreaterThanOrEqual(0);
+    expect(toSilence).toBeLessThanOrEqual(200); // acceptance: stops within 200 ms of the tap
+    expect(toServer).toBeLessThanOrEqual(200);
 
     await panel.getByLabel("Your question").fill("Why is it multiplied?");
     await panel.getByRole("button", { name: "Ask" }).click();

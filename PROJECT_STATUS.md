@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 4 of 6 done)* |
-| **Last completed task** | Phase 5, Task 4 — web UI for the tutor (350 backend, 153 frontend unit, 8 e2e tests) |
-| **Next task** | Phase 5, Task 5 — measured stop latency (≤ 200 ms), 10-question context test, end-to-end test |
+| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 5 of 6 done)* |
+| **Last completed task** | Phase 5, Task 5 — measured stop latency, 10-question context test (351 backend, 153 frontend unit, 8 e2e tests) |
+| **Next task** | Phase 5, Task 6 — Phase 5 review and sign-off (`docs/PHASE_5_REVIEW.md`) |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -45,8 +45,16 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 2 | `TutorService`: SQLite-persisted session, answer job on `JobPool`, answer prompt and validation | ✅ |
 | 3 | Endpoints interrupt / questions / resume, answer delivery, quick actions | ✅ |
 | 4 | Web UI: Interrupt, question box, answer card, Resume | ✅ |
-| 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | next |
-| 6 | Phase 5 review and sign-off | |
+| 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | ✅ |
+| 6 | Phase 5 review and sign-off | next |
+
+### Phase 5, Task 5 — Measured Latency and Context
+
+- **Stop latency (measured in Chromium, inside the page):** from the click on "✋ Ask" to every `<audio>` element being paused: **8–12 ms** (10 runs mock + real backend, the resolution is one animation frame); to the server's reply to `/interrupt`: **9–17 ms** on loopback. The test asserts ≤ 200 ms for both, and first checks that audio was really playing.
+- **Honest limits:** `paused` is the browser's command state; the sound card's own buffer (typically tens of ms) is not measured. Loopback has no network delay: on a phone over the internet the server reply takes one round trip longer, but the *sound* stops before it because the pause does not wait for the server.
+- **10-question context test (backend):** ten questions about parts 2,4,0,2,… with a service restart after question 5: every prompt holds its own question, its focus part, and exactly the last three exchanges (never older ones), and stays under 12,000 chars. 351 backend tests.
+- **Found while writing it:** while an answer is showing, a follow-up interrupt keeps the *original* resume place (by design: the lesson position did not move); to ask about another part the student resumes first.
+- **Still open:** time to first sound of an answer is ~8 s on this CPU with Kokoro (whole answer is voiced before playing); sentence-by-sentence voicing is a possible Phase 5 follow-up; not measured with a real LLM.
 
 ### Phase 5, Task 4 — Web UI for the Tutor
 
