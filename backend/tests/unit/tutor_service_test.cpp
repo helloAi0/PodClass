@@ -214,7 +214,7 @@ TEST(TutorService, EventsInTheWrongStateAreConflicts) {
     r.lesson("lsn_a", 3, true);
     EXPECT_EQ(r.svc->resume("lsn_a").error().code, ErrorCode::Conflict);
     EXPECT_EQ(r.svc->ask("lsn_a", "why?").error().code, ErrorCode::Conflict);  // interrupt first
-    EXPECT_EQ(r.svc->interrupt("lsn_a", 2, 0).error().code, ErrorCode::InvalidArgument);  // not the playing segment
+    EXPECT_EQ(r.svc->interrupt("lsn_a", 3, 0).error().code, ErrorCode::InvalidArgument);  // no such segment (0..2 exist)
 }
 
 // ---- Asking ------------------------------------------------------------------------

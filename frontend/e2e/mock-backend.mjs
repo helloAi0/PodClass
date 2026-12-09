@@ -99,6 +99,108 @@ function send(res, status, body, headers = {}) {
 }
 const error = (res, status, code, message) => send(res, status, { error: { code, message, retryable: false, request_id: "req_mock" } });
 
+
+// ---- Tutor (API_SPECIFICATION.md, section 2b): a small copy of the real state machine ---------
+const ANSWER_MS = Number(process.env.MOCK_ANSWER_MS ?? 900);
+const answerWav = wav(1.5, 330);
+const answerHash = createHash("sha256").update(answerWav).digest("hex");
+audio.set(answerHash, answerWav);
+const tutors = new Map(); // lesson id -> { state, current, resume, answers, active, next, timer }
+
+function tutorOf(id) {
+  if (!tutors.has(id)) tutors.set(id, { state: "playing", current: 0, resume: null, answers: [], active: null, next: 1, timer: null });
+  return tutors.get(id);
+}
+function tutorJson(id, extra = {}) {
+  const l = lessons.get(id);
+  const t = tutorOf(id);
+  return {
+    state: l.status === "completed" && t.state === "playing" && t.current >= segments.length ? "completed" : t.state,
+    current_segment: t.current,
+    segments_ready: l.shown,
+    generation_finished: l.status === "completed",
+    generation_failed: l.status === "failed",
+    resume_point: t.resume,
+    active_answer: t.active,
+    answers: t.answers,
+    ...extra,
+  };
+}
+function readBody(req, res, then) {
+  let raw = "";
+  req.on("data", (c) => (raw += c));
+  req.on("end", () => {
+    try {
+      const body = raw === "" ? {} : JSON.parse(raw);
+      if (body === null || typeof body !== "object" || Array.isArray(body)) throw new Error("not an object");
+      then(body);
+    } catch {
+      error(res, 400, "invalid_argument", "the request body is not a JSON object");
+    }
+  });
+}
+const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+
+function tutorRoute(req, res, id, action) {
+  const l = lessons.get(id);
+  if (!l) return error(res, 404, "not_found", "no such lesson");
+  const t = tutorOf(id);
+  if (req.method === "GET" && action === "") return send(res, 200, tutorJson(id));
+  if (req.method !== "POST") return error(res, 404, "not_found", "no such route");
+  return readBody(req, res, (body) => {
+    if (action === "/segment-finished") {
+      if (!whole(body.index, 1000) || body.index >= l.shown) return error(res, 400, "invalid_argument", "no such segment");
+      if (t.state !== "playing" && t.state !== "buffering") return error(res, 409, "conflict", "the lesson is not playing");
+      t.current = body.index + 1;
+      return send(res, 200, tutorJson(id, t.current >= segments.length && l.status === "completed" ? { state: "completed" } : {}));
+    }
+    if (action === "/interrupt") {
+      if (!whole(body.segment_index, 1000) || !whole(body.offset_ms, 86_400_000) || body.segment_index >= l.shown) return error(res, 400, "invalid_argument", "bad place");
+      if (t.state === "answering") {
+        clearTimeout(t.timer);
+        const a = t.answers.find((x) => x.id === t.active);
+        if (a) a.status = "cancelled";
+        t.active = null;
+      } else if (t.state !== "playing" && t.state !== "buffering" && t.state !== "answer_playing" && t.state !== "interrupted") {
+        return error(res, 409, "conflict", "cannot interrupt now");
+      }
+      if (t.state === "playing" || t.state === "buffering") t.resume = { segment_index: body.segment_index, offset_ms: body.offset_ms };
+      t.current = t.resume.segment_index;
+      t.state = "interrupted";
+      return send(res, 200, tutorJson(id));
+    }
+    if (action === "/questions") {
+      if (t.state !== "interrupted" && t.state !== "answer_playing" && t.state !== "completed") return error(res, 409, "conflict", "interrupt first");
+      const style = body.style ?? "free";
+      if (!["free", "simpler", "deeper", "example", "quiz"].includes(style)) return error(res, 400, "invalid_argument", "bad style");
+      const question = typeof body.question === "string" ? body.question.trim() : "";
+      if (style === "free" && question === "") return error(res, 400, "invalid_argument", "question must not be empty");
+      if (Buffer.byteLength(question) > 2000) return error(res, 400, "invalid_argument", "question too long");
+      const text = question !== "" ? question : { simpler: "Please explain this part more simply.", deeper: "Please go deeper.", example: "Please give an example.", quiz: "Quiz me on this." }[style];
+      const answer = { id: t.next++, question: text, style, status: "pending", about: t.resume, display_text: "", spoken_text: "", audio_url: null, duration_ms: 0, error: null };
+      t.answers.push(answer);
+      t.active = answer.id;
+      t.state = "answering";
+      t.timer = setTimeout(() => {
+        if (t.active !== answer.id) return;
+        Object.assign(answer, { status: "ready", display_text: `Because $$V = I R$$ holds (you asked: ${text.replace(/[<>]/g, "")})`, spoken_text: "Because voltage equals current times resistance.", audio_url: `/api/v1/audio/${answerHash}.wav`, duration_ms: 1500 });
+        t.active = null;
+        t.state = "answer_playing";
+      }, ANSWER_MS);
+      return send(res, 202, tutorJson(id));
+    }
+    if (action === "/resume") {
+      if (t.state !== "interrupted" && t.state !== "answer_playing") return error(res, 409, "conflict", "nothing to resume");
+      const at = t.resume;
+      t.state = "playing";
+      t.current = at ? at.segment_index : t.current;
+      t.resume = null;
+      return send(res, 200, tutorJson(id, { resume_at: at }));
+    }
+    return error(res, 404, "not_found", "no such route");
+  });
+}
+
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://x");
   const path = url.pathname;
@@ -123,6 +225,10 @@ const server = createServer((req, res) => {
       send(res, 202, { id, status: "generating", links: { self: `/api/v1/lessons/${id}` } }, { Location: `/api/v1/lessons/${id}` });
     });
     return;
+  }
+
+  if ((match = /^\/api\/v1\/lessons\/(lsn_[0-9a-f]{16})\/tutor(\/(?:segment-finished|interrupt|questions|resume))?$/.exec(path))) {
+    return tutorRoute(req, res, match[1], match[2] ?? "");
   }
 
   if (req.method === "GET" && (match = /^\/api\/v1\/lessons\/(lsn_[0-9a-f]{16})$/.exec(path))) {

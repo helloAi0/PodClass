@@ -253,3 +253,54 @@ describe("PlayerController", () => {
     expect(audio.src).toBe("/audio/0.wav");
   });
 });
+
+describe("PlayerController: interrupting", () => {
+  it("place() is the part and the second now; pause() stops at once and is not a toggle", async () => {
+    player.setPlaylist([item(0), item(1)], true);
+    expect(player.place()).toBeNull(); // nothing played yet
+    player.start(1);
+    await flush();
+    audio.startPlaying(10);
+    audio.currentTime = 4.25;
+    expect(player.place()).toEqual({ index: 1, seconds: 4.25 });
+    player.pause();
+    expect(audio.paused).toBe(true);
+    expect(player.getState().status).toBe("paused");
+    player.pause(); // again: nothing changes
+    expect(player.getState().status).toBe("paused");
+    expect(player.place()).toEqual({ index: 1, seconds: 4.25 }); // still the same place
+  });
+
+  it("while waiting for a part that is not made yet, the place is that part at second 0", async () => {
+    player.setPlaylist([item(0)], false);
+    player.start();
+    await flush();
+    audio.startPlaying(5);
+    audio.finish();
+    expect(player.getState().status).toBe("waiting");
+    expect(player.place()).toEqual({ index: 1, seconds: 0 });
+    player.pause();
+    expect(player.getState().status).toBe("paused");
+  });
+
+  it("is silent after the lesson finished: there is no place to interrupt", async () => {
+    player.setPlaylist([item(0)], true);
+    player.start();
+    await flush();
+    audio.startPlaying(5);
+    audio.finish();
+    expect(player.getState().status).toBe("finished");
+    expect(player.place()).toBeNull();
+  });
+
+  it("start(part) for a part that does not exist yet waits for it and plays it when it arrives", async () => {
+    player.setPlaylist([item(0)], false);
+    player.start(1, 3);
+    expect(player.getState().status).toBe("waiting");
+    expect(audio.plays).toEqual([]);
+    expect(player.place()).toEqual({ index: 1, seconds: 0 });
+    player.setPlaylist([item(0), item(1)], false);
+    await flush();
+    expect(audio.plays).toEqual(["/audio/1.wav"]);
+  });
+});

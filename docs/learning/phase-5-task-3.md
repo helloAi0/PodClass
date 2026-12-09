@@ -86,3 +86,5 @@ Commit `feat(phase-5): tutor HTTP endpoints, answer delivery by polling, API spe
 1. *Why polling for answers?* → The lesson stream ends before questions stop; polling is stateless and restart-proof; the delay is small relative to answer time.
 2. *What does 409 vs 400 vs 429 mean here?* → 409 right request, wrong moment; 400 malformed input; 429 too much work waiting, retry later.
 3. *How did a real run improve the design?* → It revealed the 5 req/s limit versus naive fast polling, and that voice synthesis of the whole answer dominates the delay.
+
+> **Update (Task 4):** the client is authoritative about where the student is. `SegmentFinished` and `Interrupt` accept any segment the server already has (`0 ≤ index < segments_ready`; while buffering also `== segments_ready`) and move the cursor there. The first version insisted on the segment the server thought was playing, which broke as soon as the student seeked.

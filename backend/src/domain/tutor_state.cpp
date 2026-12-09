@@ -84,8 +84,10 @@ Result<Transition> on_generation_failed(TutorSession s, const TutorEvent& ev) {
 
 Result<Transition> on_segment_finished(TutorSession s, const SegmentFinished& e, const TutorEvent& ev) {
     if (s.state != TutorState::Playing) return conflict(s, ev);
-    if (e.index != s.current_segment) return invalid("that is not the segment being played");
-    ++s.current_segment;
+    // The client is the only one who sees playback (Next, Previous, "play from here" and seeking all
+    // move it), so it says which segment it finished; we only check that the segment exists.
+    if (e.index < 0 || e.index >= s.segments_ready) return invalid("no such segment");
+    s.current_segment = e.index + 1;
     if (s.current_segment < s.segments_ready) {
         // stays Playing, now on the next segment
     } else if (s.generation_finished) {
@@ -99,17 +101,26 @@ Result<Transition> on_segment_finished(TutorSession s, const SegmentFinished& e,
 Result<Transition> on_interrupt(TutorSession s, const Interrupt& e, const TutorEvent& ev) {
     switch (s.state) {
         case TutorState::Playing: {
-            if (e.segment_index != s.current_segment) return invalid("that is not the segment being played");
+            // The client reports where it is (see on_segment_finished); the segment must exist.
+            if (e.segment_index < 0 || e.segment_index >= s.segments_ready) return invalid("no such segment");
             if (e.offset_ms < 0) return invalid("offset must not be negative");
+            s.current_segment = e.segment_index;
             s.resume_point = Position{e.segment_index, e.offset_ms};
             s.state = TutorState::Interrupted;
             return Transition{s, {}};
         }
-        case TutorState::Buffering:
-            // Nothing is playing; Resume must continue at the start of the segment we were waiting for.
-            s.resume_point = Position{s.current_segment, 0};
+        case TutorState::Buffering: {
+            // Usually the client is waiting for the next segment (index == segments_ready, nothing
+            // playing): Resume continues at its start. If the student went back to an earlier part
+            // meanwhile, the reported place is that part.
+            if (e.segment_index < 0 || e.segment_index > s.segments_ready) return invalid("no such segment");
+            if (e.offset_ms < 0) return invalid("offset must not be negative");
+            const bool waiting_for_next = e.segment_index == s.segments_ready;
+            s.current_segment = e.segment_index;
+            s.resume_point = Position{e.segment_index, waiting_for_next ? 0 : e.offset_ms};
             s.state = TutorState::Interrupted;
             return Transition{s, {}};
+        }
         case TutorState::Answering: {
             // A second interrupt: the first answer is no longer wanted.
             Transition t{s, {CancelAnswerJob{s.active_answer_job}}};

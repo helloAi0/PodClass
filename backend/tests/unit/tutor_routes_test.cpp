@@ -232,7 +232,7 @@ TEST(TutorRoutes, MovesInTheWrongStateAre409) {
     const auto id = api.finished_lesson();
     EXPECT_EQ(api.call(Method::Post, api.url(id, "/resume")).status, 409);                       // nothing to resume
     EXPECT_EQ(api.call(Method::Post, api.url(id, "/questions"), R"({"question":"q"})").status, 409);  // not interrupted
-    EXPECT_EQ(api.call(Method::Post, api.url(id, "/interrupt"), R"({"segment_index":2,"offset_ms":0})").status, 400);  // not the playing segment
+    EXPECT_EQ(api.call(Method::Post, api.url(id, "/interrupt"), R"({"segment_index":3,"offset_ms":0})").status, 400);  // no such segment
     const auto r = api.call(Method::Post, api.url(id, "/resume"));
     EXPECT_EQ(json::parse(r.body)["error"]["code"], "conflict");
 }

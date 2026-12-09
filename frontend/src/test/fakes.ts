@@ -66,3 +66,36 @@ export class FakeEventSource implements EventSourceLike {
 export function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
+
+import type { TutorAnswer, TutorSnapshot } from "../api/types";
+
+export function tutorSnapshot(over: Partial<TutorSnapshot> = {}): TutorSnapshot {
+  return {
+    state: "playing",
+    current_segment: 0,
+    segments_ready: 2,
+    generation_finished: true,
+    generation_failed: false,
+    resume_point: null,
+    active_answer: null,
+    answers: [],
+    resume_at: null,
+    ...over,
+  };
+}
+
+export function tutorAnswer(over: Partial<TutorAnswer> = {}): TutorAnswer {
+  return {
+    id: 1,
+    question: "Why?",
+    style: "free",
+    status: "ready",
+    about: { segment_index: 0, offset_ms: 1500 },
+    display_text: "Because the slope points uphill.",
+    spoken_text: "Because the slope points uphill.",
+    audio_url: `/api/v1/audio/${"b".repeat(64)}.wav`,
+    duration_ms: 3000,
+    error: null,
+    ...over,
+  };
+}

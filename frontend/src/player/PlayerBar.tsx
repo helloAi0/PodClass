@@ -18,10 +18,15 @@ export interface PlayerBarProps {
   partCount: number | null; // known only when the lesson is complete
   /** Where the listener stopped last time; offered before the first play. */
   resume?: { part: number; seconds: number } | null;
+  /** Replaces the play/pause button's action (the page uses it to leave the tutor first). */
+  onPlayPause?: () => void;
+  /** Shows an "Ask" button that interrupts the lesson; undefined hides it. */
+  onInterrupt?: () => void;
+  interruptDisabled?: boolean;
 }
 
 /** Fixed to the bottom of the screen: the controls stay reachable while the lesson scrolls. */
-export function PlayerBar({ state, controller, partCount, resume = null }: PlayerBarProps) {
+export function PlayerBar({ state, controller, partCount, resume = null, onPlayPause, onInterrupt, interruptDisabled = false }: PlayerBarProps) {
   if (state.available === 0) return null;
   const idle = state.status === "idle";
   const playing = state.status === "playing" || state.status === "loading";
@@ -31,7 +36,7 @@ export function PlayerBar({ state, controller, partCount, resume = null }: Playe
   return (
     <div className="player-bar" role="region" aria-label="Audio player">
       <div className="player-main">
-        <button className="primary play" onClick={() => controller.toggle()} aria-label={idle ? "Listen to the lesson" : label}>
+        <button className="primary play" onClick={() => (onPlayPause ? onPlayPause() : controller.toggle())} aria-label={idle ? "Listen to the lesson" : label}>
           {playing ? "⏸" : "▶"} <span>{label}</span>
         </button>
         {idle && resume !== null && (
@@ -48,6 +53,11 @@ export function PlayerBar({ state, controller, partCount, resume = null }: Playe
               ⏭
             </button>
           </>
+        )}
+        {onInterrupt !== undefined && (
+          <button onClick={onInterrupt} disabled={interruptDisabled} aria-label="Interrupt and ask a question">
+            ✋ <span>Ask</span>
+          </button>
         )}
         <label className="speed">
           <span className="visually-hidden">Speed</span>

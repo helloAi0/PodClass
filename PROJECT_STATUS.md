@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 3 of 6 done)* |
-| **Last completed task** | Phase 5, Task 3 — tutor HTTP endpoints, answer delivery by polling (347 backend tests) |
-| **Next task** | Phase 5, Task 4 — web UI: Interrupt, question box, quick actions, answer card, Resume |
+| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 4 of 6 done)* |
+| **Last completed task** | Phase 5, Task 4 — web UI for the tutor (350 backend, 153 frontend unit, 8 e2e tests) |
+| **Next task** | Phase 5, Task 5 — measured stop latency (≤ 200 ms), 10-question context test, end-to-end test |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -44,9 +44,17 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 1 | Tutor state machine (pure C++, exhaustive tests) | ✅ |
 | 2 | `TutorService`: SQLite-persisted session, answer job on `JobPool`, answer prompt and validation | ✅ |
 | 3 | Endpoints interrupt / questions / resume, answer delivery, quick actions | ✅ |
-| 4 | Web UI: Interrupt, question box, answer card, Resume | next |
-| 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | |
+| 4 | Web UI: Interrupt, question box, answer card, Resume | ✅ |
+| 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | next |
 | 6 | Phase 5 review and sign-off | |
+
+### Phase 5, Task 4 — Web UI for the Tutor
+
+- **Built:** "✋ Ask" button in the player; `useTutor` (loads state, polls every 700 ms while an answer is being made); `TutorPanel` (question box with UTF-8 byte counter, quick actions, Cancel, answer cards through `RichText`, "What is said aloud", Resume); answer audio on its own `<audio>`, autoplay once and silenced while the lesson plays; `PlayerController.place()/pause()` and waiting-aware `start()`; end-of-lesson report so a question can be asked after the last part.
+- **Design change (client is authoritative about position):** the student can seek anywhere, so the server now accepts any existing segment index for `segment-finished` and `interrupt` (it used to insist on the segment it thought was playing). Backend tests updated (350).
+- **Behaviour:** the sound stops *before* the server replies (synchronous pause), then the exact place (segment, ms) is sent. If the tutor endpoints are missing (404) the panel is simply hidden and the lesson works as before.
+- **Verified here:** 153 unit tests, 8 Playwright tests (mock backend) including an axe scan with the panel open and the 360 px layout; **the interrupt-ask-answer-resume test also passed against the real C++ server with the real Kokoro voice and a scripted LLM**.
+- **Not verified:** a real LLM, hearing the audio, screen-reader use, browsers other than Chromium, Windows (CI only).
 
 ### Phase 5, Task 3 — Tutor HTTP Endpoints
 

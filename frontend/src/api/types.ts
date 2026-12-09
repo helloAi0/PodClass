@@ -58,3 +58,56 @@ export interface CreatedLesson {
 /** The terminal events of the SSE stream, as named in the specification. */
 export const TERMINAL_EVENTS = ["lesson.completed", "lesson.failed", "lesson.cancelled"] as const;
 export type TerminalEvent = (typeof TERMINAL_EVENTS)[number];
+
+// ---- Tutor (API_SPECIFICATION.md, section 2b) ------------------------------------------------
+
+export type TutorStateName =
+  | "idle"
+  | "generating"
+  | "playing"
+  | "buffering"
+  | "interrupted"
+  | "answering"
+  | "answer_playing"
+  | "completed"
+  | "failed";
+export type AnswerStyle = "free" | "simpler" | "deeper" | "example" | "quiz";
+export type AnswerStatus = "pending" | "ready" | "failed" | "cancelled";
+
+export interface TutorPosition {
+  segment_index: number;
+  offset_ms: number;
+}
+
+export interface TutorAnswer {
+  id: number;
+  question: string;
+  style: string;
+  status: AnswerStatus;
+  /** Where the student was interrupted; null for a question asked after the lesson. */
+  about: TutorPosition | null;
+  /** What is shown (may hold LaTeX). Empty until the answer is ready. */
+  display_text: string;
+  /** What is voiced: plain words. */
+  spoken_text: string;
+  audio_url: string | null;
+  duration_ms: number;
+  error: string | null;
+}
+
+export interface TutorSnapshot {
+  state: TutorStateName;
+  current_segment: number;
+  segments_ready: number;
+  generation_finished: boolean;
+  generation_failed: boolean;
+  resume_point: TutorPosition | null;
+  /** The id of the answer being made, or null. */
+  active_answer: number | null;
+  answers: TutorAnswer[];
+  /** Only in the reply to resume: exactly where to continue. */
+  resume_at: TutorPosition | null;
+}
+
+/** Longest question the server accepts, in bytes of UTF-8 (a Hindi letter is 3 bytes). */
+export const MAX_QUESTION_BYTES = 2000;

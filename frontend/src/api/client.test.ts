@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { jsonResponse, lesson, segment, HASH } from "../test/fakes";
+import { jsonResponse, lesson, segment, HASH, tutorAnswer, tutorSnapshot } from "../test/fakes";
 import { ApiError, createApiClient } from "./client";
 
 function clientWith(handler: (url: string, init?: RequestInit) => Response | Promise<Response>) {
@@ -108,5 +108,64 @@ describe("urls", () => {
     ]) {
       expect(api.audioUrl(evil)).toBeNull();
     }
+  });
+});
+
+describe("tutor calls", () => {
+  const ID = "lsn_0123456789abcdef";
+
+  it("reads the state and validates every field", async () => {
+    const wire = tutorSnapshot({ state: "interrupted", resume_point: { segment_index: 1, offset_ms: 900 }, answers: [tutorAnswer()] });
+    const { api, fetchImpl } = clientWith(() => jsonResponse(200, wire));
+    expect(await api.getTutor(ID)).toEqual(wire);
+    expect(fetchImpl.mock.calls[0]![0]).toBe(`/api/v1/lessons/${ID}/tutor`);
+  });
+
+  it("sends the exact place when interrupting", async () => {
+    const { api, fetchImpl } = clientWith(() => jsonResponse(200, tutorSnapshot({ state: "interrupted", resume_point: { segment_index: 1, offset_ms: 4200 } })));
+    await api.tutorInterrupt(ID, { segment_index: 1, offset_ms: 4200 });
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe(`/api/v1/lessons/${ID}/tutor/interrupt`);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ segment_index: 1, offset_ms: 4200 });
+  });
+
+  it("sends only the style for a quick action and both for a typed question", async () => {
+    const { api, fetchImpl } = clientWith(() => jsonResponse(202, tutorSnapshot({ state: "answering", active_answer: 1 })));
+    await api.tutorAsk(ID, "   ", "simpler");
+    await api.tutorAsk(ID, "Why?", "free");
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toEqual({ style: "simpler" });
+    expect(JSON.parse(String(fetchImpl.mock.calls[1]![1]?.body))).toEqual({ question: "Why?", style: "free" });
+  });
+
+  it("reads resume_at from the resume reply", async () => {
+    const { api } = clientWith(() => jsonResponse(200, { ...tutorSnapshot(), resume_at: { segment_index: 2, offset_ms: 640 } }));
+    expect((await api.tutorResume(ID)).resume_at).toEqual({ segment_index: 2, offset_ms: 640 });
+  });
+
+  it("reports a segment as finished", async () => {
+    const { api, fetchImpl } = clientWith(() => jsonResponse(200, tutorSnapshot({ state: "completed" })));
+    await api.tutorFinished(ID, 4);
+    expect(fetchImpl.mock.calls[0]![0]).toBe(`/api/v1/lessons/${ID}/tutor/segment-finished`);
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toEqual({ index: 4 });
+  });
+
+  it("refuses answers that do not have the promised shape", async () => {
+    for (const wire of [
+      { ...tutorSnapshot(), state: "dancing" },
+      { ...tutorSnapshot(), answers: [{ ...tutorAnswer(), status: "maybe" }] },
+      { ...tutorSnapshot(), answers: [{ ...tutorAnswer(), duration_ms: "3" }] },
+      { ...tutorSnapshot(), active_answer: "1" },
+      { ...tutorSnapshot(), resume_point: { segment_index: "1", offset_ms: 0 } },
+      "not an object",
+    ]) {
+      const { api } = clientWith(() => jsonResponse(200, wire));
+      await expect(api.getTutor(ID)).rejects.toMatchObject({ status: 0, code: "bad_response" });
+    }
+  });
+
+  it("turns a refusal into an ApiError", async () => {
+    const { api } = clientWith(() => jsonResponse(409, { error: { code: "conflict", message: "cannot resume while playing", retryable: false, request_id: "r" } }));
+    await expect(api.tutorResume(ID)).rejects.toMatchObject({ status: 409, code: "conflict" });
   });
 });

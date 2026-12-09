@@ -130,7 +130,44 @@ export class PlayerController {
       fromIndex === undefined
         ? (this.items.find((i) => i.index === this.state.currentIndex) ?? this.items[0])
         : this.items.find((i) => i.index >= fromIndex);
-    if (item) this.playItem(item, atSeconds);
+    if (item) {
+      this.playItem(item, atSeconds);
+    } else if (fromIndex !== undefined && !this.complete) {
+      // The part to continue with is not made yet (an interrupt while "waiting"): wait for it.
+      this.audio.pause();
+      this.waitingAfter = fromIndex - 1;
+      this.pendingSeek = null;
+      this.set({ status: "waiting" });
+    }
+  }
+
+  /**
+   * Where the listener is right now, for an interrupt: the part and the second in it.
+   * While waiting for a part that is not made yet, that part at second 0. null if nothing
+   * has played yet or the lesson has finished.
+   */
+  place(): { index: number; seconds: number } | null {
+    if (this.state.status === "waiting" && this.waitingAfter !== null) {
+      return { index: this.waitingAfter + 1, seconds: 0 };
+    }
+    if (this.state.currentIndex === null || this.state.status === "finished" || this.state.status === "idle") return null;
+    return { index: this.state.currentIndex, seconds: this.audio.currentTime || 0 };
+  }
+
+  /** Stops the sound now (not a toggle). Safe to call when nothing plays. */
+  pause(): void {
+    switch (this.state.status) {
+      case "playing":
+      case "loading":
+        this.audio.pause();
+        this.set({ status: "paused" });
+        break;
+      case "waiting":
+        this.set({ status: "paused" });
+        break;
+      default:
+        break;
+    }
   }
 
   /** Play/pause button. */

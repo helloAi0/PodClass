@@ -60,6 +60,42 @@ test.describe("the whole journey", () => {
     expect(problems).toEqual([]);
   });
 
+
+  test("interrupt, ask, hear the answer, resume where it stopped, and a reload keeps the state", async ({ page }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (e) => problems.push(String(e)));
+    page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+    await createLesson(page);
+    await expect(page.getByText("Lesson ready")).toBeVisible();
+    await page.getByRole("button", { name: "Listen to the lesson" }).click();
+    await expect(page.getByLabel("Position in this part")).toHaveAttribute("aria-valuetext", /^0:0[1-9] of /, { timeout: 10_000 });
+
+    await page.getByRole("button", { name: "Interrupt and ask a question" }).click();
+    const panel = page.getByRole("region", { name: "Ask the tutor" });
+    await expect(panel).toContainText(/The lesson is paused at part \d, 0:0\d/);
+    // The sound is really silent now.
+    expect(await page.evaluate(() => [...document.querySelectorAll("audio")].every((a) => a.paused))).toBe(true);
+
+    const scan = await new AxeBuilder({ page }).analyze(); // the open tutor panel too
+    expect(scan.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+
+    await panel.getByLabel("Your question").fill("Why is it multiplied?");
+    await panel.getByRole("button", { name: "Ask" }).click();
+    await expect(panel.getByText("Thinking about your question…")).toBeVisible();
+    const card = panel.getByRole("article", { name: "Question: Why is it multiplied?" });
+    await expect(card.locator(".katex")).toHaveCount(1, { timeout: 20_000 }); // a pending card has no math: this is "answer arrived"
+    await expect(card).not.toContainText("Thinking");
+
+    // A reload while the answer is on screen restores the open question box.
+    await page.reload();
+    const again = page.getByRole("region", { name: "Ask the tutor" });
+    await expect(again.getByRole("article", { name: "Question: Why is it multiplied?" })).toBeVisible();
+    await again.getByRole("button", { name: "Resume the lesson" }).click();
+    await expect(page.getByRole("status", { name: "Player status" })).toContainText(/Part \d of 3/);
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
   test("Stop cancels a lesson that is still being made", async ({ page }) => {
     await createLesson(page);
     await page.getByRole("button", { name: "Stop" }).click();

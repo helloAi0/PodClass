@@ -79,7 +79,7 @@ summary { cursor: pointer; color: var(--muted); min-height: 32px; }
 .segment-current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .link-button { border: none; background: none; color: var(--accent); padding: 4px 0; min-height: 44px; text-decoration: underline; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.lesson { padding-bottom: 150px; } /* room for the fixed player */
+.lesson { padding-bottom: 220px; } /* room for the fixed player */
 .player-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
   background: var(--card); border-top: 1px solid var(--line);
@@ -101,3 +101,13 @@ summary { cursor: pointer; color: var(--muted); min-height: 32px; }
 .recent-list a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .recent-list .link-button { margin-left: auto; }
 h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.tutor h2 { margin-top: 0; }
+.tutor .row.actions, .tutor .row.quick { margin-top: 8px; }
+.tutor .row.quick > * { flex: 1 1 9rem; }
+.tutor textarea { min-height: 5rem; }
+.answers { margin-top: 16px; }
+.answers .card { margin-bottom: 12px; }
+.answer .question { margin: 0 0 8px; overflow-wrap: anywhere; }
+.answer-audio { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 8px; }
+.answer-audio button { flex: 0 0 auto; }
+.player-main { flex-wrap: wrap; }

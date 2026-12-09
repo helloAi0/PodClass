@@ -177,8 +177,8 @@ All under `/api/v1/lessons/{id}/tutor`. Every reply is the same JSON object (bel
 | Request | Body | Reply |
 | :--- | :--- | :--- |
 | `GET .../tutor` | none | `200` state + all answers (**poll this for answers**) |
-| `POST .../tutor/segment-finished` | `{"index": n}` | `200`; `409` if nothing is playing; `400` if `n` is not the playing segment |
-| `POST .../tutor/interrupt` | `{"segment_index": n, "offset_ms": ms}` | `200`, state `interrupted`, place stored. Interrupting again while already interrupted is accepted and changes nothing. Interrupting while an answer is being made **cancels that answer** |
+| `POST .../tutor/segment-finished` | `{"index": n}` | `200`; `409` if nothing is playing; `400` unless `n` is a segment the server already has. **The client is authoritative about where the student is**: after jumping around, any existing segment index is accepted and becomes the current one |
+| `POST .../tutor/interrupt` | `{"segment_index": n, "offset_ms": ms}` | `200`, state `interrupted`, place stored. Any existing segment index is accepted (the student may have jumped); `400` for a segment that does not exist yet (while buffering, the next not-yet-made segment is allowed). Interrupting again while already interrupted is accepted and changes nothing. Interrupting while an answer is being made **cancels that answer** |
 | `POST .../tutor/questions` | `{"question": "...", "style": "free"}` | `202`, state `answering`. `style` is `free` (default), `simpler`, `deeper`, `example` or `quiz`; for the four quick-action styles `question` may be omitted. `409` unless interrupted (or the lesson is finished); `400` for an empty or over-2000-byte question; `429` + `Retry-After: 5` if too many answers are waiting (you stay interrupted) |
 | `POST .../tutor/resume` | none | `200`, state `playing` (or `completed` after a question asked after the lesson) and `resume_at` = exactly the stored place; `409` if not interrupted / answering |
 

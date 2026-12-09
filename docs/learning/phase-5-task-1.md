@@ -97,3 +97,5 @@ Commit `feat(phase-5): tutor state machine as a pure function with exhaustive te
 1. *Why a pure function instead of a class that does the work?* → Testable without threads or a database; replayable; the side effects are explicit.
 2. *How do you avoid two answers when the user interrupts twice?* → Job ids; only the active id is accepted; the old job is cancelled and its late result is ignored.
 3. *How do you know the machine has no illegal states?* → Invariants plus an exhaustive search and a random walk.
+
+> **Update (Task 4):** the client is authoritative about where the student is. `SegmentFinished` and `Interrupt` accept any segment the server already has (`0 ≤ index < segments_ready`; while buffering also `== segments_ready`) and move the cursor there. The first version insisted on the segment the server thought was playing, which broke as soon as the student seeked.

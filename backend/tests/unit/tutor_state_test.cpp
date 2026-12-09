@@ -127,9 +127,36 @@ TEST(TutorState, InterruptWhileBufferingResumesAtTheStartOfTheAwaitedSegment) {
     TutorSession s = playing(1);
     s = step(s, SegmentFinished{0});
     ASSERT_EQ(s.state, TutorState::Buffering);
-    s = step(s, Interrupt{0, 123});  // the client's numbers are ignored: nothing was playing
+    s = step(s, Interrupt{1, 123});  // the client waits for segment 1; nothing is playing, so offset 0
     ASSERT_TRUE(s.resume_point.has_value());
     EXPECT_EQ(*s.resume_point, (Position{1, 0}));
+}
+
+TEST(TutorState, InterruptWhileBufferingAfterGoingBackKeepsTheEarlierPlace) {
+    TutorSession s = playing(2);
+    s = step(s, SegmentFinished{0});
+    s = step(s, SegmentFinished{1});
+    ASSERT_EQ(s.state, TutorState::Buffering);
+    s = step(s, Interrupt{0, 5000});  // the student pressed "play from here" on part 1 meanwhile
+    EXPECT_EQ(*s.resume_point, (Position{0, 5000}));
+    s = step(s, Resume{});
+    EXPECT_EQ(s.state, TutorState::Playing);
+    EXPECT_EQ(s.current_segment, 0);
+}
+
+TEST(TutorState, TheClientMayInterruptAnyExistingSegmentAfterJumpingAround) {
+    TutorSession s = playing(4);       // the server never saw the student press Next twice
+    s = step(s, Interrupt{2, 1500});
+    EXPECT_EQ(*s.resume_point, (Position{2, 1500}));
+    s = step(s, Resume{});
+    EXPECT_EQ(s.current_segment, 2);
+}
+
+TEST(TutorState, FinishingASegmentTheServerDidNotExpectResynchronises) {
+    TutorSession s = playing(3);
+    s = step(s, GenerationFinished{});
+    s = step(s, SegmentFinished{2});   // the student skipped ahead and finished the last part
+    EXPECT_EQ(s.state, TutorState::Completed);
 }
 
 TEST(TutorState, ResumeWithoutAQuestionReturnsTheStoredPositionNeverAGuess) {
@@ -147,7 +174,7 @@ TEST(TutorState, ResumeWithoutAQuestionReturnsTheStoredPositionNeverAGuess) {
 TEST(TutorState, ResumeToASegmentNotMadeYetBuffers) {
     TutorSession s = playing(1);
     s = step(s, SegmentFinished{0});
-    s = step(s, Interrupt{0, 0});
+    s = step(s, Interrupt{1, 0});  // waiting for segment 1
     s = step(s, Resume{});
     EXPECT_EQ(s.state, TutorState::Buffering);
     s = step(s, SegmentReady{1});
@@ -308,9 +335,11 @@ TEST(TutorState, ARejectedEventLeavesTheSessionUntouched) {
 
 TEST(TutorState, BadArgumentsAreRejected) {
     const TutorSession p = playing();
-    EXPECT_EQ(code_of(p, Interrupt{2, 0}), ErrorCode::InvalidArgument);   // not the playing segment
+    EXPECT_EQ(code_of(p, Interrupt{3, 0}), ErrorCode::InvalidArgument);   // no such segment (3 exist: 0..2)
+    EXPECT_EQ(code_of(p, Interrupt{-1, 0}), ErrorCode::InvalidArgument);
     EXPECT_EQ(code_of(p, Interrupt{0, -5}), ErrorCode::InvalidArgument);  // negative offset
-    EXPECT_EQ(code_of(p, SegmentFinished{2}), ErrorCode::InvalidArgument);
+    EXPECT_EQ(code_of(p, SegmentFinished{3}), ErrorCode::InvalidArgument);
+    EXPECT_EQ(code_of(p, SegmentFinished{-1}), ErrorCode::InvalidArgument);
     EXPECT_EQ(code_of(p, SegmentReady{7}), ErrorCode::InvalidArgument);   // gap
     EXPECT_EQ(code_of(p, SegmentReady{-1}), ErrorCode::InvalidArgument);
 

@@ -6,6 +6,11 @@ import type {
   LessonStatus,
   LessonSummary,
   Segment,
+  TutorAnswer,
+  TutorPosition,
+  TutorSnapshot,
+  TutorStateName,
+  AnswerStyle,
 } from "./types";
 
 /** Every failure of the API layer: HTTP errors (status > 0), network and shape errors (status 0). */
@@ -107,6 +112,70 @@ function parseSummary(value: unknown): LessonSummary {
   return { id, status: parseStatus(value["status"]), title, language, level, created_at, segment_count };
 }
 
+const TUTOR_STATES: readonly string[] = [
+  "idle", "generating", "playing", "buffering", "interrupted", "answering", "answer_playing", "completed", "failed",
+];
+const ANSWER_STATUSES: readonly string[] = ["pending", "ready", "failed", "cancelled"];
+
+function parsePosition(value: unknown): TutorPosition | null {
+  if (value === null || value === undefined) return null;
+  if (!isObject(value) || typeof value["segment_index"] !== "number" || typeof value["offset_ms"] !== "number") {
+    bad("tutor position");
+  }
+  return { segment_index: value["segment_index"], offset_ms: value["offset_ms"] };
+}
+
+function parseAnswer(value: unknown): TutorAnswer {
+  if (!isObject(value)) bad("answer");
+  const { id, question, style, status, display_text, spoken_text, audio_url, duration_ms, error } = value;
+  if (
+    typeof id !== "number" ||
+    typeof question !== "string" ||
+    typeof style !== "string" ||
+    typeof status !== "string" ||
+    !ANSWER_STATUSES.includes(status) ||
+    typeof display_text !== "string" ||
+    typeof spoken_text !== "string" ||
+    !(typeof audio_url === "string" || audio_url === null) ||
+    typeof duration_ms !== "number" ||
+    !(typeof error === "string" || error === null)
+  ) {
+    bad("answer");
+  }
+  return {
+    id, question, style, status: status as TutorAnswer["status"], about: parsePosition(value["about"]),
+    display_text, spoken_text, audio_url, duration_ms, error,
+  };
+}
+
+export function parseTutor(value: unknown): TutorSnapshot {
+  if (!isObject(value)) bad("tutor state");
+  const { state, current_segment, segments_ready, generation_finished, generation_failed, active_answer, answers } = value;
+  if (
+    typeof state !== "string" ||
+    !TUTOR_STATES.includes(state) ||
+    typeof current_segment !== "number" ||
+    typeof segments_ready !== "number" ||
+    typeof generation_finished !== "boolean" ||
+    typeof generation_failed !== "boolean" ||
+    !(typeof active_answer === "number" || active_answer === null) ||
+    !Array.isArray(answers)
+  ) {
+    bad("tutor state");
+  }
+  return {
+    state: state as TutorStateName,
+    current_segment,
+    segments_ready,
+    generation_finished,
+    generation_failed,
+    resume_point: parsePosition(value["resume_point"]),
+    active_answer,
+    answers: answers.map(parseAnswer),
+    resume_at: parsePosition(value["resume_at"]),
+  };
+}
+
 export interface ApiClientOptions {
   /** "" (default) = same origin; Vite proxies /api in development. */
   baseUrl?: string;
@@ -118,6 +187,16 @@ export interface ApiClient {
   getLesson(id: string, signal?: AbortSignal): Promise<Lesson>;
   listLessons(limit?: number, offset?: number, signal?: AbortSignal): Promise<LessonSummary[]>;
   cancelLesson(id: string, signal?: AbortSignal): Promise<void>;
+  /** Current tutor state and every question and answer (poll this while an answer is being made). */
+  getTutor(id: string, signal?: AbortSignal): Promise<TutorSnapshot>;
+  /** The student finished listening to segment `index` (used for the end of the lesson). */
+  tutorFinished(id: string, index: number, signal?: AbortSignal): Promise<TutorSnapshot>;
+  /** Pauses the lesson at this exact place on the server. */
+  tutorInterrupt(id: string, place: TutorPosition, signal?: AbortSignal): Promise<TutorSnapshot>;
+  /** Asks a question; `question` may be empty for the quick-action styles. */
+  tutorAsk(id: string, question: string, style: AnswerStyle, signal?: AbortSignal): Promise<TutorSnapshot>;
+  /** Continue the lesson; the reply's `resume_at` is where. */
+  tutorResume(id: string, signal?: AbortSignal): Promise<TutorSnapshot>;
   /** URL of the SSE stream (EventSource cannot send headers, so this is a plain URL). */
   eventsUrl(id: string): string;
   /**
@@ -167,6 +246,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     body: JSON.stringify(body),
   });
 
+  const tutorPath = (id: string) => `/api/v1/lessons/${encodeURIComponent(id)}/tutor`;
+
   return {
     async createLesson(req, signal) {
       const body = await request("/api/v1/lessons", { ...json(req), ...(signal ? { signal } : {}) });
@@ -189,6 +270,22 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         method: "POST",
         ...(signal ? { signal } : {}),
       });
+    },
+    async getTutor(id, signal) {
+      return parseTutor(await request(`${tutorPath(id)}`, signal ? { signal } : {}));
+    },
+    async tutorFinished(id, index, signal) {
+      return parseTutor(await request(`${tutorPath(id)}/segment-finished`, { ...json({ index }), ...(signal ? { signal } : {}) }));
+    },
+    async tutorInterrupt(id, place, signal) {
+      return parseTutor(await request(`${tutorPath(id)}/interrupt`, { ...json(place), ...(signal ? { signal } : {}) }));
+    },
+    async tutorAsk(id, question, style, signal) {
+      const body = question.trim() === "" ? { style } : { question, style };
+      return parseTutor(await request(`${tutorPath(id)}/questions`, { ...json(body), ...(signal ? { signal } : {}) }));
+    },
+    async tutorResume(id, signal) {
+      return parseTutor(await request(`${tutorPath(id)}/resume`, { method: "POST", ...(signal ? { signal } : {}) }));
     },
     eventsUrl: (id) => `${base}/api/v1/lessons/${encodeURIComponent(id)}/events`,
     audioUrl: (path) => (path !== null && AUDIO_PATH.test(path) ? base + path : null),

@@ -1,13 +1,15 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type ApiClient } from "../api/client";
 import type { LessonStatus, Segment } from "../api/types";
 import type { Connection } from "../lesson/lessonState";
 import { useLesson, type EventSourceFactory } from "../lesson/useLesson";
-import { PlayerBar } from "../player/PlayerBar";
+import { PlayerBar, formatTime } from "../player/PlayerBar";
 import { usePlaybackMemory } from "../player/usePlaybackMemory";
 import { usePlayer, type AudioFactory } from "../player/usePlayer";
 import { RichText } from "../rich/RichText";
 import type { LessonStore } from "../storage/store";
+import { TutorPanel } from "../tutor/TutorPanel";
+import { useTutor } from "../tutor/useTutor";
 
 const STATUS_TEXT: Record<LessonStatus, string> = {
   generating: "Preparing your lesson…",
@@ -100,6 +102,45 @@ export function LessonPage({ api, lessonId, onNew, createEventSource, createAudi
   useEffect(() => {
     if (notFound) void store.removeLesson(lessonId);
   }, [notFound, store, lessonId]);
+  const lessonDone = lesson !== null && lesson.status !== "generating";
+  const tutorApi = useTutor(api, lessonId, lesson !== null);
+  const snapshot = tutorApi.tutor;
+  const tutorOpen =
+    snapshot !== null && (snapshot.state === "interrupted" || snapshot.state === "answering" || snapshot.state === "answer_playing");
+
+  // The student presses "Ask": stop the sound FIRST (nothing waits for the network), then tell the server where.
+  const interrupt = useCallback(() => {
+    const place = controller.place();
+    controller.pause();
+    if (place !== null) void tutorApi.interrupt({ segment_index: place.index, offset_ms: Math.round(place.seconds * 1000) });
+  }, [controller, tutorApi]);
+
+  // Leaves the tutor (Resume, or any play button) and plays the lesson from the stored place.
+  const resumeLesson = useCallback(async () => {
+    const reply = await tutorApi.resume();
+    if (reply === null) return;
+    if (reply.resume_at !== null) controller.start(reply.resume_at.segment_index, reply.resume_at.offset_ms / 1000);
+  }, [controller, tutorApi]);
+
+  const cancelAnswer = useCallback(() => {
+    const point = snapshot?.resume_point ?? { segment_index: 0, offset_ms: 0 };
+    void tutorApi.interrupt(point);
+  }, [snapshot, tutorApi]);
+
+  // The whole lesson was heard: tell the server once, so questions "about the lesson" become possible.
+  const reportedEnd = useRef(false);
+  useEffect(() => {
+    if (player.status !== "finished") {
+      reportedEnd.current = false;
+      return;
+    }
+    if (reportedEnd.current || !lessonDone || snapshot === null) return;
+    if (snapshot.state !== "playing" && snapshot.state !== "buffering") return;
+    reportedEnd.current = true;
+    const last = segments.length > 0 ? segments[segments.length - 1]!.index : null;
+    if (last !== null) void tutorApi.finished(last);
+  }, [player.status, lessonDone, snapshot, segments, tutorApi]);
+
   const [stopping, setStopping] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
 
@@ -134,6 +175,8 @@ export function LessonPage({ api, lessonId, onNew, createEventSource, createAudi
     );
   }
 
+  const stopped = snapshot?.resume_point ?? null;
+  const aboutLabel = stopped === null ? null : `part ${stopped.segment_index + 1}, ${formatTime(stopped.offset_ms / 1000)}`;
   const generating = lesson.status === "generating";
   const total = generating ? null : lesson.segments.length;
   const hint = connectionHint(connection, lesson.status);
@@ -177,10 +220,40 @@ export function LessonPage({ api, lessonId, onNew, createEventSource, createAudi
           segment={segment}
           total={total}
           current={player.currentIndex === segment.index}
-          onPlay={(index) => controller.start(index)}
+          onPlay={(index) => {
+            if (tutorOpen) void resumeLesson().then(() => controller.start(index));
+            else controller.start(index);
+          }}
         />
       ))}
-      <PlayerBar state={player} controller={controller} partCount={total} resume={resume} />
+      {snapshot !== null && (
+        <TutorPanel
+          api={api}
+          snapshot={snapshot}
+          tutor={tutorApi}
+          aboutLabel={aboutLabel}
+          lessonPlaying={player.status === "playing" || player.status === "loading"}
+          onResume={() => void resumeLesson()}
+          onCancelAnswer={cancelAnswer}
+          {...(createAudio ? { createAudio } : {})}
+        />
+      )}
+      <PlayerBar
+        state={player}
+        controller={controller}
+        partCount={total}
+        resume={resume}
+        {...(tutorOpen ? { onPlayPause: () => void resumeLesson() } : {})}
+        {...(snapshot !== null
+          ? {
+              onInterrupt: interrupt,
+              interruptDisabled:
+                tutorApi.busy ||
+                tutorOpen ||
+                !(player.status === "playing" || player.status === "loading" || player.status === "paused" || player.status === "waiting"),
+            }
+          : {})}
+      />
     </section>
   );
 }
