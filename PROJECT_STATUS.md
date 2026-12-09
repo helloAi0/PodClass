@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 5 of 6 done)* |
-| **Last completed task** | Phase 5, Task 5 — measured stop latency, 10-question context test (351 backend, 153 frontend unit, 8 e2e tests) |
-| **Next task** | Phase 5, Task 6 — Phase 5 review and sign-off (`docs/PHASE_5_REVIEW.md`) |
+| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(complete)* |
+| **Last completed task** | Phase 5, Task 6 — review and sign-off ([PHASE_5_REVIEW.md](docs/PHASE_5_REVIEW.md)) |
+| **Next task** | Phase 6 — see PROJECT_PLAN.md |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -46,7 +46,7 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 3 | Endpoints interrupt / questions / resume, answer delivery, quick actions | ✅ |
 | 4 | Web UI: Interrupt, question box, answer card, Resume | ✅ |
 | 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | ✅ |
-| 6 | Phase 5 review and sign-off | next |
+| 6 | Phase 5 review and sign-off | ✅ |
 
 ### Phase 5, Task 5 — Measured Latency and Context
 

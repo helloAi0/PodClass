@@ -4,7 +4,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-### Phase 5 — Interactive Tutor (in progress)
+### Phase 5 — Interactive Tutor (complete)
 
 - Phase 5 Task 1: tutor state machine as a pure function (`apply_event`), 9 states, effects returned not performed, invariants + exhaustive and random-walk tests. 295 backend tests.
 - Phase 5 Task 2: `TutorService` with persisted sessions and turns (schema v2), answer prompt with injection defence, answer jobs on the job pool, stale-answer discard, crash recovery. 336 backend tests.
@@ -13,6 +13,8 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 - Phase 5 Task 4: tutor web UI (Ask button, question box, quick actions, answer cards with audio, Resume at the exact second); the server now trusts the client's position after seeking; mock backend and e2e cover the journey. 350 backend, 153 frontend unit, 8 e2e tests.
 
 - Phase 5 Task 5: measured stop latency in the browser (8–12 ms to silence, asserted ≤ 200 ms), 10-question context test with restart. 351 backend tests.
+
+- Phase 5 Task 6: `docs/PHASE_5_REVIEW.md`; criteria ticked (one half-verified), domain coverage 94.5 %.
 
 ### Phase 4 — Web App (complete)
 

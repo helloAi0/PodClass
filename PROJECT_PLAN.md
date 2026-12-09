@@ -189,11 +189,11 @@ flowchart LR
 - UI: Interrupt button, question box, answer card, Resume button
 
 **Acceptance criteria**
-- [ ] Audio stops within 200 ms of pressing Interrupt (measured in browser)
-- [ ] Answer references the interrupted segment's content (checked on a fixed test set of 10 questions)
-- [ ] Resume continues within ±0.5 s of the interrupt point
-- [ ] Interrupting twice quickly cancels the first answer job (no duplicate answers)
-- [ ] Every state transition is covered by a unit test; invalid transitions are rejected
+- [x] Audio stops within 200 ms of pressing Interrupt (measured in browser)
+- [~] Answer references the interrupted segment's content (checked on a fixed test set of 10 questions) — prompt level verified, model level needs a real LLM
+- [x] Resume continues within ±0.5 s of the interrupt point
+- [x] Interrupting twice quickly cancels the first answer job (no duplicate answers)
+- [x] Every state transition is covered by a unit test; invalid transitions are rejected
 
 **Risks:** Context window grows with long sessions → keep the current segment, neighbours, and a rolling summary of history.
 
