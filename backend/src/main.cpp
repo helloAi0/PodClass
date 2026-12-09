@@ -16,10 +16,12 @@
 #include "api/audio_routes.hpp"
 #include "api/core_routes.hpp"
 #include "api/lesson_routes.hpp"
+#include "api/tutor_routes.hpp"
 #include "app/provider_factory.hpp"
 #include "config/build_info.hpp"
 #include "config/settings.hpp"
 #include "services/lesson_service.hpp"
+#include "services/tutor_service.hpp"
 #include "storage/audio_store.hpp"
 #include "storage/sqlite_lesson_repository.hpp"
 #include "transport/http_server.hpp"
@@ -91,7 +93,9 @@ int main(int argc, char** argv) {
         std::cerr << "error: " << repository.error().message << '\n';
         return 2;
     }
-    std::shared_ptr<podclass::storage::ILessonRepository> lessons = std::move(repository).value();
+    std::shared_ptr<podclass::storage::SqliteLessonRepository> sqlite = std::move(repository).value();
+    std::shared_ptr<podclass::storage::ILessonRepository> lessons = sqlite;
+    std::shared_ptr<podclass::storage::ITutorRepository> tutor_store = sqlite;
     auto audio_store = std::make_shared<podclass::storage::AudioStore>(data_dir / "audio");
 
     std::shared_ptr<podclass::providers::ITTSEngine> voice;
@@ -112,9 +116,16 @@ int main(int argc, char** argv) {
                   << " unfinished lesson(s) from the last run as failed.\n";
     }
 
+    auto tutor = std::make_shared<podclass::services::TutorService>(lessons, tutor_store, audio_store,
+                                                                    chain.provider, voice);
+    if (const auto repaired = tutor->recover(); repaired && *repaired > 0) {
+        std::cout << "Repaired " << *repaired << " tutor session(s) left waiting for an answer.\n";
+    }
+
     podclass::api::Router router;
     podclass::api::register_core_routes(router);
     podclass::api::register_lesson_routes(router, service, lessons, hub);
+    podclass::api::register_tutor_routes(router, tutor);
     podclass::api::register_audio_routes(router, audio_store);
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
@@ -142,5 +153,6 @@ int main(int argc, char** argv) {
     std::cout << "Stopping...\n";
     server.stop();        // no new requests
     service->shutdown();  // cancels running lessons and joins the workers
+    tutor->shutdown();    // cancels running answers
     return 0;
 }

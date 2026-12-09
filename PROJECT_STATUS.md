@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 2 of 6 done)* |
-| **Last completed task** | Phase 5, Task 2 — `TutorService`, persisted tutor sessions, answer prompt (336 backend tests) |
-| **Next task** | Phase 5, Task 3 — HTTP endpoints interrupt / questions / resume, answer delivery, quick actions |
+| **Current phase** | Phase 5 — Real-Time Interactive AI Tutor & Interruption *(in progress, Task 3 of 6 done)* |
+| **Last completed task** | Phase 5, Task 3 — tutor HTTP endpoints, answer delivery by polling (347 backend tests) |
+| **Next task** | Phase 5, Task 4 — web UI: Interrupt, question box, quick actions, answer card, Resume |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -43,10 +43,18 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | :--- | :--- | :--- |
 | 1 | Tutor state machine (pure C++, exhaustive tests) | ✅ |
 | 2 | `TutorService`: SQLite-persisted session, answer job on `JobPool`, answer prompt and validation | ✅ |
-| 3 | Endpoints interrupt / questions / resume, `answer.ready` SSE event, quick actions | next |
-| 4 | Web UI: Interrupt, question box, answer card, Resume | |
+| 3 | Endpoints interrupt / questions / resume, answer delivery, quick actions | ✅ |
+| 4 | Web UI: Interrupt, question box, answer card, Resume | next |
 | 5 | Measured stop latency (≤ 200 ms), 10-question context test, end-to-end test | |
 | 6 | Phase 5 review and sign-off | |
+
+### Phase 5, Task 3 — Tutor HTTP Endpoints
+
+- **Built:** `GET /lessons/{id}/tutor`, `POST .../tutor/{segment-finished,interrupt,questions,resume}`; one JSON shape (`tutor_json`); input validation (whole numbers in range, style list, 2,000-byte question); quick actions need no typed question; `no-store`; wired in `main.cpp` (recover at start, shutdown at stop); API_SPECIFICATION.md §2b.
+- **Decision:** answers are delivered by **polling** (`GET .../tutor` every ≥ 500 ms), not SSE: the lesson stream ends with the lesson but questions can come later; polling is restart-proof. Recorded in the API spec.
+- **Verified here:** 12 new tests (347 total) on ASan/UBSan, 60 repeats without failure; **a real run of the real server binary with the real Kokoro voice** (scripted LLM): whole journey, valid WAV, exact resume place, 409 on a second resume, quick action, double interrupt, hostile question neutralised in the prompt the model received (checked in the request log), history reaching the 2nd prompt.
+- **Findings:** (1) polling faster than 5 requests/s per IP gets `429` (documented); (2) an answer took ~8 s, almost all voice synthesis of the whole answer (8.5 s of speech) on this CPU: the first sound waits for the full answer. Measured properly in Task 5; mitigation if needed: synthesise and play the answer sentence by sentence. (3) my first 404 tests used a malformed id and proved nothing; fixed.
+- **Not verified:** MSVC (CI), a real LLM, a browser using these endpoints (Task 4).
 
 ### Phase 5, Task 2 — TutorService
 

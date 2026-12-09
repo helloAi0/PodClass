@@ -80,13 +80,15 @@ add_library(podclass_core STATIC
     src/services/lesson_service.cpp
     src/services/answer_prompt.cpp
     src/services/tutor_service.cpp
+    src/services/tutor_json.cpp
     src/services/event_hub.cpp
     src/services/lesson_json.cpp
     src/services/lesson_events.cpp
     src/api/sse.cpp
     src/api/http_range.cpp
     src/api/audio_routes.cpp
-    src/api/lesson_routes.cpp)
+    src/api/lesson_routes.cpp
+    src/api/tutor_routes.cpp)
 
 # Composition root helpers (settings -> real providers), shared by the CLI and the server.
 add_library(podclass_app STATIC src/app/provider_factory.cpp)
@@ -182,6 +184,7 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/job_pool_test.cpp
         tests/unit/lesson_service_test.cpp
         tests/unit/lesson_routes_test.cpp
+        tests/unit/tutor_routes_test.cpp
         tests/unit/event_hub_test.cpp
         tests/unit/sse_test.cpp
         tests/unit/lesson_events_test.cpp
@@ -197,6 +200,7 @@ if(PODCLASS_BUILD_TESTS)
         tests/integration/https_client_test.cpp
         tests/integration/http_server_test.cpp
         tests/integration/sse_server_test.cpp
+        tests/integration/tutor_server_test.cpp
         tests/integration/persistence_test.cpp)
     target_include_directories(podclass_integration_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(podclass_integration_tests PRIVATE

@@ -1,6 +1,6 @@
 # API Specification — PodClass Backend v1
 
-Status: **implemented through Phase 3** (health, lessons, events, cancel, audio). Later phases add endpoints under the same `/api/v1` prefix (tutor, voices, images, STT, podcasts, long-form). Everything below is covered by automated tests and was exercised against a real server (see [docs/PHASE_3_REVIEW.md](docs/PHASE_3_REVIEW.md)).
+Status: **implemented through Phase 5, Task 3** (health, lessons, events, cancel, audio, tutor). Later phases add endpoints under the same `/api/v1` prefix (tutor, voices, images, STT, podcasts, long-form). Everything below is covered by automated tests and was exercised against a real server (see [docs/PHASE_3_REVIEW.md](docs/PHASE_3_REVIEW.md)).
 
 Base URL (development): `http://127.0.0.1:8080`. The server binds to loopback by default; exposing it is a deliberate `--host` choice. There is **no authentication yet** (ADR 0006, Phase 10): do not expose the port to a network.
 
@@ -155,6 +155,38 @@ No body needed. `{"id":"lsn_...","status":"cancelling"}`. The lesson ends as `ca
 
 Headers: `Content-Type: audio/wav`, `ETag: "<hash>"`, `Cache-Control: public, max-age=31536000, immutable` (safe: the URL *is* the content hash).
 
+## 2b. Tutor (interrupt, ask, resume)
+
+All under `/api/v1/lessons/{id}/tutor`. Every reply is the same JSON object (below) with `Cache-Control: no-store`. The server remembers the state, so a page refresh can read it again with `GET`. Malformed ids and unknown lessons: `404`.
+
+```json
+{ "state": "answering",
+  "current_segment": 1, "segments_ready": 3,
+  "generation_finished": true, "generation_failed": false,
+  "resume_point": {"segment_index": 1, "offset_ms": 900},
+  "active_answer": 1,
+  "answers": [ { "id": 1, "question": "Why?", "style": "free", "status": "pending",
+                 "about": {"segment_index": 1, "offset_ms": 900},
+                 "display_text": "", "spoken_text": "", "audio_url": null,
+                 "duration_ms": 0, "error": null } ],
+  "resume_at": {"segment_index": 1, "offset_ms": 900} }   // only in the reply to .../resume
+```
+
+`state` is one of `idle, generating, playing, buffering, interrupted, answering, answer_playing, completed, failed`. An answer `status` is `pending | ready | failed | cancelled`; when `ready`, `display_text` (may hold LaTeX), `spoken_text` and `audio_url` (same file route as segments, `null` if no voice) are filled.
+
+| Request | Body | Reply |
+| :--- | :--- | :--- |
+| `GET .../tutor` | none | `200` state + all answers (**poll this for answers**) |
+| `POST .../tutor/segment-finished` | `{"index": n}` | `200`; `409` if nothing is playing; `400` if `n` is not the playing segment |
+| `POST .../tutor/interrupt` | `{"segment_index": n, "offset_ms": ms}` | `200`, state `interrupted`, place stored. Interrupting again while already interrupted is accepted and changes nothing. Interrupting while an answer is being made **cancels that answer** |
+| `POST .../tutor/questions` | `{"question": "...", "style": "free"}` | `202`, state `answering`. `style` is `free` (default), `simpler`, `deeper`, `example` or `quiz`; for the four quick-action styles `question` may be omitted. `409` unless interrupted (or the lesson is finished); `400` for an empty or over-2000-byte question; `429` + `Retry-After: 5` if too many answers are waiting (you stay interrupted) |
+| `POST .../tutor/resume` | none | `200`, state `playing` (or `completed` after a question asked after the lesson) and `resume_at` = exactly the stored place; `409` if not interrupted / answering |
+
+- Numbers must be whole: `segment_index` 0..1000, `offset_ms` 0..86,400,000. Floats, strings and negatives give `400`.
+- A question is **data**: it is stored and returned exactly as sent, and never changes the tutor's rules.
+- **Polling:** answers appear within seconds (the voice takes roughly as long as the answer lasts on a CPU). Poll `GET .../tutor` every 500 ms or slower: the per-IP limit is 5 requests/s (burst 30), and a faster loop gets `429`.
+- Late results of a cancelled answer are discarded: after an interrupt you never get that answer played.
+
 ## 3. Limits at a glance
 
 | Limit | Value |
@@ -164,8 +196,10 @@ Headers: `Content-Type: audio/wav`, `ETag: "<hash>"`, `Cache-Control: public, ma
 | Segments per lesson | 3–12 (enforced by the lesson schema) |
 | Lessons generated at once / waiting | 2 / 16 |
 | Open event streams | 8 |
+| Answers made at once / waiting | 2 / 8 |
+| Question length | 2,000 bytes |
 | Requests per IP | burst 30, 5/s |
 
 ## 4. Not yet available
 
-Tutor Q&A, voices, image upload, STT, podcasts, long-form, authentication and per-user ownership (Phases 4–10). Compressed audio (Opus/MP3) is a later optimisation; clients should rely on `Content-Type`, not on the extension, when it arrives.
+Voices, image upload, STT, podcasts, long-form, authentication and per-user ownership (Phases 4–10). Compressed audio (Opus/MP3) is a later optimisation; clients should rely on `Content-Type`, not on the extension, when it arrives.

@@ -8,6 +8,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 - Phase 5 Task 1: tutor state machine as a pure function (`apply_event`), 9 states, effects returned not performed, invariants + exhaustive and random-walk tests. 295 backend tests.
 - Phase 5 Task 2: `TutorService` with persisted sessions and turns (schema v2), answer prompt with injection defence, answer jobs on the job pool, stale-answer discard, crash recovery. 336 backend tests.
+- Phase 5 Task 3: tutor HTTP endpoints (state, segment-finished, interrupt, questions, resume), one JSON shape, quick actions, answer delivery by polling, API spec section 2b, real-socket tests. 347 backend tests.
 
 ### Phase 4 — Web App (complete)
 

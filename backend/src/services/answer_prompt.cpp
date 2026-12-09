@@ -116,6 +116,22 @@ std::optional<AnswerStyle> answer_style_from_string(std::string_view text) noexc
     return std::nullopt;
 }
 
+std::string_view quick_action_question(AnswerStyle style) noexcept {
+    switch (style) {
+        case AnswerStyle::Simpler:
+            return "Please explain this part more simply.";
+        case AnswerStyle::Deeper:
+            return "Please go deeper into this part.";
+        case AnswerStyle::Example:
+            return "Please give me an example of this part.";
+        case AnswerStyle::Quiz:
+            return "Please quiz me on this part.";
+        case AnswerStyle::Free:
+            break;
+    }
+    return {};
+}
+
 std::string build_answer_system_instruction(const TutorContext& context, AnswerStyle style) {
     return "You are PodClass, a patient and warm university tutor. The student interrupted a spoken lesson "
            "to ask you something. Answer for a " +

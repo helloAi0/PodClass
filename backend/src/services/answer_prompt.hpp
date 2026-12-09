@@ -25,6 +25,10 @@ enum class AnswerStyle { Free, Simpler, Deeper, Example, Quiz };
 [[nodiscard]] std::string_view to_string(AnswerStyle style) noexcept;
 [[nodiscard]] std::optional<AnswerStyle> answer_style_from_string(std::string_view text) noexcept;
 
+// The question a quick-action button stands for ("Explain more simply"), so the student need not type.
+// Empty for AnswerStyle::Free: a free question must be typed.
+[[nodiscard]] std::string_view quick_action_question(AnswerStyle style) noexcept;
+
 struct ContextSegment {
     int index = 0;
     SegmentKind kind{SegmentKind::Introduction};
