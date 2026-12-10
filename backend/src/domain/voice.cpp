@@ -1,0 +1,54 @@
+#include "domain/voice.hpp"
+
+#include <array>
+
+namespace podclass {
+namespace {
+
+// Speaker numbers: read from the model.onnx metadata (speaker_names) of
+// kokoro-multi-lang-v1_0 on 9 December 2026: 3 af_heart, 24 bm_daniel, 31 hf_alpha, 32 hf_beta,
+// 33 hm_omega, 34 hm_psi. A test pins this table; the engine checks the speaker count at load.
+constexpr std::array<Voice, 6> kVoices{{
+    {"en-maya", "Maya", "en", "Warm, clear female voice for English lessons", kVoiceEngine, 3, "af_heart", 1.0F,
+     "kokoro-multi-lang-v1.0"},
+    {"en-daniel", "Daniel", "en", "Calm male voice with a British accent", kVoiceEngine, 24, "bm_daniel", 1.0F,
+     "kokoro-multi-lang-v1.0"},
+    {"hi-asha", "Asha", "hi", "Friendly female Hindi voice", kVoiceEngine, 31, "hf_alpha", 0.95F,
+     "kokoro-multi-lang-v1.0"},
+    {"hi-meera", "Meera", "hi", "Soft female Hindi voice", kVoiceEngine, 32, "hf_beta", 0.95F,
+     "kokoro-multi-lang-v1.0"},
+    {"hi-ravi", "Ravi", "hi", "Steady male Hindi voice", kVoiceEngine, 33, "hm_omega", 0.95F,
+     "kokoro-multi-lang-v1.0"},
+    {"hi-kabir", "Kabir", "hi", "Deeper male Hindi voice", kVoiceEngine, 34, "hm_psi", 0.95F,
+     "kokoro-multi-lang-v1.0"},
+}};
+
+}  // namespace
+
+std::span<const Voice> VoiceLibrary::all() noexcept { return kVoices; }
+
+const Voice* VoiceLibrary::find(std::string_view id) noexcept {
+    for (const auto& v : kVoices) {
+        if (v.id == id) return &v;
+    }
+    return nullptr;
+}
+
+std::string_view VoiceLibrary::speech_language(std::string_view lesson_language) noexcept {
+    if (lesson_language == "hinglish") return "hi";
+    return lesson_language;
+}
+
+const Voice* VoiceLibrary::default_for(std::string_view lesson_language) noexcept {
+    const auto language = speech_language(lesson_language);
+    for (const auto& v : kVoices) {
+        if (v.language == language) return &v;
+    }
+    return nullptr;
+}
+
+bool VoiceLibrary::speaks(const Voice& voice, std::string_view lesson_language) noexcept {
+    return voice.language == speech_language(lesson_language);
+}
+
+}  // namespace podclass

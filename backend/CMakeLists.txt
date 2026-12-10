@@ -60,6 +60,7 @@ add_library(podclass_core STATIC
     src/transport/https_client.cpp
     src/domain/lesson.cpp
     src/domain/tutor_state.cpp
+    src/domain/voice.cpp
     src/services/lesson_validator.cpp
     src/services/lesson_prompt.cpp
     src/services/explanation_engine.cpp
@@ -71,6 +72,7 @@ add_library(podclass_core STATIC
     src/api/rate_limiter.cpp
     src/api/api_gateway.cpp
     src/api/core_routes.cpp
+    src/api/voice_routes.cpp
     src/transport/http_server.cpp
     src/util/sha256.cpp
     src/util/ids.cpp
@@ -159,6 +161,7 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/scope_exit_test.cpp
         tests/unit/text_test.cpp
         tests/unit/tutor_state_test.cpp
+        tests/unit/voice_test.cpp
         tests/unit/answer_prompt_test.cpp
         tests/unit/tutor_repository_test.cpp
         tests/unit/tutor_service_test.cpp
@@ -192,6 +195,9 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/http_range_test.cpp
         tests/unit/audio_routes_test.cpp)
     target_include_directories(podclass_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    # Lets the voice test check the voice library against LICENCE_INVENTORY.md.
+    target_compile_definitions(podclass_unit_tests PRIVATE
+        PODCLASS_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
     target_link_libraries(podclass_unit_tests PRIVATE
         podclass_core podclass_warnings SQLiteCpp GTest::gtest GTest::gtest_main)
 

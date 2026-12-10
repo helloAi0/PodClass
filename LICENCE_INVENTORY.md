@@ -80,6 +80,7 @@ Development tools don't end up in what we ship, so their licences only affect *u
 | :--- | :--- | :--- | :--- | :--- |
 | Kokoro-82M (English voices) | TTS | **Apache-2.0** | Model card (page); `hexgrad/kokoro/LICENSE` (inference code, Apache-2.0) | ✅ Approved |
 | Kokoro-82M Hindi voices | TTS | **Apache-2.0** | Model card (page) | ✅ Approved (quality to test) |
+| Kokoro v1.0 multi-language package (`kokoro-multi-lang-v1_0`: model, 54-voice table, lexicons) as packaged by sherpa-onnx | TTS (English and Hindi voices below) | **Apache-2.0** | `LICENSE` file inside the downloaded package, read 9 Dec 2026 (Apache-2.0 text); model card (page) | ✅ Approved. Voice **training-data** provenance rests on the model card's statement; not independently audited |
 | Piper `hi_IN` voice(s) | Hindi TTS | Collection licence **MIT** (page); **individual voices may have their own licence in their `MODEL_CARD`** (page) | rhasspy/piper-voices README | 🔍 **Blocked until its MODEL_CARD is read (gate before Phase 6)** |
 | OpenAI Whisper models | STT (local) | **MIT** (code and weights) | `openai/whisper/LICENSE`; README (page) | ✅ Approved |
 | Silero VAD | Voice activity detection | **MIT** | `snakers4/silero-vad/LICENSE` | ✅ Approved |
@@ -88,6 +89,21 @@ Development tools don't end up in what we ship, so their licences only affect *u
 | Indic Parler-TTS *(future)* | Hindi TTS | **Apache-2.0** | Model card (page) | ⏸ Not used yet |
 | IndicConformer *(future)* | Hindi STT | **MIT**, gated download | Model card (page) | ⏸ Not used yet |
 | Surya weights | — | Modified OpenRAIL-M with revenue threshold | README (page) | ❌ Rejected (policy) |
+
+### 5a. Voice Library (the voices PodClass can offer)
+
+Key `kokoro-multi-lang-v1.0` = the Kokoro v1.0 package row above. Persona names are our own; the model's own speaker name is kept only as provenance. **No voice is a clone of, or named after, a real person**, and the server has no way to add a voice from a recording.
+
+| Voice id | Persona | Language | Model speaker (id) | Licence key |
+| :--- | :--- | :--- | :--- | :--- |
+| `en-maya` | Maya | English | `af_heart` (3) | `kokoro-multi-lang-v1.0` |
+| `en-daniel` | Daniel | English | `bm_daniel` (24) | `kokoro-multi-lang-v1.0` |
+| `hi-asha` | Asha | Hindi | `hf_alpha` (31) | `kokoro-multi-lang-v1.0` |
+| `hi-meera` | Meera | Hindi | `hf_beta` (32) | `kokoro-multi-lang-v1.0` |
+| `hi-ravi` | Ravi | Hindi | `hm_omega` (33) | `kokoro-multi-lang-v1.0` |
+| `hi-kabir` | Kabir | Hindi | `hm_psi` (34) | `kokoro-multi-lang-v1.0` |
+
+A unit test (`voice_test.cpp`) fails if a voice in the code has no row here.
 
 Model files are **never committed** (`.gitignore` blocks `*.onnx`, `*.bin`, `*.gguf`, `*.pt`, `*.pth`, `*.safetensors`). `models/manifest.json` (Phase 2) will list each file's source URL, SHA-256 checksum and the licence row above.
 

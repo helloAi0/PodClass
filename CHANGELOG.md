@@ -4,6 +4,10 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Phase 6 — Languages and Voices (in progress)
+
+- Task 1: voice library of six original personas, `GET /api/v1/voices`, licence rows (5a) enforced by a test, ADR 0007 (Hindi via Kokoro multi-language + espeak-ng as a separate process).
+
 ### Phase 5 — Interactive Tutor (complete)
 
 - Phase 5 Task 1: tutor state machine as a pure function (`apply_event`), 9 states, effects returned not performed, invariants + exhaustive and random-walk tests. 295 backend tests.

@@ -47,6 +47,18 @@ Base URL (development): `http://127.0.0.1:8080`. The server binds to loopback by
 {"status":"ok","service":"podclass","build":"PodClass 0.1.0 (GNU 13.3.0, C++20)","uptime_seconds":42}
 ```
 
+### `GET /api/v1/voices` — the voice library
+
+`200`, `Cache-Control: no-store`:
+
+```json
+{"voices":[{"id":"hi-asha","name":"Asha","language":"hi","description":"Friendly female Hindi voice",
+            "default_speed":0.95,"engine":"kokoro-multi-lang-v1.0","available":false}],
+ "default_voice":{"en":"en-maya","hi":"hi-asha"}}
+```
+
+`available` is false when the running server cannot speak that voice's language (no speech model, or no Hindi support); the app greys the voice out. Speaker numbers and licence keys are not exposed. Hinglish lessons use the `hi` voices.
+
 ### `POST /api/v1/lessons` — start a lesson → `202 Accepted`
 
 Request:
