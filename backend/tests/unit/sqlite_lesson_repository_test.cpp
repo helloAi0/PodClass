@@ -46,6 +46,14 @@ struct TempFile {
 
 }  // namespace
 
+TEST(SqliteLessonRepository, TheVoiceIsStoredWithTheLesson) {
+    auto repo = std::move(SqliteLessonRepository::open({})).value();
+    ASSERT_TRUE(repo->create({"lsn_v", "hi", "school", "hi-ravi"}));
+    ASSERT_TRUE(repo->create({"lsn_w", "en", "school", ""}));
+    EXPECT_EQ(repo->get("lsn_v")->voice, "hi-ravi");
+    EXPECT_EQ(repo->get("lsn_w")->voice, "");  // old rows and "default" stay empty
+}
+
 TEST(SqliteRepo, MigratesAFreshDatabaseToTheLatestVersion) {
     auto repo = memory_repo();
     EXPECT_EQ(repo->schema_version(), SqliteLessonRepository::latest_schema_version());
@@ -55,7 +63,7 @@ TEST(SqliteRepo, MigratesAFreshDatabaseToTheLatestVersion) {
 TEST(SqliteRepo, CreateGetRoundTripWithSegmentsInOrder) {
     std::int64_t now = 1000;
     auto repo = memory_repo(&now);
-    ASSERT_TRUE(repo->create({"lsn_1", "hi", "school"}));
+    ASSERT_TRUE(repo->create({"lsn_1", "hi", "school", ""}));
     ASSERT_TRUE(repo->set_title("lsn_1", "न्यूटन का नियम"));  // Devanagari survives
     now = 1005;
     ASSERT_TRUE(repo->add_segment("lsn_1", segment(1)));  // out of order on purpose
@@ -78,9 +86,9 @@ TEST(SqliteRepo, CreateGetRoundTripWithSegmentsInOrder) {
 
 TEST(SqliteRepo, DuplicatesAndMissingLessonsGetPreciseErrors) {
     auto repo = memory_repo();
-    ASSERT_TRUE(repo->create({"lsn_1", "en", "school"}));
-    EXPECT_EQ(repo->create({"lsn_1", "en", "school"}).error().code, ErrorCode::Conflict);
-    EXPECT_EQ(repo->create({"", "en", "school"}).error().code, ErrorCode::InvalidArgument);
+    ASSERT_TRUE(repo->create({"lsn_1", "en", "school", ""}));
+    EXPECT_EQ(repo->create({"lsn_1", "en", "school", ""}).error().code, ErrorCode::Conflict);
+    EXPECT_EQ(repo->create({"", "en", "school", ""}).error().code, ErrorCode::InvalidArgument);
     ASSERT_TRUE(repo->add_segment("lsn_1", segment(0)));
     EXPECT_EQ(repo->add_segment("lsn_1", segment(0)).error().code, ErrorCode::Conflict);
     EXPECT_EQ(repo->add_segment("nope", segment(0)).error().code, ErrorCode::NotFound);
@@ -92,7 +100,7 @@ TEST(SqliteRepo, DuplicatesAndMissingLessonsGetPreciseErrors) {
 
 TEST(SqliteRepo, FinishHappensExactlyOnce) {
     auto repo = memory_repo();
-    ASSERT_TRUE(repo->create({"lsn_1", "en", "school"}));
+    ASSERT_TRUE(repo->create({"lsn_1", "en", "school", ""}));
     ASSERT_TRUE(repo->finish("lsn_1", LessonStatus::Completed, std::nullopt));
     EXPECT_EQ(repo->get("lsn_1")->status, LessonStatus::Completed);
     // A late cancel or failure cannot undo a success.
@@ -107,7 +115,7 @@ TEST(SqliteRepo, FinishHappensExactlyOnce) {
 
 TEST(SqliteRepo, FailedLessonKeepsItsError) {
     auto repo = memory_repo();
-    ASSERT_TRUE(repo->create({"lsn_1", "en", "school"}));
+    ASSERT_TRUE(repo->create({"lsn_1", "en", "school", ""}));
     ASSERT_TRUE(repo->finish("lsn_1", LessonStatus::Failed,
                              Error{ErrorCode::RateLimited, "free tier exhausted"}));
     const auto got = repo->get("lsn_1");
@@ -121,7 +129,7 @@ TEST(SqliteRepo, ListIsNewestFirstWithCountsAndPaging) {
     auto repo = memory_repo(&now);
     for (int i = 0; i < 5; ++i) {
         now = 100 + i;
-        ASSERT_TRUE(repo->create({"lsn_" + std::to_string(i), "en", "school"}));
+        ASSERT_TRUE(repo->create({"lsn_" + std::to_string(i), "en", "school", ""}));
     }
     ASSERT_TRUE(repo->add_segment("lsn_4", segment(0)));
     ASSERT_TRUE(repo->add_segment("lsn_4", segment(1)));
@@ -142,19 +150,19 @@ TEST(SqliteRepo, ListIsNewestFirstWithCountsAndPaging) {
 
 TEST(SqliteRepo, RemoveDeletesItsSegmentsToo) {
     auto repo = memory_repo();
-    ASSERT_TRUE(repo->create({"lsn_1", "en", "school"}));
+    ASSERT_TRUE(repo->create({"lsn_1", "en", "school", ""}));
     ASSERT_TRUE(repo->add_segment("lsn_1", segment(0)));
     ASSERT_TRUE(repo->remove("lsn_1"));
     EXPECT_EQ(repo->get("lsn_1").error().code, ErrorCode::NotFound);
     // Re-creating the same id must not resurrect old segments (foreign-key cascade).
-    ASSERT_TRUE(repo->create({"lsn_1", "en", "school"}));
+    ASSERT_TRUE(repo->create({"lsn_1", "en", "school", ""}));
     EXPECT_TRUE(repo->get("lsn_1")->segments.empty());
 }
 
 TEST(SqliteRepo, SqlInjectionStringsAreJustData) {
     auto repo = memory_repo();
     const std::string evil = "x'); DROP TABLE lessons;--";
-    ASSERT_TRUE(repo->create({"lsn_1", "en", "school"}));
+    ASSERT_TRUE(repo->create({"lsn_1", "en", "school", ""}));
     ASSERT_TRUE(repo->set_title("lsn_1", evil));
     EXPECT_EQ(repo->get("lsn_1")->title, evil);
     EXPECT_EQ(repo->get(evil).error().code, ErrorCode::NotFound);
@@ -163,9 +171,9 @@ TEST(SqliteRepo, SqlInjectionStringsAreJustData) {
 
 TEST(SqliteRepo, FailInterruptedOnlyTouchesGeneratingLessons) {
     auto repo = memory_repo();
-    ASSERT_TRUE(repo->create({"a", "en", "school"}));
-    ASSERT_TRUE(repo->create({"b", "en", "school"}));
-    ASSERT_TRUE(repo->create({"c", "en", "school"}));
+    ASSERT_TRUE(repo->create({"a", "en", "school", ""}));
+    ASSERT_TRUE(repo->create({"b", "en", "school", ""}));
+    ASSERT_TRUE(repo->create({"c", "en", "school", ""}));
     ASSERT_TRUE(repo->finish("b", LessonStatus::Completed, std::nullopt));
     const auto n = repo->fail_interrupted();
     ASSERT_TRUE(n.has_value());
@@ -181,7 +189,7 @@ TEST(SqliteRepo, DataSurvivesClosingAndReopeningTheFile) {
     {
         auto repo = SqliteLessonRepository::open({file.path, {}});
         ASSERT_TRUE(repo.has_value());
-        ASSERT_TRUE((*repo)->create({"lsn_1", "en", "school"}));
+        ASSERT_TRUE((*repo)->create({"lsn_1", "en", "school", ""}));
         ASSERT_TRUE((*repo)->add_segment("lsn_1", segment(0)));
         ASSERT_TRUE((*repo)->finish("lsn_1", LessonStatus::Completed, std::nullopt));
     }

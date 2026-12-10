@@ -25,7 +25,8 @@ struct Voice {
     int speaker_id;                 // index inside that engine's voice table
     std::string_view speaker_name;  // the model's own name for it (provenance, shown in docs)
     float default_speed;            // 1.0 = normal
-    std::string_view licence_id;    // row key in LICENCE_INVENTORY.md section 6
+    std::string_view licence_id;    // row key in LICENCE_INVENTORY.md section 5a
+    std::string_view sample_text;   // what the preview says (a fixed sentence, never user input)
 };
 
 // The model every voice below belongs to, and how many speakers it must report when loaded.
@@ -41,6 +42,9 @@ public:
     // Hinglish is spoken by the Hindi voices (see ADR 0007), so it returns the "hi" ones.
     [[nodiscard]] static std::string_view speech_language(std::string_view lesson_language) noexcept;
     [[nodiscard]] static const Voice* default_for(std::string_view lesson_language) noexcept;
+    // The voice a lesson is spoken with: `voice_id` if given (it must speak the language), else the
+    // language's default. nullptr = unknown voice, wrong language, or no voice for the language.
+    [[nodiscard]] static const Voice* resolve(std::string_view voice_id, std::string_view lesson_language) noexcept;
     [[nodiscard]] static bool speaks(const Voice& voice, std::string_view lesson_language) noexcept;
 };
 

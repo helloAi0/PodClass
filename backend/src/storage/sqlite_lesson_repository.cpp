@@ -11,7 +11,7 @@ namespace {
 
 // Migrations: index i upgrades the database from version i to version i+1.
 // NEVER edit a migration that has shipped; append a new one.
-constexpr std::array<const char*, 2> kMigrations = {
+constexpr std::array<const char*, 3> kMigrations = {
     // v1: lessons and their segments
     R"SQL(
     CREATE TABLE lessons (
@@ -70,7 +70,12 @@ constexpr std::array<const char*, 2> kMigrations = {
         created_at      INTEGER NOT NULL,
         PRIMARY KEY (lesson_id, job_id)
     );
-    )SQL"};
+    )SQL",
+    // v3: the voice persona chosen for the lesson (empty = the language's default, kept for old rows)
+    R"SQL(
+    ALTER TABLE lessons ADD COLUMN voice TEXT NOT NULL DEFAULT '';
+    )SQL"
+};
 
 Error db_error(const std::exception& e) {
     // The message names the SQLite problem ("database is locked"); it never
@@ -177,13 +182,14 @@ Result<void> SqliteLessonRepository::create(const NewLesson& lesson) {
         const auto now = impl_->now();
         SQLite::Statement q(
             *impl_->db,
-            "INSERT INTO lessons (id, status, language, level, created_at, updated_at) "
-            "VALUES (?, 'generating', ?, ?, ?, ?)");
+            "INSERT INTO lessons (id, status, language, level, voice, created_at, updated_at) "
+            "VALUES (?, 'generating', ?, ?, ?, ?, ?)");
         q.bind(1, lesson.id);
         q.bind(2, lesson.language);
         q.bind(3, lesson.level);
-        q.bind(4, static_cast<std::int64_t>(now));
+        q.bind(4, lesson.voice);
         q.bind(5, static_cast<std::int64_t>(now));
+        q.bind(6, static_cast<std::int64_t>(now));
         q.exec();
         return ok();
     } catch (const std::exception& e) {
@@ -279,7 +285,7 @@ Result<LessonRecord> SqliteLessonRepository::get(const std::string& id) {
     try {
         SQLite::Statement q(*impl_->db,
                             "SELECT status, title, language, level, error_code, error_message, "
-                            "created_at, updated_at FROM lessons WHERE id = ?");
+                            "created_at, updated_at, voice FROM lessons WHERE id = ?");
         q.bind(1, id);
         if (!q.executeStep()) {
             return Error{ErrorCode::NotFound, "no such lesson"};
@@ -293,6 +299,7 @@ Result<LessonRecord> SqliteLessonRepository::get(const std::string& id) {
         r.level = q.getColumn(3).getString();
         r.error_code = q.getColumn(4).getString();
         r.error_message = q.getColumn(5).getString();
+        r.voice = q.getColumn(8).getString();
         r.created_at = q.getColumn(6).getInt64();
         r.updated_at = q.getColumn(7).getInt64();
 

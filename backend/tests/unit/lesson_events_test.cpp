@@ -77,7 +77,7 @@ struct Rig {
 TEST(LessonEvents, ALiveLessonPublishesTitleSegmentsAndCompletion) {
     Rig rig;
     rig.llm->push_text(podclass::testing::valid_lesson_json());
-    const auto id = rig.service->start({"Explain Ohm's law in simple words.", "en", "school"});
+    const auto id = rig.service->start({"Explain Ohm's law in simple words.", "en", "school", ""});
     ASSERT_TRUE(id);
     const auto events = collect(*rig.hub, *id);
     ASSERT_EQ(events.size(), 5U);  // title + 3 segments + completed
@@ -96,7 +96,7 @@ TEST(LessonEvents, ALiveLessonPublishesTitleSegmentsAndCompletion) {
 TEST(LessonEvents, ReplayFromTheDatabaseMatchesTheLiveStreamExactly) {
     Rig rig;
     rig.llm->push_text(podclass::testing::valid_lesson_json());
-    const auto id = rig.service->start({"Explain Ohm's law in simple words.", "en", "school"});
+    const auto id = rig.service->start({"Explain Ohm's law in simple words.", "en", "school", ""});
     ASSERT_TRUE(id);
     const auto live = collect(*rig.hub, *id);
     const auto replay = replay_events(rig.repo->get(*id).value());
@@ -111,7 +111,7 @@ TEST(LessonEvents, ReplayFromTheDatabaseMatchesTheLiveStreamExactly) {
 TEST(LessonEvents, AFailedLessonEndsWithLessonFailed) {
     Rig rig;
     rig.llm->push_error(Error{ErrorCode::ProviderUnavailable, "down"});
-    const auto id = rig.service->start({"Explain Ohm's law in simple words.", "en", "school"});
+    const auto id = rig.service->start({"Explain Ohm's law in simple words.", "en", "school", ""});
     ASSERT_TRUE(id);
     const auto events = collect(*rig.hub, *id);
     ASSERT_EQ(events.size(), 1U);
@@ -171,7 +171,7 @@ TEST(LessonEvents, TheFirstSegmentIsPublishedBeforeTheLessonIsFinishedAndCancelS
     auto tts = std::make_shared<StallingTts>();
     LessonService service(repo, std::make_shared<storage::AudioStore>(dir), llm, tts,
                           LessonServiceOptions{1, 4}, hub);
-    const auto id = service.start({"Explain Ohm's law in simple words.", "en", "school"});
+    const auto id = service.start({"Explain Ohm's law in simple words.", "en", "school", ""});
     ASSERT_TRUE(id);
 
     // Wait until the 2nd segment is being voiced: the 1st must already be visible.

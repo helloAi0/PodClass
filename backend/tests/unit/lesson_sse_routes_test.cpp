@@ -106,7 +106,7 @@ struct Rig {
         return gateway->handle(std::move(r));
     }
     std::string start() {
-        const auto id = service->start({"Explain Ohm's law in simple words.", "en", "school"});
+        const auto id = service->start({"Explain Ohm's law in simple words.", "en", "school", ""});
         EXPECT_TRUE(id);
         return id.value_or("");
     }

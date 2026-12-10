@@ -6,6 +6,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ### Phase 6 — Languages and Voices (in progress)
 
+- Task 3: voice per lesson (stored, validated, used by lessons and tutor answers), voice preview endpoint, schema v3. 376 backend tests.
 - Task 2: Hindi speech (Kokoro v1.0 multi-language + espeak-ng as a separate program), `can_speak`, default persona per language; requires the 54-voice package. 366 backend tests.
 - Task 1: voice library of six original personas, `GET /api/v1/voices`, licence rows (5a) enforced by a test, ADR 0007 (Hindi via Kokoro multi-language + espeak-ng as a separate process).
 

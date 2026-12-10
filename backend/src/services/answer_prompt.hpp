@@ -46,6 +46,7 @@ struct TutorContext {
     std::string title;
     std::string language = "en";
     std::string level = "undergraduate";
+    std::string voice;  // persona id the lesson uses (empty = the language's default); answers are spoken with it
     std::vector<ContextSegment> segments;  // the whole lesson, in order
     std::optional<int> focus;              // the interrupted segment; empty = asked after the lesson
     std::vector<HistoryTurn> history;      // earlier questions and answers, oldest first

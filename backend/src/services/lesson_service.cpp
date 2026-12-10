@@ -31,7 +31,16 @@ Result<std::string> LessonService::start(const LessonRequest& request) {
         return valid.error();
     }
     const std::string id = util::new_lesson_id();
-    if (auto created = repository_->create({id, request.language, request.level}); !created) {
+    // The voice is chosen now and stored, so a later change of the library cannot change an old lesson.
+    const Voice* chosen = VoiceLibrary::resolve(request.voice, request.language);
+    if (chosen == nullptr) {
+        return Error{ErrorCode::InvalidArgument,
+                     request.voice.empty() ? "there is no voice for language '" + request.language + "'"
+                                           : "voice '" + request.voice + "' does not exist or does not speak '" +
+                                                 request.language + "'"};
+    }
+    if (auto created = repository_->create({id, request.language, request.level, std::string(chosen->id)});
+        !created) {
         return created.error();
     }
     if (events_) {
@@ -122,7 +131,7 @@ void LessonService::run(const std::string& id, const LessonRequest& request,
             providers::TtsRequest speech;
             speech.text = segment.spoken_text;
             speech.language = request.language;
-            if (const auto* v = VoiceLibrary::default_for(request.language)) {  // the language's default persona
+            if (const auto* v = VoiceLibrary::resolve(request.voice, request.language)) {  // the chosen persona
                 speech.speaker_id = v->speaker_id;
                 speech.speed = v->default_speed;
             }

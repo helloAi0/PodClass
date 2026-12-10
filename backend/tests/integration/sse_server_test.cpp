@@ -98,7 +98,7 @@ TEST(SseServer, StoppingTheServerEndsAnOpenStreamPromptly) {
     ASSERT_GT(s.port, 0);
     // No scripted answer is needed: the fake fails the lesson at once, so use a
     // lesson id that exists and is "generating" in the repo only (never run).
-    ASSERT_TRUE(s.repo->create({"lsn_aaaaaaaaaaaaaaaa", "en", "school"}));
+    ASSERT_TRUE(s.repo->create({"lsn_aaaaaaaaaaaaaaaa", "en", "school", ""}));
     s.hub->open("lsn_aaaaaaaaaaaaaaaa");
 
     std::atomic<bool> ended{false};

@@ -104,9 +104,10 @@ void register_lesson_routes(Router& router, std::shared_ptr<services::LessonServ
             services::LessonRequest lesson;
             if (!optional_string(body, "notes", lesson.notes) ||
                 !optional_string(body, "language", lesson.language) ||
-                !optional_string(body, "level", lesson.level)) {
+                !optional_string(body, "level", lesson.level) ||
+                !optional_string(body, "voice", lesson.voice)) {
                 return error_response(400, "invalid_argument",
-                                      "notes, language and level must be strings", false,
+                                      "notes, language, level and voice must be strings", false,
                                       request.request_id);
             }
             auto id = service->start(lesson);

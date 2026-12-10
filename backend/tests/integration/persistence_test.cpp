@@ -152,7 +152,7 @@ TEST(Persistence, ALessonInterruptedByACrashIsMarkedFailedAfterRestart) {
         auto repo =
             std::move(storage::SqliteLessonRepository::open({dir / "podclass.db", {}})).value();
         id = "lsn_00000000000000aa";
-        ASSERT_TRUE(repo->create({id, "en", "school"}));
+        ASSERT_TRUE(repo->create({id, "en", "school", ""}));
     }
     BackendRun run(dir, std::make_shared<podclass::testing::FakeLlmProvider>());
     EXPECT_EQ(run.recovered(), 1);

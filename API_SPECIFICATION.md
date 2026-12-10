@@ -59,17 +59,22 @@ Base URL (development): `http://127.0.0.1:8080`. The server binds to loopback by
 
 `available` is false when the running server cannot speak that voice's language (no speech model, or no Hindi support); the app greys the voice out. Speaker numbers and licence keys are not exposed. Hinglish lessons use the `hi` voices.
 
+### `GET /api/v1/voices/{id}/preview` — hear a voice
+
+`200` `{"voice":"hi-asha","audio_url":"/api/v1/audio/<hash>.wav","duration_ms":4626}`: the persona says one fixed sentence from the library (never user input). The first call per voice synthesises (synchronously), later calls reuse the stored audio. `404` unknown voice; `502 provider_unavailable` if the server has no speech model or cannot speak that language (check `available` in `GET /voices` first).
+
 ### `POST /api/v1/lessons` — start a lesson → `202 Accepted`
 
 Request:
 
 ```json
-{"notes":"Ohm's law: V = I R ...", "language":"en", "level":"school"}
+{"notes":"Ohm's law: V = I R ...", "language":"en", "level":"school", "voice":"en-maya"}
 ```
 
 | Field | Required | Values | Default |
 | :--- | :--- | :--- | :--- |
 | `notes` | yes | 1–20,000 **characters** (Unicode), treated strictly as data | — |
+| `voice` | no | an `id` from `GET /voices` that speaks the lesson's language (`hi` voices also speak `hinglish`). Unknown id or wrong language → `400`, nothing is stored | the language's default voice (`en-maya`, `hi-asha`) |
 | `language` | no | `en`, `hi`, `hinglish` | `en` |
 | `level` | no | `school`, `undergraduate`, `postgraduate` | `undergraduate` |
 
@@ -86,7 +91,7 @@ Errors: `400`, `413`, `415`, `429` (queue full: `Retry-After: 5`, nothing stored
 ```json
 {
   "id":"lsn_0145f7a56798accc", "status":"completed",
-  "title":"Ohm's law", "language":"en", "level":"school",
+  "title":"Ohm's law", "language":"en", "level":"school", "voice":"en-maya",
   "error":null, "created_at":1796639000, "updated_at":1796639005,
   "segments":[
     {"index":0,"kind":"introduction","display_text":"Ohm's law",

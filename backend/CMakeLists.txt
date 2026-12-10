@@ -74,6 +74,7 @@ add_library(podclass_core STATIC
     src/api/api_gateway.cpp
     src/api/core_routes.cpp
     src/api/voice_routes.cpp
+    src/services/voice_preview.cpp
     src/transport/http_server.cpp
     src/util/sha256.cpp
     src/util/ids.cpp

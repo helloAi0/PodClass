@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 2 of 7 done)* |
-| **Last completed task** | Phase 6, Task 2 — Hindi speech engine (Kokoro v1.0 + espeak-ng), default persona per language |
-| **Next task** | Phase 6, Task 3 — voice choice per lesson and preview |
+| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 3 of 7 done)* |
+| **Last completed task** | Phase 6, Task 3 — voice per lesson and voice preview |
+| **Next task** | Phase 6, Task 4 — Hindi and Hinglish in the lesson and answer prompts, script checks |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -43,11 +43,18 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | :--- | :--- | :--- |
 | 1 | Voice library (6 original personas), licence rows, `GET /voices`, ADR 0007 (Hindi speech path) | ✅ |
 | 2 | Speech engine: Kokoro multi-language + espeak-ng phonemiser (separate process); each language spoken by its default persona | ✅ |
-| 3 | Voice choice per lesson (request field, stored, tutor answers use it) + preview endpoint | next |
-| 4 | Language in prompts: Hindi and Hinglish rules, script/language checks | |
+| 3 | Voice choice per lesson (request field, stored, tutor answers use it) + preview endpoint | ✅ |
+
+| 4 | Language in prompts: Hindi and Hinglish rules, script/language checks | next |
 | 5 | Web settings: language and voice, preview | |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 6, Task 3 — Voice per Lesson and Preview
+
+- **Built:** optional `voice` in `POST /lessons` (validated: must exist and speak the lesson language; refused before anything is stored or asked of the model); stored in the lesson (migration **v3**, `voice` column) and shown in `GET /lessons/{id}`; lesson audio and **tutor answers** use that persona (speaker and speed); `GET /voices/{id}/preview` (fixed sentence per voice, cached, 404/502 cases); `VoiceLibrary::resolve`.
+- **Verified:** 376 backend tests (350 unit + 26 integration, ASan/UBSan). Real server on a database created by the previous build: migrated, the old Hindi lesson reports `hi-asha`, `en-maya` for a Hindi lesson → 400, a `hi-ravi` lesson completed (3 segments), previews returned audio.
+- **Not verified:** how any voice sounds; first-preview latency (synchronous, not timed); Windows run.
 
 ### Phase 6, Task 2 — Hindi Speech Engine
 

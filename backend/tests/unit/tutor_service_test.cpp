@@ -16,6 +16,7 @@
 #endif
 
 #include "fakes/fake_llm_provider.hpp"
+#include "domain/voice.hpp"
 #include "fakes/fake_tts_engine.hpp"
 #include "storage/sqlite_lesson_repository.hpp"
 
@@ -87,7 +88,7 @@ struct Rig {
 
     // A lesson with `segments` segments; `done` marks it completed.
     std::string lesson(const std::string& id, int segments, bool done) {
-        EXPECT_TRUE(db->create({id, "en", "undergraduate"}).has_value());
+        EXPECT_TRUE(db->create({id, "en", "undergraduate", ""}).has_value());
         EXPECT_TRUE(db->set_title(id, "Gradient descent").has_value());
         for (int i = 0; i < segments; ++i) add_segment(id, i);
         if (done) {
@@ -141,6 +142,22 @@ TEST(TutorService, AFinishedLessonStartsPlayingSegmentZero) {
     EXPECT_EQ(v->session.segments_ready, 3);
     EXPECT_TRUE(v->session.generation_finished);
     EXPECT_TRUE(v->turns.empty());
+}
+
+// Answers are spoken by the same persona the lesson uses (a lesson made with Daniel keeps Daniel).
+TEST(TutorService, AnswersAreSpokenWithTheLessonsVoice) {
+    Rig r;
+    auto tts = std::make_shared<podclass::testing::FakeTtsEngine>();
+    r.make_service(scripted(1), tts);
+    ASSERT_TRUE(r.db->create({"lsn_v", "en", "undergraduate", "en-daniel"}).has_value());
+    ASSERT_TRUE(r.db->set_title("lsn_v", "T").has_value());
+    r.add_segment("lsn_v", 0);
+    ASSERT_TRUE(r.db->finish("lsn_v", storage::LessonStatus::Completed, std::nullopt).has_value());
+    ASSERT_TRUE(r.svc->interrupt("lsn_v", 0, 10).has_value());
+    ASSERT_TRUE(r.svc->ask("lsn_v", "why?").has_value());
+    ASSERT_EQ(r.wait_turn("lsn_v", 1).status, storage::TurnStatus::Ready);
+    ASSERT_FALSE(tts->requests.empty());
+    EXPECT_EQ(tts->requests.back().speaker_id, VoiceLibrary::find("en-daniel")->speaker_id);
 }
 
 TEST(TutorService, AnUnknownLessonIsNotFound) {

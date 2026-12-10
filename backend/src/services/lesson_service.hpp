@@ -24,6 +24,7 @@ struct LessonRequest {
     std::string notes;
     std::string language = "en";
     std::string level = "undergraduate";
+    std::string voice;  // persona id from the voice library; empty = the language's default
 };
 
 struct LessonServiceOptions {

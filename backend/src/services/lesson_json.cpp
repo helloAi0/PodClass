@@ -1,5 +1,7 @@
 #include "services/lesson_json.hpp"
 
+#include "domain/voice.hpp"
+
 namespace podclass::services {
 
 using nlohmann::json;
@@ -28,6 +30,10 @@ json lesson_to_json(const storage::LessonRecord& r) {
             {"title", r.title},
             {"language", r.language},
             {"level", r.level},
+            {"voice", r.voice.empty() ? (VoiceLibrary::default_for(r.language) != nullptr
+                                             ? std::string(VoiceLibrary::default_for(r.language)->id)
+                                             : std::string())
+                                      : r.voice},
             {"error", error},
             {"created_at", r.created_at},
             {"updated_at", r.updated_at},

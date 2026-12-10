@@ -7,13 +7,20 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <string>
 
 #include "api/router.hpp"
+#include "services/voice_preview.hpp"
 
 namespace podclass::api {
 
+// GET /api/v1/voices/{id}/preview -> {"voice","audio_url","duration_ms"}: the voice says one fixed
+// sentence (404 unknown voice, 502 if this server cannot speak that language). Cached.
+//
 // `speaks(language)` tells whether the running server can really speak "en" / "hi" (engine loaded).
-void register_voice_routes(Router& router, std::function<bool(const std::string&)> speaks);
+// `previews` may be null (no speech model): the preview route then answers 502.
+void register_voice_routes(Router& router, std::function<bool(const std::string&)> speaks,
+                           std::shared_ptr<services::VoicePreviewService> previews = nullptr);
 
 }  // namespace podclass::api

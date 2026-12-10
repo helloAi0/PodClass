@@ -10,7 +10,7 @@ namespace {
 struct Repo {
     std::unique_ptr<SqliteLessonRepository> db;
     Repo() { db = std::move(SqliteLessonRepository::open({})).value(); }
-    void lesson(const std::string& id) { ASSERT_TRUE(db->create({id, "en", "undergraduate"}).has_value()); }
+    void lesson(const std::string& id) { ASSERT_TRUE(db->create({id, "en", "undergraduate", ""}).has_value()); }
 };
 
 TutorSession interrupted() {

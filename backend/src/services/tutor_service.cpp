@@ -201,6 +201,7 @@ Result<TutorContext> TutorService::build_context(const std::string& lesson_id, s
     context.title = lesson->title;
     context.language = lesson->language;
     context.level = lesson->level;
+    context.voice = lesson->voice;
     for (const auto& s : lesson->segments) {
         context.segments.push_back({s.index, s.kind, s.display_text, s.spoken_text});
     }
@@ -285,7 +286,7 @@ void TutorService::run_answer(const std::string& lesson_id, std::uint64_t job_id
         providers::TtsRequest speech;
         speech.text = answer->spoken_text;
         speech.language = context->language;
-        if (const auto* v = VoiceLibrary::default_for(context->language)) {
+        if (const auto* v = VoiceLibrary::resolve(context->voice, context->language)) {
             speech.speaker_id = v->speaker_id;
             speech.speed = v->default_speed;
         }

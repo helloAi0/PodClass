@@ -77,7 +77,7 @@ struct Fixture {
 };
 
 LessonRequest request(std::string notes = "Ohm's law: V = IR.") {
-    return {std::move(notes), "en", "school"};
+    return {std::move(notes), "en", "school", ""};
 }
 
 }  // namespace
@@ -132,7 +132,7 @@ TEST(LessonService, EachLanguageUsesItsDefaultVoicePersona) {
         llm->push_text(podclass::testing::valid_lesson_json(c.language));
         auto tts = std::make_shared<podclass::testing::FakeTtsEngine>();
         LessonService service(f.repo, f.audio, llm, tts, {1, 4});
-        const auto done = f.wait_finished(service.start({"x", c.language, "school"}).value());
+        const auto done = f.wait_finished(service.start({"x", c.language, "school", ""}).value());
         ASSERT_EQ(done.status, storage::LessonStatus::Completed) << c.language;
         const auto* expected = VoiceLibrary::find(c.voice);
         ASSERT_NE(expected, nullptr);
@@ -144,6 +144,33 @@ TEST(LessonService, EachLanguageUsesItsDefaultVoicePersona) {
     }
 }
 
+TEST(LessonService, AChosenVoiceIsStoredAndSpeaksEveryLine) {
+    Fixture f("podclass_svc_choice");
+    auto llm = std::make_shared<podclass::testing::FakeLlmProvider>();
+    llm->push_text(podclass::testing::valid_lesson_json("hi"));
+    auto tts = std::make_shared<podclass::testing::FakeTtsEngine>();
+    LessonService service(f.repo, f.audio, llm, tts, {1, 4});
+    LessonRequest request{"x", "hi", "school", "hi-ravi"};
+    const auto done = f.wait_finished(service.start(request).value());
+    ASSERT_EQ(done.status, storage::LessonStatus::Completed);
+    EXPECT_EQ(done.voice, "hi-ravi");
+    for (const auto& r : tts->requests) EXPECT_EQ(r.speaker_id, VoiceLibrary::find("hi-ravi")->speaker_id);
+
+    // the default is stored by name too, so a later library change cannot alter an old lesson
+    llm->push_text(podclass::testing::valid_lesson_json("en"));
+    EXPECT_EQ(f.wait_finished(service.start({"x", "en", "school", ""}).value()).voice, "en-maya");
+
+    // refused before anything is stored or asked of the model
+    const auto before = llm->requests.size();
+    for (const char* bad : {"hi-ravi", "ghost"}) {
+        const auto refused = service.start({"x", "en", "school", bad});
+        ASSERT_FALSE(refused.has_value()) << bad;
+        EXPECT_EQ(refused.error().code, ErrorCode::InvalidArgument) << bad;
+    }
+    EXPECT_EQ(llm->requests.size(), before);
+    EXPECT_EQ(f.repo->list(10, 0).value().size(), 2U);
+}
+
 TEST(LessonService, UnsupportedVoiceLanguageKeepsTheLessonAsText) {
     Fixture f("podclass_svc_lang");
     auto llm = std::make_shared<podclass::testing::FakeLlmProvider>();
@@ -151,7 +178,7 @@ TEST(LessonService, UnsupportedVoiceLanguageKeepsTheLessonAsText) {
     auto tts = std::make_shared<podclass::testing::FakeTtsEngine>();
     tts->push_error(Error{ErrorCode::InvalidArgument, "no voice for hi"});
     LessonService service(f.repo, f.audio, llm, tts, {1, 4});
-    const auto done = f.wait_finished(service.start({"x", "hi", "school"}).value());
+    const auto done = f.wait_finished(service.start({"x", "hi", "school", ""}).value());
     EXPECT_EQ(done.status, storage::LessonStatus::Completed);
     EXPECT_TRUE(done.segments[2].audio_hash.empty());
     EXPECT_EQ(tts->requests.size(), 1U);  // stopped asking after the first refusal
@@ -162,8 +189,8 @@ TEST(LessonService, BadInputIsRefusedAndStoresNothing) {
     auto llm = std::make_shared<podclass::testing::FakeLlmProvider>();
     LessonService service(f.repo, f.audio, llm, nullptr, {1, 4});
     EXPECT_EQ(service.start(request("   ")).error().code, ErrorCode::InvalidArgument);
-    EXPECT_EQ(service.start({"ok", "fr", "school"}).error().code, ErrorCode::InvalidArgument);
-    EXPECT_EQ(service.start({std::string(20001, 'a'), "en", "school"}).error().code,
+    EXPECT_EQ(service.start({"ok", "fr", "school", ""}).error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(service.start({std::string(20001, 'a'), "en", "school", ""}).error().code,
               ErrorCode::InvalidArgument);
     EXPECT_TRUE(f.repo->list(10, 0)->empty());
     EXPECT_TRUE(llm->requests.empty());
@@ -239,7 +266,7 @@ TEST(LessonService, ShutdownCancelsInFlightLessons) {
 
 TEST(LessonService, RecoverFailsLessonsLeftGeneratingByACrash) {
     Fixture f("podclass_svc_recover");
-    ASSERT_TRUE(f.repo->create({"lsn_1", "en", "school"}));
+    ASSERT_TRUE(f.repo->create({"lsn_1", "en", "school", ""}));
     LessonService service(f.repo, f.audio, std::make_shared<podclass::testing::FakeLlmProvider>(),
                           nullptr, {1, 1});
     EXPECT_EQ(service.recover().value(), 1);

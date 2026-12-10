@@ -8,7 +8,11 @@
 #include <sstream>
 #include <string>
 
+#include <filesystem>
+
 #include "api/voice_routes.hpp"
+#include "fakes/fake_tts_engine.hpp"
+#include "storage/audio_store.hpp"
 
 using namespace podclass;
 
@@ -96,6 +100,87 @@ TEST(VoiceLibrary, DescriptionsNeverClaimToImitateAnyone) {
             EXPECT_FALSE(contains(text, banned)) << v.id << ": " << banned;
         }
     }
+}
+
+TEST(VoiceLibrary, ResolveAcceptsADefaultOrAVoiceThatSpeaksTheLanguage) {
+    EXPECT_EQ(VoiceLibrary::resolve("", "en")->id, "en-maya");
+    EXPECT_EQ(VoiceLibrary::resolve("", "hinglish")->id, "hi-asha");
+    EXPECT_EQ(VoiceLibrary::resolve("hi-ravi", "hinglish")->id, "hi-ravi");
+    EXPECT_EQ(VoiceLibrary::resolve("hi-ravi", "en"), nullptr);
+    EXPECT_EQ(VoiceLibrary::resolve("ghost", "en"), nullptr);
+    EXPECT_EQ(VoiceLibrary::resolve("", "fr"), nullptr);
+}
+
+TEST(VoiceLibrary, SampleSentencesAreFixedAndNameThePersona) {
+    for (const auto& v : VoiceLibrary::all()) {
+        EXPECT_FALSE(v.sample_text.empty()) << v.id;
+        EXPECT_LT(v.sample_text.size(), 200U) << v.id;
+    }
+    EXPECT_NE(std::string(VoiceLibrary::find("en-daniel")->sample_text).find("Daniel"), std::string::npos);
+}
+
+namespace {
+struct PreviewRig {
+    std::filesystem::path dir = std::filesystem::temp_directory_path() / "podclass_preview_test";
+    std::shared_ptr<podclass::testing::FakeTtsEngine> tts = std::make_shared<podclass::testing::FakeTtsEngine>();
+    std::shared_ptr<storage::AudioStore> audio;
+    std::shared_ptr<services::VoicePreviewService> service;
+    api::Router router;
+    PreviewRig() {
+        std::filesystem::remove_all(dir);
+        audio = std::make_shared<storage::AudioStore>(dir);
+        service = std::make_shared<services::VoicePreviewService>(tts, audio);
+        api::register_voice_routes(router, [this](const std::string& l) { return tts->can_speak(l); }, service);
+    }
+    ~PreviewRig() {
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+    }
+    api::ApiResponse get(const std::string& id) {
+        const auto found = router.find(api::Method::Get, "/api/v1/voices/" + id + "/preview");
+        EXPECT_EQ(found.kind, api::Lookup::Kind::Found);
+        api::ApiRequest r;
+        r.path_params["id"] = id;
+        return found.route->handler(r);
+    }
+};
+}  // namespace
+
+TEST(VoicePreview, SpeaksTheFixedSentenceOnceAndRemembersIt) {
+    PreviewRig rig;
+    const auto first = rig.get("en-daniel");
+    ASSERT_EQ(first.status, 200) << first.body;
+    const auto body = nlohmann::json::parse(first.body);
+    EXPECT_EQ(body["voice"], "en-daniel");
+    EXPECT_GT(body["duration_ms"].get<int>(), 0);
+    const auto url = body["audio_url"].get<std::string>();
+    EXPECT_EQ(url.substr(0, 14), "/api/v1/audio/");
+    ASSERT_EQ(rig.tts->requests.size(), 1U);
+    EXPECT_EQ(rig.tts->requests[0].text, std::string(VoiceLibrary::find("en-daniel")->sample_text));
+    EXPECT_EQ(rig.tts->requests[0].speaker_id, 24);
+
+    const auto second = rig.get("en-daniel");  // pressing Preview again costs nothing
+    EXPECT_EQ(nlohmann::json::parse(second.body)["audio_url"], url);
+    EXPECT_EQ(rig.tts->requests.size(), 1U);
+}
+
+TEST(VoicePreview, UnknownVoice404AndUnspeakableLanguage502) {
+    PreviewRig rig;
+    EXPECT_EQ(rig.get("ghost").status, 404);
+    EXPECT_EQ(rig.get("hi-asha").status, 502);  // fake has no Hindi: like a server without espeak-ng
+    EXPECT_TRUE(rig.tts->requests.empty());
+    rig.tts->speaks_hindi = true;
+    EXPECT_EQ(rig.get("hi-asha").status, 200);
+    EXPECT_EQ(rig.tts->requests.at(0).speaker_id, 31);
+    EXPECT_EQ(rig.tts->requests.at(0).language, "hi");
+}
+
+TEST(VoicePreview, WithoutASpeechModelTheRouteSaysSo) {
+    api::Router router;
+    api::register_voice_routes(router, [](const std::string&) { return false; });
+    api::ApiRequest r;
+    r.path_params["id"] = "en-maya";
+    EXPECT_EQ(router.find(api::Method::Get, "/api/v1/voices/en-maya/preview").route->handler(r).status, 502);
 }
 
 TEST(VoiceRoutes, ListsEveryVoiceWithoutInternals) {

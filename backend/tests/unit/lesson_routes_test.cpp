@@ -126,6 +126,36 @@ TEST(LessonRoutes, PostReturns202WithLocationThenGetShowsTheFinishedLesson) {
     EXPECT_GT(seg["duration_ms"].get<int>(), 0);
 }
 
+TEST(LessonRoutes, TheChosenVoiceIsStoredShownAndUsed) {
+    Api api;
+    api.llm->push_text(podclass::testing::valid_lesson_json());
+    const auto posted = api.call(Method::Post, "/api/v1/lessons",
+                                 R"({"notes":"Ohm's law","language":"en","level":"school","voice":"en-daniel"})");
+    ASSERT_EQ(posted.status, 202) << posted.body;
+    const auto lesson = api.wait_done(json::parse(posted.body)["id"].get<std::string>());
+    EXPECT_EQ(lesson["voice"], "en-daniel");
+
+    api.llm->push_text(podclass::testing::valid_lesson_json());
+    const auto def = api.call(Method::Post, "/api/v1/lessons", kBody);  // no voice: the language's default
+    EXPECT_EQ(api.wait_done(json::parse(def.body)["id"].get<std::string>())["voice"], "en-maya");
+}
+
+TEST(LessonRoutes, AnUnknownOrWrongLanguageVoiceIsRefusedAndStoresNothing) {
+    Api api;
+    for (const char* voice : {"nobody", "hi-asha", "EN-MAYA", ""}) {
+        if (std::string(voice).empty()) continue;  // empty = default, allowed
+        const auto r = api.call(Method::Post, "/api/v1/lessons",
+                                std::string(R"({"notes":"x","language":"en","level":"school","voice":")") + voice + "\"}");
+        EXPECT_EQ(r.status, 400) << voice;
+        EXPECT_NE(r.body.find("voice"), std::string::npos) << voice;
+    }
+    const auto not_string = api.call(Method::Post, "/api/v1/lessons", R"({"notes":"x","voice":5})");
+    EXPECT_EQ(not_string.status, 400);
+    EXPECT_TRUE(api.llm->requests.empty());
+    const auto list = json::parse(api.call(Method::Get, "/api/v1/lessons").body);
+    EXPECT_EQ(list["lessons"].size(), 0U);
+}
+
 TEST(LessonRoutes, BadBodiesGet400WithTheEnvelope) {
     Api api;
     for (const char* body : {"[1,2]", "{\"notes\": 5}", "{\"notes\":\"x\",\"language\":\"fr\"}",

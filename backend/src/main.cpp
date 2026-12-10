@@ -23,6 +23,7 @@
 #include "config/settings.hpp"
 #include "services/lesson_service.hpp"
 #include "services/tutor_service.hpp"
+#include "services/voice_preview.hpp"
 #include "storage/audio_store.hpp"
 #include "storage/sqlite_lesson_repository.hpp"
 #include "transport/http_server.hpp"
@@ -127,9 +128,13 @@ int main(int argc, char** argv) {
     podclass::api::register_core_routes(router);
     podclass::api::register_lesson_routes(router, service, lessons, hub);
     podclass::api::register_tutor_routes(router, tutor);
-    podclass::api::register_voice_routes(router, [voice](const std::string& language) {
-        return voice != nullptr && voice->can_speak(language);
-    });
+    std::shared_ptr<podclass::services::VoicePreviewService> previews;
+    if (voice != nullptr) {
+        previews = std::make_shared<podclass::services::VoicePreviewService>(voice, audio_store);
+    }
+    podclass::api::register_voice_routes(
+        router,
+        [voice](const std::string& language) { return voice != nullptr && voice->can_speak(language); }, previews);
     if (voice != nullptr) {
         std::cout << "Speech: English" << (voice->can_speak("hi") ? " and Hindi" : " only (espeak-ng not found: Hindi lessons stay text-only)")
                   << ".\n";

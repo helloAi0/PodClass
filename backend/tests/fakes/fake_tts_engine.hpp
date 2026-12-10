@@ -18,6 +18,12 @@ public:
 
     [[nodiscard]] std::string_view name() const noexcept override { return "fake-tts"; }
 
+    // English only, like an engine without espeak-ng; tests that need Hindi set this.
+    bool speaks_hindi = false;
+    [[nodiscard]] bool can_speak(std::string_view language) const noexcept override {
+        return language == "en" || (speaks_hindi && (language == "hi" || language == "hinglish"));
+    }
+
     Result<audio::AudioClip> synthesize(const providers::TtsRequest& request,
                                         std::stop_token token) override {
         requests.push_back(request);

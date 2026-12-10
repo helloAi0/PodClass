@@ -10,17 +10,23 @@ namespace {
 // 33 hm_omega, 34 hm_psi. A test pins this table; the engine checks the speaker count at load.
 constexpr std::array<Voice, 6> kVoices{{
     {"en-maya", "Maya", "en", "Warm, clear female voice for English lessons", kVoiceEngine, 3, "af_heart", 1.0F,
-     "kokoro-multi-lang-v1.0"},
+     "kokoro-multi-lang-v1.0",
+     "Hello, I am Maya. Let us learn something new together."},
     {"en-daniel", "Daniel", "en", "Calm male voice with a British accent", kVoiceEngine, 24, "bm_daniel", 1.0F,
-     "kokoro-multi-lang-v1.0"},
+     "kokoro-multi-lang-v1.0",
+     "Hello, I am Daniel. Let us learn something new together."},
     {"hi-asha", "Asha", "hi", "Friendly female Hindi voice", kVoiceEngine, 31, "hf_alpha", 0.95F,
-     "kokoro-multi-lang-v1.0"},
+     "kokoro-multi-lang-v1.0",
+     "नमस्ते, मैं आशा हूँ। आइए मिलकर कुछ नया सीखें।"},
     {"hi-meera", "Meera", "hi", "Soft female Hindi voice", kVoiceEngine, 32, "hf_beta", 0.95F,
-     "kokoro-multi-lang-v1.0"},
+     "kokoro-multi-lang-v1.0",
+     "नमस्ते, मैं मीरा हूँ। आइए मिलकर कुछ नया सीखें।"},
     {"hi-ravi", "Ravi", "hi", "Steady male Hindi voice", kVoiceEngine, 33, "hm_omega", 0.95F,
-     "kokoro-multi-lang-v1.0"},
+     "kokoro-multi-lang-v1.0",
+     "नमस्ते, मैं रवि हूँ। आइए मिलकर कुछ नया सीखें।"},
     {"hi-kabir", "Kabir", "hi", "Deeper male Hindi voice", kVoiceEngine, 34, "hm_psi", 0.95F,
-     "kokoro-multi-lang-v1.0"},
+     "kokoro-multi-lang-v1.0",
+     "नमस्ते, मैं कबीर हूँ। आइए मिलकर कुछ नया सीखें।"},
 }};
 
 }  // namespace
@@ -45,6 +51,12 @@ const Voice* VoiceLibrary::default_for(std::string_view lesson_language) noexcep
         if (v.language == language) return &v;
     }
     return nullptr;
+}
+
+const Voice* VoiceLibrary::resolve(std::string_view voice_id, std::string_view lesson_language) noexcept {
+    if (voice_id.empty()) return default_for(lesson_language);
+    const Voice* v = find(voice_id);
+    return (v != nullptr && speaks(*v, lesson_language)) ? v : nullptr;
 }
 
 bool VoiceLibrary::speaks(const Voice& voice, std::string_view lesson_language) noexcept {

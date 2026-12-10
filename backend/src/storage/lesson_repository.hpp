@@ -22,6 +22,7 @@ struct NewLesson {
     std::string id;        // from util::new_lesson_id()
     std::string language;  // "en" | "hi" | "hinglish"
     std::string level;
+    std::string voice;     // voice persona id (voice.hpp); empty = the language's default
 };
 
 struct StoredSegment {
@@ -39,6 +40,7 @@ struct LessonRecord {
     std::string title;
     std::string language;
     std::string level;
+    std::string voice;            // persona id, empty for lessons made before voices were stored
     std::string error_code;       // when Failed
     std::string error_message;    // when Failed
     std::int64_t created_at = 0;  // Unix seconds, UTC
