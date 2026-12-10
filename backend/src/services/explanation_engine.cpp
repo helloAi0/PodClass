@@ -1,5 +1,7 @@
 #include "services/explanation_engine.hpp"
 
+#include "services/language_check.hpp"
+
 #include <utility>
 
 #include "services/lesson_validator.hpp"
@@ -72,9 +74,13 @@ Result<GeneratedLesson> ExplanationEngine::generate(std::string_view notes,
     out.output_tokens = response->output_tokens;
 
     auto lesson = parse_lesson(response->text);
+    std::vector<std::string> language_problems;
     if (lesson) {
-        out.lesson = std::move(lesson).value();
-        return out;
+        language_problems = find_language_problems(*lesson, options.language);
+        if (language_problems.empty()) {
+            out.lesson = std::move(lesson).value();
+            return out;
+        }
     }
 
     // --- 3. One repair attempt with the list of problems -------------------------
@@ -83,8 +89,10 @@ Result<GeneratedLesson> ExplanationEngine::generate(std::string_view notes,
     }
     const auto parsed = nlohmann::json::parse(response->text, nullptr, false);
     std::vector<std::string> problems =
-        parsed.is_discarded() ? std::vector<std::string>{"the answer was not valid JSON"}
-                              : find_lesson_problems(parsed);
+        !language_problems.empty()
+            ? language_problems
+            : (parsed.is_discarded() ? std::vector<std::string>{"the answer was not valid JSON"}
+                                     : find_lesson_problems(parsed));
     request.user_content = build_repair_content(trimmed, response->text, problems);
     request.temperature = 0.2;  // less creativity while fixing
 
@@ -101,6 +109,10 @@ Result<GeneratedLesson> ExplanationEngine::generate(std::string_view notes,
         return Error{ErrorCode::ParseError,
                      "the model's lesson was still invalid after one repair attempt: " +
                          lesson.error().message};
+    }
+    if (const auto still = find_language_problems(*lesson, options.language); !still.empty()) {
+        return Error{ErrorCode::ParseError,
+                     "the model's lesson was not in the requested language after one repair attempt: " + still.front()};
     }
     out.lesson = std::move(lesson).value();
     return out;

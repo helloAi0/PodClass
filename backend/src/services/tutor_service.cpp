@@ -1,6 +1,7 @@
 #include "services/tutor_service.hpp"
 
 #include "domain/voice.hpp"
+#include "services/language_check.hpp"
 
 #include <algorithm>
 
@@ -282,7 +283,9 @@ void TutorService::run_answer(const std::string& lesson_id, std::uint64_t job_id
     outcome.status = storage::TurnStatus::Ready;
     outcome.answer_display = answer->display_text;
     outcome.answer_spoken = answer->spoken_text;
-    if (tts_) {
+    // A spoken text in the wrong script (Hindi in Latin letters, English for a Hindi lesson) would be read
+    // wrongly by the voice, so the answer is shown as text only.
+    if (tts_ && spoken_text_fits_language(answer->spoken_text, context->language)) {
         providers::TtsRequest speech;
         speech.text = answer->spoken_text;
         speech.language = context->language;

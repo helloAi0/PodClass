@@ -236,6 +236,26 @@ TEST(TutorService, EventsInTheWrongStateAreConflicts) {
 
 // ---- Asking ------------------------------------------------------------------------
 
+// A Hindi lesson answered in English (or Hindi in Latin letters) would be read wrongly by the Hindi voice:
+// the answer is kept as text and no audio is made.
+TEST(TutorService, AnAnswerInTheWrongScriptForTheLessonIsShownButNotSpoken) {
+    Rig r;
+    auto tts = std::make_shared<podclass::testing::FakeTtsEngine>();
+    tts->speaks_hindi = true;
+    r.make_service(scripted(1), tts);  // kAnswer is English
+    ASSERT_TRUE(r.db->create({"lsn_h", "hi", "school", ""}).has_value());
+    ASSERT_TRUE(r.db->set_title("lsn_h", "ओम का नियम").has_value());
+    r.add_segment("lsn_h", 0);
+    ASSERT_TRUE(r.db->finish("lsn_h", storage::LessonStatus::Completed, std::nullopt).has_value());
+    ASSERT_TRUE(r.svc->interrupt("lsn_h", 0, 0).has_value());
+    ASSERT_TRUE(r.svc->ask("lsn_h", "यह क्यों?").has_value());
+    const auto turn = r.wait_turn("lsn_h", 1);
+    EXPECT_EQ(turn.status, storage::TurnStatus::Ready);
+    EXPECT_FALSE(turn.answer_display.empty());
+    EXPECT_TRUE(turn.audio_hash.empty());
+    EXPECT_TRUE(tts->requests.empty());
+}
+
 TEST(TutorService, AnAnswerIsMadeVoicedAndStoredAndTheSessionPlaysIt) {
     Rig r;
     auto llm = scripted(1);

@@ -1,3 +1,4 @@
+#include "fakes/sample_lesson.hpp"
 #include "services/explanation_engine.hpp"
 
 #include <gtest/gtest.h>
@@ -66,6 +67,40 @@ TEST_F(EngineFixture, InvalidAnswerIsRepairedOnce) {
     const auto& repair = llm->requests[1].user_content;
     EXPECT_NE(repair.find("<previous_answer>"), std::string::npos);
     EXPECT_NE(repair.find("segment 2 spoken_text contains '$'"), std::string::npos);
+}
+
+// A Hindi lesson that comes back in English is sent back once with a plain-sentence reason.
+TEST_F(EngineFixture, AWrongLanguageAnswerIsRepairedOnceAndTheReasonIsSent) {
+    options.language = "hi";
+    llm->push_text(podclass::testing::valid_lesson_json("en"));  // English text, claims English
+    llm->push_text(podclass::testing::valid_lesson_json("hi"));
+    const auto r = engine.generate("Ohm ke niyam ke notes", options, {});
+    ASSERT_TRUE(r) << r.error().message;
+    EXPECT_EQ(r->attempts, 2);
+    EXPECT_EQ(r->lesson.language, "hi");
+    const auto& repair = llm->requests.at(1).user_content;
+    EXPECT_NE(repair.find("Devanagari"), std::string::npos);
+    EXPECT_NE(repair.find("\"language\" must be \"hi\""), std::string::npos);
+}
+
+TEST_F(EngineFixture, StillTheWrongLanguageAfterTheRepairFailsInsteadOfBeingSpokenWrongly) {
+    options.language = "hinglish";
+    llm->push_text(podclass::testing::valid_lesson_json("en"));
+    llm->push_text(podclass::testing::valid_lesson_json("en"));
+    const auto r = engine.generate("notes", options, {});
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error().code, ErrorCode::ParseError);
+    EXPECT_NE(r.error().message.find("requested language"), std::string::npos);
+}
+
+TEST_F(EngineFixture, HindiAndHinglishLessonsInTheRightScriptsNeedOneCall) {
+    for (const char* lang : {"hi", "hinglish"}) {
+        options.language = lang;
+        llm->push_text(podclass::testing::valid_lesson_json(lang));
+        const auto r = engine.generate("notes", options, {});
+        ASSERT_TRUE(r) << lang << ": " << r.error().message;
+        EXPECT_EQ(r->attempts, 1) << lang;
+    }
 }
 
 TEST_F(EngineFixture, NonJsonAnswerIsAlsoRepaired) {

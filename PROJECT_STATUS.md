@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 3 of 7 done)* |
-| **Last completed task** | Phase 6, Task 3 — voice per lesson and voice preview |
-| **Next task** | Phase 6, Task 4 — Hindi and Hinglish in the lesson and answer prompts, script checks |
+| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 4 of 7 done)* |
+| **Last completed task** | Phase 6, Task 4 — Hindi/Hinglish prompts and script checks |
+| **Next task** | Phase 6, Task 5 — web settings: language, voice, preview |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -45,10 +45,16 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 2 | Speech engine: Kokoro multi-language + espeak-ng phonemiser (separate process); each language spoken by its default persona | ✅ |
 | 3 | Voice choice per lesson (request field, stored, tutor answers use it) + preview endpoint | ✅ |
 
-| 4 | Language in prompts: Hindi and Hinglish rules, script/language checks | next |
-| 5 | Web settings: language and voice, preview | |
+| 4 | Language in prompts: Hindi and Hinglish rules, script/language checks | ✅ |
+| 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 6, Task 4 — Hindi and Hinglish Text
+
+- **Built:** per-language rules in the lesson and answer prompts; `language_check` (script of letters, skipping equations and code): English has no Devanagari, Hindi is Devanagari for speech and display, **Hinglish is read in Latin letters but spoken from Devanagari** (measured: the Hindi voice mispronounces Roman Hindi, ADR 0007). A wrong-language lesson is sent back **once** with plain reasons; still wrong → the lesson fails instead of being spoken wrongly. A tutor answer in the wrong script is shown as text only (no audio).
+- **Verified:** 388 backend tests (362 unit + 26 integration, ASan/UBSan), including repair, give-up and the text-only answer.
+- **Not verified:** that a real model follows the Hinglish "two scripts" rule (needs a live run; the repair step is the safety net); that the check's thresholds (spoken ≥ 50 % Devanagari, display ≤ 15 % for Hinglish) suit real output; Hindi quality when heard.
 
 ### Phase 6, Task 3 — Voice per Lesson and Preview
 

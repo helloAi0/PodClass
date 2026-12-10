@@ -75,6 +75,7 @@ add_library(podclass_core STATIC
     src/api/core_routes.cpp
     src/api/voice_routes.cpp
     src/services/voice_preview.cpp
+    src/services/language_check.cpp
     src/transport/http_server.cpp
     src/util/sha256.cpp
     src/util/ids.cpp
@@ -165,6 +166,7 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/tutor_state_test.cpp
         tests/unit/voice_test.cpp
         tests/unit/phonemizer_test.cpp
+        tests/unit/language_check_test.cpp
         tests/unit/answer_prompt_test.cpp
         tests/unit/tutor_repository_test.cpp
         tests/unit/tutor_service_test.cpp

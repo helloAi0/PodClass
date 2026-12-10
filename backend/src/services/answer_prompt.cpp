@@ -44,14 +44,18 @@ std::string truncate_chars(std::string_view text, std::size_t max_chars) {
     return std::string(text);
 }
 
-std::string language_name(std::string_view code) {
+// Same rule as the lesson prompt: Hinglish is read in Latin letters, spoken from Devanagari.
+std::string language_rule(std::string_view code) {
     if (code == "hi") {
-        return "Hindi in Devanagari script";
+        return "Write spoken_text and display_text in Hindi, Devanagari script (technical terms may stay in "
+               "Latin letters).";
     }
     if (code == "hinglish") {
-        return "Hinglish (conversational Hindi written in Latin script, mixed with English technical terms)";
+        return "Hinglish answer. display_text: conversational Hindi in Latin letters mixed with English technical terms. "
+               "spoken_text: the same sentences in Devanagari Hindi, English technical terms in Latin letters "
+               "(never Hindi words in Latin letters in spoken_text: the speech engine would read them as English).";
     }
-    return "English";
+    return "Write spoken_text and display_text in English.";
 }
 
 std::string style_rule(AnswerStyle style) {
@@ -149,9 +153,9 @@ std::string build_answer_system_instruction(const TutorContext& context, AnswerS
            "4. " +
            style_rule(style) +
            "\n"
-           "5. Write spoken_text in " +
-           language_name(context.language) +
-           ", at most about 150 words (under a minute). Plain sentences only: no LaTeX, no dollar signs, no "
+           "5. " +
+           language_rule(context.language) +
+           " Keep spoken_text to at most about 150 words (under a minute). Plain sentences only: no LaTeX, no dollar signs, no "
            "backslashes, no code, no markdown. Say symbols in words, e.g. 'x squared'.\n"
            "6. display_text is what appears on screen: the same answer, with equations as LaTeX between $$ and $$ "
            "and short code in a fenced block if needed.\n"
