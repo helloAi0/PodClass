@@ -1,0 +1,1 @@
+Ohm's law: V = I R. Voltage (V) is the push on the charges, current (I) is how much charge flows each second, and resistance (R) is how much the wire resists. If voltage doubles and resistance stays the same, the current doubles.

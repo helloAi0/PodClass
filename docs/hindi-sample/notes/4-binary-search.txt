@@ -1,0 +1,1 @@
+A binary search finds an item in a sorted list by checking the middle element and discarding half the list each step. It takes about log2(n) steps, so 1,000,000 items need about 20 checks.

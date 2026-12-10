@@ -1,0 +1,1 @@
+Newton's second law: F = m a. Force equals mass times acceleration. A heavier object needs more force to get the same acceleration. The unit of force is the newton.

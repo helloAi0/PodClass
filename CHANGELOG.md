@@ -6,6 +6,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ### Phase 6 — Languages and Voices (in progress)
 
+- Task 6: fixed 5-lesson Hindi sample, scripts and native-speaker rating protocol (rating pending).
 - Task 5: web language/voice picker with sample playback, remembered choices. 159 frontend unit, 9 e2e tests.
 - Task 4: Hindi and Hinglish prompt rules, script checks with one repair attempt, text-only tutor answers in the wrong script. 388 backend tests.
 - Task 3: voice per lesson (stored, validated, used by lessons and tutor answers), voice preview endpoint, schema v3. 376 backend tests.

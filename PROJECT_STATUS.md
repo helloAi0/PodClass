@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 5 of 7 done)* |
+| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 6 of 7 prepared; rating pending)* |
 | **Last completed task** | Phase 6, Task 5 — web settings: language, voice, preview |
-| **Next task** | Phase 6, Task 6 — 5-lesson Hindi sample and native-speaker rating protocol |
+| **Next task** | Phase 6, Task 7 — review and sign-off (rating item open) |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,11 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 6, Task 6 — Hindi Sample and Rating Protocol
+
+- **Done:** fixed 5-note sample, generation scripts (bash + PowerShell), rating protocol with a pass rule fixed in advance (`docs/hindi-sample/`).
+- **Not done:** no sample was generated (needs your key and the Kokoro/espeak setup) and **no native speaker has rated anything**; the acceptance item stays unticked.
 
 ### Phase 6, Task 5 — Web Settings: Language, Voice, Preview
 
