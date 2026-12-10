@@ -11,6 +11,9 @@ import type {
   TutorSnapshot,
   TutorStateName,
   AnswerStyle,
+  VoiceInfo,
+  VoiceList,
+  VoicePreview,
 } from "./types";
 
 /** Every failure of the API layer: HTTP errors (status > 0), network and shape errors (status 0). */
@@ -69,6 +72,40 @@ function parseLessonError(value: unknown): LessonError | null {
   return { code: value["code"], message: value["message"] };
 }
 
+export function parseVoices(value: unknown): VoiceList {
+  if (!isObject(value) || !Array.isArray(value["voices"]) || !isObject(value["default_voice"])) bad("voice list");
+  const voices: VoiceInfo[] = value["voices"].map((v: unknown) => {
+    if (
+      !isObject(v) ||
+      typeof v["id"] !== "string" ||
+      typeof v["name"] !== "string" ||
+      typeof v["language"] !== "string" ||
+      typeof v["description"] !== "string" ||
+      typeof v["available"] !== "boolean"
+    ) {
+      bad("voice");
+    }
+    return { id: v["id"], name: v["name"], language: v["language"], description: v["description"], available: v["available"] };
+  });
+  const defaults: Record<string, string> = {};
+  for (const [language, id] of Object.entries(value["default_voice"])) {
+    if (typeof id === "string") defaults[language] = id;
+  }
+  return { voices, default_voice: defaults };
+}
+
+export function parseVoicePreview(value: unknown): VoicePreview {
+  if (
+    !isObject(value) ||
+    typeof value["voice"] !== "string" ||
+    typeof value["audio_url"] !== "string" ||
+    typeof value["duration_ms"] !== "number"
+  ) {
+    bad("voice preview");
+  }
+  return { voice: value["voice"], audio_url: value["audio_url"], duration_ms: value["duration_ms"] };
+}
+
 export function parseLesson(value: unknown): Lesson {
   if (!isObject(value)) bad("lesson");
   const { id, title, language, level, created_at, updated_at, segments } = value;
@@ -89,6 +126,7 @@ export function parseLesson(value: unknown): Lesson {
     title,
     language,
     level,
+    voice: typeof value["voice"] === "string" ? value["voice"] : "", // older servers have none
     error: parseLessonError(value["error"]),
     created_at,
     updated_at,
@@ -187,6 +225,10 @@ export interface ApiClient {
   getLesson(id: string, signal?: AbortSignal): Promise<Lesson>;
   listLessons(limit?: number, offset?: number, signal?: AbortSignal): Promise<LessonSummary[]>;
   cancelLesson(id: string, signal?: AbortSignal): Promise<void>;
+  /** The voice library; `available` says what this server can really speak. */
+  getVoices(signal?: AbortSignal): Promise<VoiceList>;
+  /** The voice says one fixed sentence; play the returned address (see audioUrl). */
+  previewVoice(id: string, signal?: AbortSignal): Promise<VoicePreview>;
   /** Current tutor state and every question and answer (poll this while an answer is being made). */
   getTutor(id: string, signal?: AbortSignal): Promise<TutorSnapshot>;
   /** The student finished listening to segment `index` (used for the end of the lesson). */
@@ -270,6 +312,14 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         method: "POST",
         ...(signal ? { signal } : {}),
       });
+    },
+    async getVoices(signal) {
+      return parseVoices(await request("/api/v1/voices", signal ? { signal } : {}));
+    },
+    async previewVoice(id, signal) {
+      return parseVoicePreview(
+        await request(`/api/v1/voices/${encodeURIComponent(id)}/preview`, signal ? { signal } : {}),
+      );
     },
     async getTutor(id, signal) {
       return parseTutor(await request(`${tutorPath(id)}`, signal ? { signal } : {}));

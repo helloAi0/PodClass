@@ -142,6 +142,31 @@ test.describe("the whole journey", () => {
     await expect(page.getByRole("status", { name: "Lesson status" })).toHaveText(/Stopped|Lesson ready/); // may already be done on a very fast server
   });
 
+  test("choose Hindi and a voice, hear it, and the lesson is made with that voice", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Language").selectOption("hi");
+    await page.getByLabel("Voice").selectOption("hi-asha");
+    await page.evaluate(() => {
+      const w = window as unknown as { __plays: number };
+      w.__plays = 0;
+      const original = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        w.__plays += 1;
+        return original.call(this);
+      };
+    });
+    await page.getByRole("button", { name: "Hear Asha" }).click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __plays: number }).__plays)).toBe(1);
+    await page.getByLabel("Your notes").fill("V = I R");
+    const request = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/v1/lessons"));
+    await page.getByRole("button", { name: "Create lesson" }).click();
+    expect((await request).postDataJSON()).toMatchObject({ language: "hi", voice: "hi-asha" });
+    await expect(page.getByText("Lesson ready")).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByLabel("Language")).toHaveValue("hi");
+    await expect(page.getByLabel("Voice")).toHaveValue("hi-asha");
+  });
+
   test("a lesson id that does not exist says so", async ({ page }) => {
     await page.goto("/#/lesson/lsn_0000000000000000");
     await expect(page.getByRole("alert")).toContainText("This lesson does not exist.");

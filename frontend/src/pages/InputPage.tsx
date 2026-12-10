@@ -1,6 +1,9 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { ApiError, type ApiClient } from "../api/client";
-import type { Language, Level } from "../api/types";
+import type { Language, Level, VoiceList } from "../api/types";
+import type { AudioFactory } from "../player/usePlayer";
+import { loadPreferences, savePreferences, type Preferences } from "../storage/preferences";
+import { useVoicePreview } from "../tutor/useVoicePreview";
 import type { LessonStore } from "../storage/store";
 import { RecentLessons } from "./RecentLessons";
 
@@ -11,8 +14,8 @@ export const countCharacters = (text: string): number => [...text.trim()].length
 
 const LANGUAGES: ReadonlyArray<{ value: Language; label: string }> = [
   { value: "en", label: "English" },
-  { value: "hi", label: "Hindi (text only for now)" },
-  { value: "hinglish", label: "Hinglish (text only for now)" },
+  { value: "hi", label: "Hindi (हिन्दी)" },
+  { value: "hinglish", label: "Hinglish (Hindi in English letters)" },
 ];
 
 const LEVELS: ReadonlyArray<{ value: Level; label: string }> = [
@@ -34,15 +37,46 @@ export interface InputPageProps {
   api: ApiClient;
   onCreated: (lessonId: string) => void;
   store: LessonStore;
+  /** Tests give a scripted audio element; the browser's own is used otherwise. */
+  createAudio?: AudioFactory;
+  /** Tests give a fixed set of saved choices; the browser's storage is used otherwise. */
+  initialPreferences?: Preferences;
 }
 
-export function InputPage({ api, onCreated, store }: InputPageProps) {
+/** Hinglish is spoken by the Hindi voices. */
+const speechLanguage = (language: Language) => (language === "hinglish" ? "hi" : language);
+
+export function InputPage({ api, onCreated, store, createAudio, initialPreferences }: InputPageProps) {
+  const [saved] = useState(() => initialPreferences ?? loadPreferences());
   const [notes, setNotes] = useState("");
-  const [language, setLanguage] = useState<Language>("en");
-  const [level, setLevel] = useState<Level>("undergraduate");
+  const [language, setLanguage] = useState<Language>(saved.language);
+  const [level, setLevel] = useState<Level>(saved.level);
+  const [voice, setVoice] = useState(saved.voice); // "" = the language's default
+  const [voices, setVoices] = useState<VoiceList | null>(null); // null = not loaded (the form works without it)
+  const preview = useVoicePreview(api, createAudio);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ids = { notes: useId(), language: useId(), level: useId(), count: useId() };
+  const ids = { notes: useId(), language: useId(), level: useId(), count: useId(), voice: useId() };
+
+  useEffect(() => {
+    const abort = new AbortController();
+    api
+      .getVoices(abort.signal)
+      .then(setVoices)
+      .catch(() => undefined); // an older or quiet server: no voice picker, the default voice is used
+    return () => abort.abort();
+  }, [api]);
+
+  const spoken = speechLanguage(language);
+  const choices = voices?.voices.filter((v) => v.language === spoken) ?? [];
+  const chosen = choices.find((v) => v.id === voice) ?? null;
+  // A remembered voice that this server no longer offers (or for another language) is quietly dropped.
+  const effectiveVoice = chosen !== null && chosen.available ? chosen.id : "";
+  const defaultId = voices?.default_voice[spoken] ?? null;
+  const previewId = effectiveVoice !== "" ? effectiveVoice : defaultId;
+  const previewVoice = voices?.voices.find((v) => v.id === previewId) ?? null;
+  const nobodyCanSpeak = voices !== null && choices.length > 0 && choices.every((v) => !v.available);
+  const previewing = preview.state.status !== "idle" && preview.state.voiceId === previewId;
 
   const characters = countCharacters(notes);
   const tooLong = characters > MAX_NOTES_CHARACTERS;
@@ -54,7 +88,14 @@ export function InputPage({ api, onCreated, store }: InputPageProps) {
     setBusy(true);
     setError(null);
     try {
-      const created = await api.createLesson({ notes: notes.trim(), language, level });
+      preview.stop();
+      const created = await api.createLesson({
+        notes: notes.trim(),
+        language,
+        level,
+        ...(effectiveVoice !== "" ? { voice: effectiveVoice } : {}),
+      });
+      savePreferences({ language, level, voice: effectiveVoice });
       onCreated(created.id);
     } catch (e) {
       setError(messageFor(e));
@@ -87,7 +128,16 @@ export function InputPage({ api, onCreated, store }: InputPageProps) {
       <div className="row">
         <div>
           <label htmlFor={ids.language}>Language</label>
-          <select id={ids.language} value={language} onChange={(e) => setLanguage(e.target.value as Language)} disabled={busy}>
+          <select
+            id={ids.language}
+            value={language}
+            onChange={(e) => {
+              preview.stop();
+              setLanguage(e.target.value as Language);
+              setVoice(""); // voices belong to a language
+            }}
+            disabled={busy}
+          >
             {LANGUAGES.map((l) => (
               <option key={l.value} value={l.value}>
                 {l.label}
@@ -106,6 +156,56 @@ export function InputPage({ api, onCreated, store }: InputPageProps) {
           </select>
         </div>
       </div>
+
+      {voices !== null && choices.length > 0 && (
+        <div className="voice-picker">
+          <label htmlFor={ids.voice}>Voice</label>
+          <div className="voice-row">
+            <select
+              id={ids.voice}
+              value={effectiveVoice}
+              onChange={(e) => {
+                preview.stop();
+                setVoice(e.target.value);
+              }}
+              disabled={busy}
+            >
+              <option value="">Default voice</option>
+              {choices.map((v) => (
+                <option key={v.id} value={v.id} disabled={!v.available}>
+                  {v.name} — {v.description}
+                  {v.available ? "" : " (not available on this server)"}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => (previewing && preview.state.status === "playing" ? preview.stop() : void preview.play(previewId ?? ""))}
+              disabled={busy || previewVoice === null || !previewVoice.available || preview.state.status === "loading"}
+              aria-label={
+                previewVoice === null
+                  ? "Hear this voice"
+                  : previewing && preview.state.status === "playing"
+                    ? `Stop the ${previewVoice.name} sample`
+                    : `Hear ${previewVoice.name}`
+              }
+            >
+              {preview.state.status === "loading" && previewing ? "Loading…" : previewing && preview.state.status === "playing" ? "Stop" : "▶ Hear it"}
+            </button>
+          </div>
+          {nobodyCanSpeak && (
+            <p className="muted">
+              This server cannot speak {spoken === "hi" ? "Hindi" : "this language"} right now, so the lesson will be text only.
+            </p>
+          )}
+          {preview.state.error !== null && (
+            <p role="alert" className="error">
+              {preview.state.error}
+            </p>
+          )}
+        </div>
+      )}
 
       {error !== null && (
         <p role="alert" className="error">

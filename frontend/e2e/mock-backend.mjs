@@ -74,6 +74,7 @@ function lessonJson(id) {
     title: l.title,
     language: l.language,
     level: l.level,
+    voice: l.voice,
     error: null,
     created_at: l.created,
     updated_at: l.created,
@@ -102,6 +103,13 @@ const error = (res, status, code, message) => send(res, status, { error: { code,
 
 // ---- Tutor (API_SPECIFICATION.md, section 2b): a small copy of the real state machine ---------
 const ANSWER_MS = Number(process.env.MOCK_ANSWER_MS ?? 900);
+const VOICES = [
+  { id: "en-maya", name: "Maya", language: "en", description: "warm, clear", available: true },
+  { id: "hi-asha", name: "Asha", language: "hi", description: "calm, unhurried", available: true },
+  { id: "hi-ravi", name: "Ravi", language: "hi", description: "steady", available: false },
+];
+const DEFAULT_VOICE = { en: "en-maya", hi: "hi-asha" };
+
 const answerWav = wav(1.5, 330);
 const answerHash = createHash("sha256").update(answerWav).digest("hex");
 audio.set(answerHash, answerWav);
@@ -219,8 +227,12 @@ const server = createServer((req, res) => {
         return error(res, 400, "invalid_argument", "the request body is not valid JSON");
       }
       if (typeof body.notes !== "string" || body.notes.trim() === "") return error(res, 400, "invalid_argument", "notes must not be empty");
+      const lang = body.language ?? "en";
+      const spoken = lang === "hinglish" ? "hi" : lang;
+      const voice = body.voice ?? "";
+      if (voice !== "" && !VOICES.some((v) => v.id === voice && v.language === spoken)) return error(res, 400, "invalid_argument", "that voice does not speak this language");
       const id = "lsn_" + randomBytes(8).toString("hex");
-      lessons.set(id, { status: "generating", title: "", shown: 0, language: body.language ?? "en", level: body.level ?? "undergraduate", created: Math.floor(Date.now() / 1000) });
+      lessons.set(id, { status: "generating", title: "", shown: 0, language: lang, voice: voice || DEFAULT_VOICE[spoken], level: body.level ?? "undergraduate", created: Math.floor(Date.now() / 1000) });
       advance(id);
       send(res, 202, { id, status: "generating", links: { self: `/api/v1/lessons/${id}` } }, { Location: `/api/v1/lessons/${id}` });
     });
@@ -265,6 +277,14 @@ const server = createServer((req, res) => {
     return;
   }
 
+  if (req.method === "GET" && path === "/api/v1/voices") {
+    return send(res, 200, { voices: VOICES, default_voice: DEFAULT_VOICE }, { "Cache-Control": "no-store" });
+  }
+  if (req.method === "GET" && (match = /^\/api\/v1\/voices\/([a-z-]{1,40})\/preview$/.exec(path))) {
+    const v = VOICES.find((x) => x.id === match[1]);
+    if (!v) return error(res, 404, "not_found", "no such voice");
+    return send(res, 200, { voice: v.id, audio_url: `/api/v1/audio/${answerHash}.wav`, duration_ms: 1500 });
+  }
   if (req.method === "GET" && (match = /^\/api\/v1\/audio\/([0-9a-f]{64})\.wav$/.exec(path))) {
     const bytes = audio.get(match[1]);
     if (!bytes) return error(res, 404, "not_found", "no such audio");

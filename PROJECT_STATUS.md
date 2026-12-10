@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 4 of 7 done)* |
-| **Last completed task** | Phase 6, Task 4 — Hindi/Hinglish prompts and script checks |
-| **Next task** | Phase 6, Task 5 — web settings: language, voice, preview |
+| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 5 of 7 done)* |
+| **Last completed task** | Phase 6, Task 5 — web settings: language, voice, preview |
+| **Next task** | Phase 6, Task 6 — 5-lesson Hindi sample and native-speaker rating protocol |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 6, Task 5 — Web Settings: Language, Voice, Preview
+
+- **Done:** input form offers English / Hindi / Hinglish, a voice list filtered by language (Hinglish uses the Hindi voices; unavailable voices disabled), and a "Hear it" sample button; choices are remembered in the browser (`podclass.preferences.v1`, no secrets); `voice` is sent only when chosen; if `/voices` fails the form still works without a picker.
+- **Checked:** `tsc` clean; 159 frontend unit tests; 9 Playwright tests (mock backend) incl. choose-Hindi-and-voice journey, layout and axe scans; bundle check clean.
+- **Not verified:** real server with the browser UI, how any voice sounds, Firefox/Safari.
 
 ### Phase 6, Task 4 — Hindi and Hinglish Text
 

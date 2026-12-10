@@ -28,6 +28,8 @@ export interface Lesson {
   title: string;
   language: string;
   level: string;
+  /** Voice persona id; "" for a lesson from a server that predates voices. */
+  voice: string;
   error: LessonError | null;
   created_at: number;
   updated_at: number;
@@ -48,6 +50,30 @@ export interface CreateLessonRequest {
   notes: string;
   language?: Language;
   level?: Level;
+  /** A voice id from GET /voices that speaks the language; omitted = the language's default. */
+  voice?: string;
+}
+
+/** One entry of the voice library (API_SPECIFICATION.md, GET /voices). */
+export interface VoiceInfo {
+  id: string;
+  name: string;
+  /** What the voice speaks: "en" or "hi" (Hinglish lessons use the Hindi voices). */
+  language: string;
+  description: string;
+  /** False when this server cannot speak it (no speech model, or Hindi without espeak-ng). */
+  available: boolean;
+}
+
+export interface VoiceList {
+  voices: VoiceInfo[];
+  default_voice: Record<string, string>;
+}
+
+export interface VoicePreview {
+  voice: string;
+  audio_url: string;
+  duration_ms: number;
 }
 
 export interface CreatedLesson {
