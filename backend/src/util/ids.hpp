@@ -13,5 +13,8 @@ namespace podclass::util {
 // True for exactly what new_lesson_id() produces. Handlers validate path
 // parameters with it before touching the database.
 [[nodiscard]] bool is_lesson_id(std::string_view text) noexcept;
+// Photo uploads: "img_" + 16 hex characters.
+[[nodiscard]] std::string new_image_id();
+[[nodiscard]] bool is_image_id(std::string_view text) noexcept;
 
 }  // namespace podclass::util

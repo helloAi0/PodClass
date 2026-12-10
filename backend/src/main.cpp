@@ -17,7 +17,9 @@
 #include "api/core_routes.hpp"
 #include "api/lesson_routes.hpp"
 #include "api/tutor_routes.hpp"
+#include "api/image_routes.hpp"
 #include "api/voice_routes.hpp"
+#include "storage/image_store.hpp"
 #include "app/provider_factory.hpp"
 #include "config/build_info.hpp"
 #include "config/settings.hpp"
@@ -140,6 +142,7 @@ int main(int argc, char** argv) {
                   << ".\n";
     }
     podclass::api::register_audio_routes(router, audio_store);
+    podclass::api::register_image_routes(router, std::make_shared<podclass::storage::ImageStore>(data_dir / "images"));
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
     podclass::transport::HttpServer server(gateway, options);

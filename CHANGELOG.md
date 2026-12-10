@@ -6,6 +6,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ### Phase 7 — Photos and Voice Input (in progress)
 
+- Task 2: photo upload endpoint (POST/GET/DELETE /api/v1/images), random-name store, per-route body limit. 382 unit tests.
 - Task 1: image sanitiser (magic bytes, limits, structure checks, EXIF/GPS and trailing data removed). 372 unit tests.
 
 ### Phase 6 — Languages and Voices (complete, two criteria open)

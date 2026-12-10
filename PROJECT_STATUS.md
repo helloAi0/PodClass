@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 1 of 6 done)* |
-| **Last completed task** | Phase 7, Task 1 — image validation and metadata stripping |
-| **Next task** | Phase 7, Task 2 — upload store and `POST /api/v1/images` |
+| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 2 of 6 done)* |
+| **Last completed task** | Phase 7, Task 2 — photo upload endpoint and store |
+| **Next task** | Phase 7, Task 3 — `IOCREngine`, Gemini vision, low-confidence flags |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 7, Task 2 — Photo Upload Endpoint and Store
+
+- **Done:** `POST /api/v1/images` (raw JPEG/PNG body; declared type must match the bytes), `GET` and `DELETE /api/v1/images/{id}`; `ImageStore` (random `img_<16 hex>` names, temp-file + rename, caps of 200 files / 256 MiB → 429); per-route body limit (`Route::max_body_bytes`, uploads 8 MiB, everything else still 1 MiB); wired in `main.cpp` under `<data>/images`.
+- **Checked:** 10 new route tests (stored file has no GPS/EXIF, PNG chunks stripped, renamed program rejected, traversal-style ids → 404, full store → 429, 413 above 8 MiB); 382 unit + 26 integration under ASan/UBSan; real server over a socket: photo with EXIF/GPS and trailing bytes stored clean (47→ no "GPS"/"HIDDEN"), 2 MiB junk → 400 (reached the checks, proving the higher limit), fake `.jpg` program → 400, delete → 204.
+- **Not done:** no automatic deletion after text confirmation yet (Task 4 calls DELETE); no auth/ownership until Phase 10 (any local client can read any photo id); no real phone photo tried.
 
 ### Phase 7, Task 1 — Image Validation and Metadata Stripping
 

@@ -219,4 +219,12 @@ All under `/api/v1/lessons/{id}/tutor`. Every reply is the same JSON object (bel
 
 ## 4. Not yet available
 
-Voices, image upload, STT, podcasts, long-form, authentication and per-user ownership (Phases 4–10). Compressed audio (Opus/MP3) is a later optimisation; clients should rely on `Content-Type`, not on the extension, when it arrives.
+Image upload is section 2c. Voices, STT, podcasts, long-form, authentication and per-user ownership (Phases 4–10). Compressed audio (Opus/MP3) is a later optimisation; clients should rely on `Content-Type`, not on the extension, when it arrives.
+
+## 2c. Photo upload (Phase 7)
+
+- `POST /api/v1/images` — body is the raw image (`Content-Type: image/jpeg` or `image/png`, not multipart), at most 8 MiB. The type is decided from the bytes; the header must agree. Metadata (EXIF/GPS, XMP, comments, text chunks) and any bytes after the image are removed before storing.
+  `201 {"id":"img_<16 hex>","format","width","height","bytes","exif_orientation","removed_bytes","links":{"self"}}`. Errors: `400` not a JPEG/PNG, damaged, smaller than 16 px, over 10000 px or 40 megapixels, or type mismatch; `413` over 8 MiB; `415` other media type; `429` photo store full.
+- `GET /api/v1/images/{id}` — the cleaned photo (`no-store`). `404` for unknown or malformed ids.
+- `DELETE /api/v1/images/{id}` — `204`, also when already gone.
+- `exif_orientation` (1–8) is reported because the stored file no longer carries it; the image itself is not rotated.

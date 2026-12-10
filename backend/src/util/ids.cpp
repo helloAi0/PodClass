@@ -28,6 +28,18 @@ std::string new_lesson_id() {
     return "lsn_" + random_hex(16);
 }
 
+std::string new_image_id() {
+    return "img_" + random_hex(16);
+}
+
+bool is_image_id(std::string_view text) noexcept {
+    if (text.size() != 20 || text.substr(0, 4) != "img_") return false;
+    for (const char c : text.substr(4)) {
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+    }
+    return true;
+}
+
 bool is_lesson_id(std::string_view text) noexcept {
     if (text.size() != 20 || text.substr(0, 4) != "lsn_") {
         return false;

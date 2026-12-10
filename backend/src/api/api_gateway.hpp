@@ -28,10 +28,13 @@ public:
     [[nodiscard]] ApiResponse handle(ApiRequest request);
 
     [[nodiscard]] const GatewayOptions& options() const noexcept { return options_; }
+    // What the transport must accept before routing: the default or the biggest per-route limit.
+    [[nodiscard]] std::size_t transport_body_limit() const noexcept { return transport_limit_; }
 
 private:
     Router router_;
     GatewayOptions options_;
+    std::size_t transport_limit_;
     RateLimiter limiter_;
 };
 

@@ -122,7 +122,7 @@ Result<int> HttpServer::start() {
     server.set_write_timeout(options.write_timeout_seconds);
     // Over-size bodies are refused by the library itself (413) before they are
     // buffered; the error handler below wraps that in our JSON envelope.
-    server.set_payload_max_length(gateway->options().max_body_bytes);
+    server.set_payload_max_length(gateway->transport_body_limit());
 
     impl_->stop = std::stop_source{};
     const auto server_stop = impl_->stop.get_token();

@@ -46,6 +46,12 @@ void Router::add(Route route) {
     routes_.push_back(std::move(route));
 }
 
+std::size_t Router::largest_body_limit() const noexcept {
+    std::size_t largest = 0;
+    for (const auto& route : routes_) largest = std::max(largest, route.max_body_bytes);
+    return largest;
+}
+
 Lookup Router::find(Method method, std::string_view path) const {
     Lookup result;
     for (const auto& route : routes_) {

@@ -30,6 +30,7 @@ void add_security_headers(ApiResponse& r, const std::string& request_id) {
 ApiGateway::ApiGateway(Router router, GatewayOptions options, RateLimiter::Clock clock)
     : router_(std::move(router)),
       options_(options),
+      transport_limit_(std::max(options.max_body_bytes, router_.largest_body_limit())),
       limiter_(options.rate_burst, options.rate_per_second, std::move(clock)) {}
 
 ApiResponse ApiGateway::handle(ApiRequest request) {
@@ -41,7 +42,7 @@ ApiResponse ApiGateway::handle(ApiRequest request) {
                                       request.request_id);
             response.headers.emplace_back("Retry-After",
                                           std::to_string(decision.retry_after_seconds));
-        } else if (request.body.size() > options_.max_body_bytes) {
+        } else if (request.body.size() > transport_limit_) {
             response = error_response(413, "payload_too_large",
                                       "the request body is larger than " +
                                           std::to_string(options_.max_body_bytes) + " bytes",
@@ -61,6 +62,12 @@ ApiResponse ApiGateway::handle(ApiRequest request) {
                     allow += to_string(m);
                 }
                 response.headers.emplace_back("Allow", allow);
+            } else if (const auto limit = lookup.route->max_body_bytes != 0 ? lookup.route->max_body_bytes
+                                                                            : options_.max_body_bytes;
+                       request.body.size() > limit) {
+                response = error_response(413, "payload_too_large",
+                                          "the request body is larger than " + std::to_string(limit) + " bytes",
+                                          false, request.request_id);
             } else {
                 const auto& accepted = lookup.route->content_types;
                 const auto type = media_type(request.header("content-type"));
