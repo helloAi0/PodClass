@@ -209,10 +209,10 @@ flowchart LR
 - Settings UI for language and voice
 
 **Acceptance criteria**
-- [ ] English notes → Hindi explanation, spoken by a Hindi voice
+- [ ] English notes → Hindi explanation, spoken by a Hindi voice *(pipeline proven with a scripted LLM; real-LLM run open, see PHASE_6_REVIEW)*
 - [ ] Hinglish mode produces Roman-script Hindi with English technical terms
-- [ ] Every voice in the library has a licence entry in `LICENCE_INVENTORY.md` permitting this use
-- [ ] No voice imitates a real, identifiable person
+- [x] Every voice in the library has a licence entry in `LICENCE_INVENTORY.md` permitting this use
+- [x] No voice imitates a real, identifiable person
 - [ ] A native speaker rates a fixed 5-lesson sample "understandable" for Hindi (recorded in test log)
 
 **Risks:** Weak Hindi TTS quality in free engines → identified in Phase 0 Task 5; browser voices as fallback.
