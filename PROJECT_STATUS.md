@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(built; two acceptance items open, see review)* |
-| **Last completed task** | Phase 6, Task 7 — review ([PHASE_6_REVIEW](docs/PHASE_6_REVIEW.md)) |
-| **Next task** | Phase 7, Task 1 — photo-to-notes OCR (see PROJECT_PLAN.md) |
+| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 1 of 6 done)* |
+| **Last completed task** | Phase 7, Task 1 — image validation and metadata stripping |
+| **Next task** | Phase 7, Task 2 — upload store and `POST /api/v1/images` |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,13 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 7, Task 1 — Image Validation and Metadata Stripping
+
+- **Plan for Phase 7 (6 tasks):** 1 image sanitiser ✅; 2 upload store + endpoint; 3 `IOCREngine` + Gemini vision + low-confidence flags; 4 review/correction UI → notes → lesson; 5 mic recording + `ISTTEngine` + editable transcript → question; 6 word-error-rate set + review.
+- **Done:** `services/image_sanitizer` — type from magic bytes (JPEG/PNG only), structure checks (PNG checksums, no read past the end), limits (8 MiB, 10000 px side, 40 MP, min 16 px), removes EXIF/GPS, XMP, comments, text chunks, profiles and bytes after the image end; reads EXIF orientation first.
+- **Checked:** 10 new tests incl. renamed executable/SVG/GIF rejected, pixel bombs, every truncation fails cleanly; 372 unit + 26 integration pass under ASan/UBSan.
+- **Limits (honest):** this *strips*, it does not decode and re-encode, so hidden data inside the pixel stream is untouched; the orientation is reported but the image is not rotated; HEIC/WebP are refused; no real phone photo was tried (only hand-built files).
 
 ### Phase 6, Task 6 — Hindi Sample and Rating Protocol
 

@@ -4,7 +4,11 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-### Phase 6 — Languages and Voices (in progress)
+### Phase 7 — Photos and Voice Input (in progress)
+
+- Task 1: image sanitiser (magic bytes, limits, structure checks, EXIF/GPS and trailing data removed). 372 unit tests.
+
+### Phase 6 — Languages and Voices (complete, two criteria open)
 
 - Task 7: Phase 6 review; 2 of 5 criteria met, 2 half, rating open.
 - Task 6: fixed 5-lesson Hindi sample, scripts and native-speaker rating protocol (rating pending).
