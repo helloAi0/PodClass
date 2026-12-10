@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <thread>
 
+#include "domain/voice.hpp"
 #include "fakes/fake_llm_provider.hpp"
 #include "fakes/fake_tts_engine.hpp"
 #include "fakes/sample_lesson.hpp"
@@ -116,6 +117,31 @@ TEST(LessonService, WithoutAVoiceTheLessonIsTextOnly) {
     EXPECT_TRUE(done.segments[0].audio_hash.empty());
     EXPECT_EQ(f.audio_files(), 0);
     EXPECT_FALSE(service.has_voice());
+}
+
+// Each language is spoken by its default persona (speaker number and speed from the voice library):
+// a Hindi lesson must never be read by an English voice.
+TEST(LessonService, EachLanguageUsesItsDefaultVoicePersona) {
+    struct Case {
+        const char* language;
+        const char* voice;
+    };
+    for (const auto& c : {Case{"en", "en-maya"}, Case{"hi", "hi-asha"}, Case{"hinglish", "hi-asha"}}) {
+        Fixture f((std::string("podclass_svc_voice_") + c.language).c_str());
+        auto llm = std::make_shared<podclass::testing::FakeLlmProvider>();
+        llm->push_text(podclass::testing::valid_lesson_json(c.language));
+        auto tts = std::make_shared<podclass::testing::FakeTtsEngine>();
+        LessonService service(f.repo, f.audio, llm, tts, {1, 4});
+        const auto done = f.wait_finished(service.start({"x", c.language, "school"}).value());
+        ASSERT_EQ(done.status, storage::LessonStatus::Completed) << c.language;
+        const auto* expected = VoiceLibrary::find(c.voice);
+        ASSERT_NE(expected, nullptr);
+        ASSERT_FALSE(tts->requests.empty());
+        for (const auto& r : tts->requests) {
+            EXPECT_EQ(r.speaker_id, expected->speaker_id) << c.language;
+            EXPECT_FLOAT_EQ(r.speed, expected->default_speed) << c.language;
+        }
+    }
 }
 
 TEST(LessonService, UnsupportedVoiceLanguageKeepsTheLessonAsText) {

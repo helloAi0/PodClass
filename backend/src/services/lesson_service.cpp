@@ -1,5 +1,7 @@
 #include "services/lesson_service.hpp"
 
+#include "domain/voice.hpp"
+
 #include "audio/wav_writer.hpp"
 #include "services/lesson_events.hpp"
 #include "util/ids.hpp"
@@ -120,6 +122,10 @@ void LessonService::run(const std::string& id, const LessonRequest& request,
             providers::TtsRequest speech;
             speech.text = segment.spoken_text;
             speech.language = request.language;
+            if (const auto* v = VoiceLibrary::default_for(request.language)) {  // the language's default persona
+                speech.speaker_id = v->speaker_id;
+                speech.speed = v->default_speed;
+            }
             auto clip = tts_->synthesize(speech, token);
             if (!clip && clip.error().code == ErrorCode::InvalidArgument) {
                 // No installed voice for this language (e.g. Hindi before Phase 6):

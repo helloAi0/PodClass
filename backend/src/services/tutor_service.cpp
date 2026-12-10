@@ -1,5 +1,7 @@
 #include "services/tutor_service.hpp"
 
+#include "domain/voice.hpp"
+
 #include <algorithm>
 
 #include "audio/wav_writer.hpp"
@@ -283,6 +285,10 @@ void TutorService::run_answer(const std::string& lesson_id, std::uint64_t job_id
         providers::TtsRequest speech;
         speech.text = answer->spoken_text;
         speech.language = context->language;
+        if (const auto* v = VoiceLibrary::default_for(context->language)) {
+            speech.speaker_id = v->speaker_id;
+            speech.speed = v->default_speed;
+        }
         auto clip = tts_->synthesize(speech, token);
         if (!clip && clip.error().code == ErrorCode::Cancelled) {
             finish_cancelled(lesson_id, job_id);

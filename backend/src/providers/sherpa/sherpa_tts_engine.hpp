@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <memory>
 
+#include "providers/phonemizer.hpp"
 #include "providers/tts_engine.hpp"
 
 namespace podclass::providers {
@@ -16,8 +17,12 @@ struct SherpaTtsConfig {
     std::filesystem::path
         lexicon;  // e.g. lexicon-en-us.txt (empty = <model_dir>/lexicon-en-us.txt if present)
     int num_threads = 2;
+    // Turns Hindi text into phonemes (espeak-ng). Null = Hindi is not available, English still works.
+    std::shared_ptr<IPhonemizer> phonemizer;
 };
 
+// The model must be the Kokoro v1.0 multi-language package (54 voices, see ADR 0007); the older
+// English-only kokoro-en-v0_19 (11 voices) is refused with a message saying so.
 // Checks that the model files exist, then loads the model (takes ~1 s and
 // ~hundreds of MB of RAM). Errors name the missing file, never anything secret.
 [[nodiscard]] Result<std::unique_ptr<ITTSEngine>> make_sherpa_tts_engine(

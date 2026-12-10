@@ -140,6 +140,7 @@ Settings load_settings(const EnvLookup& env) {
     s.tts_model_dir = non_empty(env, "PODCLASS_TTS_MODEL_DIR").value_or("");
     s.data_dir = non_empty(env, "PODCLASS_DATA_DIR").value_or("data");
     s.tts_lexicon = non_empty(env, "PODCLASS_TTS_LEXICON").value_or("");
+    s.espeak_path = non_empty(env, "PODCLASS_ESPEAK_PATH").value_or("");
     s.https_proxy = non_empty(env, "HTTPS_PROXY");
     if (!s.https_proxy) {
         s.https_proxy = non_empty(env, "https_proxy");

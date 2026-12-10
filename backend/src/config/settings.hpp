@@ -45,6 +45,7 @@ struct Settings {
     std::string tts_model_dir;      // PODCLASS_TTS_MODEL_DIR: unpacked kokoro folder (optional)
     std::string data_dir = "data";  // PODCLASS_DATA_DIR: database + audio files (server)
     std::string tts_lexicon;        // PODCLASS_TTS_LEXICON: lexicon file (optional)
+    std::string espeak_path;        // PODCLASS_ESPEAK_PATH: espeak-ng program for Hindi (default: "espeak-ng" on PATH)
     std::optional<std::string> https_proxy;  // HTTPS_PROXY / https_proxy (optional)
     std::string ca_cert_file;                // PODCLASS_CA_CERT_FILE (optional extra CA bundle)
 

@@ -63,12 +63,19 @@ Result<std::unique_ptr<providers::ITTSEngine>> make_tts(const config::Settings& 
 #ifdef PODCLASS_WITH_SHERPA
     if (settings.tts_model_dir.empty()) {
         return Error{ErrorCode::InvalidArgument,
-                     "PODCLASS_TTS_MODEL_DIR is not set. Download kokoro-en-v0_19 (see "
-                     "docs/learning/phase-2-task-5.md) and point this setting at the folder."};
+                     "PODCLASS_TTS_MODEL_DIR is not set. Download kokoro-multi-lang-v1_0 (see "
+                     "docs/learning/phase-6-task-2.md) and point this setting at the unpacked folder."};
     }
     providers::SherpaTtsConfig config;
     config.model_dir = settings.tts_model_dir;
     config.lexicon = settings.tts_lexicon;
+    // Hindi needs espeak-ng. Without it English still works and Hindi lessons stay text-only.
+    if (auto phonemizer = providers::make_espeak_phonemizer(settings.espeak_path.empty() ? "espeak-ng"
+                                                                                         : settings.espeak_path)) {
+        config.phonemizer = std::move(phonemizer).value();
+    } else if (!settings.espeak_path.empty()) {
+        return phonemizer.error();  // the user named a program and it does not work: say so
+    }
     return providers::make_sherpa_tts_engine(config);
 #else
     (void)settings;

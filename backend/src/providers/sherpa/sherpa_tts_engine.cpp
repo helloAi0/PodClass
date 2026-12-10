@@ -1,10 +1,14 @@
 #include "providers/sherpa/sherpa_tts_engine.hpp"
 
 #include <cmath>
+#include <cstdint>
+#include <vector>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <string>
 
+#include "domain/voice.hpp"
 #include "sherpa-onnx/c-api/c-api.h"
 
 namespace podclass::providers {
@@ -30,10 +34,16 @@ int32_t progress_callback(const float* /*samples*/, int32_t /*n*/, float /*progr
 
 class SherpaTtsEngine final : public ITTSEngine {
 public:
-    SherpaTtsEngine(std::unique_ptr<const SherpaOnnxOfflineTts, TtsDeleter> tts, int speakers)
-        : tts_(std::move(tts)), speakers_(speakers) {}
+    SherpaTtsEngine(std::unique_ptr<const SherpaOnnxOfflineTts, TtsDeleter> tts, int speakers,
+                    std::shared_ptr<IPhonemizer> phonemizer)
+        : tts_(std::move(tts)), speakers_(speakers), phonemizer_(std::move(phonemizer)) {}
 
-    [[nodiscard]] std::string_view name() const noexcept override { return "sherpa-onnx/kokoro"; }
+    [[nodiscard]] std::string_view name() const noexcept override { return "sherpa-onnx/kokoro-multi-lang"; }
+
+    [[nodiscard]] bool can_speak(std::string_view language) const noexcept override {
+        if (language == "en") return true;
+        return (language == "hi" || language == "hinglish") && phonemizer_ != nullptr;
+    }
 
     Result<audio::AudioClip> synthesize(const TtsRequest& request, std::stop_token token) override {
         if (token.stop_requested()) {
@@ -42,10 +52,10 @@ public:
         if (request.text.empty()) {
             return Error{ErrorCode::InvalidArgument, "there is no text to speak"};
         }
-        if (request.language != "en") {
+        if (!can_speak(request.language)) {
             return Error{ErrorCode::InvalidArgument,
                          "no installed voice for language '" + request.language +
-                             "' (only English so far; Hindi voices arrive in Phase 6)"};
+                             "' (Hindi needs espeak-ng; see PODCLASS_ESPEAK_PATH)"};
         }
         if (request.speaker_id < 0 || request.speaker_id >= speakers_) {
             return Error{ErrorCode::InvalidArgument,
@@ -61,11 +71,32 @@ public:
         cfg.speed = request.speed;
         cfg.sid = request.speaker_id;
 
+        // Hindi and Hinglish: espeak-ng turns the text into phonemes first (one string per sentence),
+        // the engine gets them as codepoints. English goes through the lexicon as before.
+        std::vector<std::int32_t> codepoints;
+        std::vector<std::int32_t> lengths;
+        if (request.language != "en") {
+            auto sentences = phonemizer_->to_ipa("hi", request.text, token);
+            if (!sentences) return sentences.error();
+            for (const auto& sentence : *sentences) {
+                const auto cps = utf8_to_codepoints(sentence);
+                if (cps.empty()) continue;
+                codepoints.insert(codepoints.end(), cps.begin(), cps.end());
+                lengths.push_back(static_cast<std::int32_t>(cps.size()));
+            }
+            if (lengths.empty()) {
+                return Error{ErrorCode::ProviderUnavailable, "espeak-ng produced no phonemes for this text"};
+            }
+            cfg.phoneme_codepoints = codepoints.data();
+            cfg.phoneme_codepoints_lens = lengths.data();
+            cfg.phoneme_codepoints_num_sentences = static_cast<std::int32_t>(lengths.size());
+        }
+
         // One generation at a time: the C API does not promise thread safety.
         const std::lock_guard lock(mutex_);
+        const char* text = request.language == "en" ? request.text.c_str() : "";
         const std::unique_ptr<const SherpaOnnxGeneratedAudio, AudioDeleter> audio(
-            SherpaOnnxOfflineTtsGenerateWithConfig(tts_.get(), request.text.c_str(), &cfg,
-                                                   &progress_callback, &token));
+            SherpaOnnxOfflineTtsGenerateWithConfig(tts_.get(), text, &cfg, &progress_callback, &token));
         if (token.stop_requested()) {
             return Error{ErrorCode::Cancelled, "speech generation was cancelled"};
         }
@@ -82,6 +113,7 @@ public:
 private:
     std::unique_ptr<const SherpaOnnxOfflineTts, TtsDeleter> tts_;
     int speakers_;
+    std::shared_ptr<IPhonemizer> phonemizer_;
     std::mutex mutex_;
 };
 
@@ -100,14 +132,14 @@ Result<std::unique_ptr<ITTSEngine>> make_sherpa_tts_engine(const SherpaTtsConfig
         }
     }
     fs::path lexicon = config.lexicon;
-    if (lexicon.empty() && fs::is_regular_file(config.model_dir / "lexicon-en-us.txt")) {
-        lexicon = config.model_dir / "lexicon-en-us.txt";
+    for (const char* name : {"lexicon-us-en.txt", "lexicon-en-us.txt"}) {  // v1.0 package / older name
+        if (lexicon.empty() && fs::is_regular_file(config.model_dir / name)) lexicon = config.model_dir / name;
     }
     // sherpa-onnx 2.x no longer phonemises with espeak-ng; Kokoro needs a
     // lexicon (found by experiment, Task 5): without it every request fails.
     if (lexicon.empty()) {
         return Error{ErrorCode::ProviderUnavailable,
-                     "no lexicon: download lexicon-en-us.txt into the model folder or set "
+                     "no lexicon: lexicon-us-en.txt should be in the model folder, or set "
                      "PODCLASS_TTS_LEXICON"};
     }
     if (!fs::is_regular_file(lexicon)) {
@@ -136,7 +168,14 @@ Result<std::unique_ptr<ITTSEngine>> make_sherpa_tts_engine(const SherpaTtsConfig
                      "sherpa-onnx could not load the model in " + config.model_dir.string()};
     }
     const int speakers = SherpaOnnxOfflineTtsNumSpeakers(tts.get());
-    return std::unique_ptr<ITTSEngine>(new SherpaTtsEngine(std::move(tts), speakers));
+    if (speakers != kVoiceEngineSpeakers) {
+        return Error{ErrorCode::ProviderUnavailable,
+                     "the speech model has " + std::to_string(speakers) + " voices but the voice library needs the " +
+                         std::to_string(kVoiceEngineSpeakers) +
+                         "-voice Kokoro v1.0 package (kokoro-multi-lang-v1_0). The older kokoro-en-v0_19 is no "
+                         "longer supported (ADR 0007)."};
+    }
+    return std::unique_ptr<ITTSEngine>(new SherpaTtsEngine(std::move(tts), speakers, config.phonemizer));
 }
 
 }  // namespace podclass::providers

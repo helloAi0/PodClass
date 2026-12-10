@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 1 of 6 done)* |
-| **Last completed task** | Phase 6, Task 1 — voice library, licence rows, Hindi speech ADR ([ADR 0007](docs/adr/0007-hindi-speech-path.md)) |
-| **Next task** | Phase 6, Task 2 — multi-language speech engine with the espeak-ng phonemiser |
+| **Current phase** | Phase 6 — Multilingual Explanations & Synthetic Voice Personas *(in progress, Task 2 of 7 done)* |
+| **Last completed task** | Phase 6, Task 2 — Hindi speech engine (Kokoro v1.0 + espeak-ng), default persona per language |
+| **Next task** | Phase 6, Task 3 — voice choice per lesson and preview |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -42,11 +42,19 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Task | Deliverable | Status |
 | :--- | :--- | :--- |
 | 1 | Voice library (6 original personas), licence rows, `GET /voices`, ADR 0007 (Hindi speech path) | ✅ |
-| 2 | Speech engine: Kokoro multi-language + espeak-ng phonemiser (separate process), voice choice per lesson | next |
-| 3 | Language in prompts: Hindi and Hinglish rules, script/language checks | |
-| 4 | Web settings: language and voice, preview | |
-| 5 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
-| 6 | Phase 6 review and sign-off | |
+| 2 | Speech engine: Kokoro multi-language + espeak-ng phonemiser (separate process); each language spoken by its default persona | ✅ |
+| 3 | Voice choice per lesson (request field, stored, tutor answers use it) + preview endpoint | next |
+| 4 | Language in prompts: Hindi and Hinglish rules, script/language checks | |
+| 5 | Web settings: language and voice, preview | |
+| 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
+| 7 | Phase 6 review and sign-off | |
+
+### Phase 6, Task 2 — Hindi Speech Engine
+
+- **Built:** `IPhonemizer` + `make_espeak_phonemizer` (runs `espeak-ng -v hi -q --ipa -f <temp file>`; text goes through a file, never the command line; executable name checked for shell characters; temp file removed), pure helpers `split_ipa_output` (sentence per line, `(en)` markers dropped so English words keep English phonemes) and `utf8_to_codepoints`; the sherpa engine speaks Hindi/Hinglish through `phoneme_codepoints`, one array per sentence; `ITTSEngine::can_speak` (drives `available` in `/voices`); lesson and tutor use the language's default persona (speaker and speed). Setting `PODCLASS_ESPEAK_PATH`.
+- **Breaking for your setup:** the engine now requires the **Kokoro v1.0 multi-language package** (54 voices, 350 MB). The old `kokoro-en-v0_19` is refused with a message that says so. See `.env.example`.
+- **Verified here (real server, real model):** `/voices` shows all six voices available; an English lesson and a Hindi lesson (3 segments, 3.3–5.4 s each, 24 kHz, non-silent) both complete with audio. Hostile text in the phonemiser test did not run a command. 366 backend tests.
+- **Not verified:** how it sounds; Windows (CI compiles it; `_popen` path untested at run time); espeak-ng speed per sentence (not measured); long sentences over Kokoro's token limit; Roman-script Hinglish (Task 4).
 
 ### Phase 6, Task 1 — Voice Library and Hindi Speech Path
 

@@ -127,10 +127,13 @@ int main(int argc, char** argv) {
     podclass::api::register_core_routes(router);
     podclass::api::register_lesson_routes(router, service, lessons, hub);
     podclass::api::register_tutor_routes(router, tutor);
-    // Only English is spoken so far (Hindi arrives with Phase 6 Task 2), and only if a model is installed.
-    podclass::api::register_voice_routes(router, [has_voice = voice != nullptr](const std::string& language) {
-        return has_voice && language == "en";
+    podclass::api::register_voice_routes(router, [voice](const std::string& language) {
+        return voice != nullptr && voice->can_speak(language);
     });
+    if (voice != nullptr) {
+        std::cout << "Speech: English" << (voice->can_speak("hi") ? " and Hindi" : " only (espeak-ng not found: Hindi lessons stay text-only)")
+                  << ".\n";
+    }
     podclass::api::register_audio_routes(router, audio_store);
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
