@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { jsonResponse, lesson, segment, HASH, tutorAnswer, tutorSnapshot } from "../test/fakes";
-import { ApiError, createApiClient } from "./client";
+import { ApiError, createApiClient, parseImageInfo, parseOcr } from "./client";
 
 function clientWith(handler: (url: string, init?: RequestInit) => Response | Promise<Response>) {
   const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
@@ -167,5 +167,39 @@ describe("tutor calls", () => {
   it("turns a refusal into an ApiError", async () => {
     const { api } = clientWith(() => jsonResponse(409, { error: { code: "conflict", message: "cannot resume while playing", retryable: false, request_id: "r" } }));
     await expect(api.tutorResume(ID)).rejects.toMatchObject({ status: 409, code: "conflict" });
+  });
+});
+
+describe("photo endpoints", () => {
+  const ID = "img_0123456789abcdef";
+  it("refuses ids that are not ours before any request", async () => {
+    const fetchImpl = vi.fn();
+    const api = createApiClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
+    await expect(api.readImage("../etc/passwd")).rejects.toBeInstanceOf(ApiError);
+    await expect(api.deleteImage("img_zz")).rejects.toBeInstanceOf(ApiError);
+    expect(api.imageUrl("../x")).toBeNull();
+    expect(api.imageUrl(ID)).toBe(`/api/v1/images/${ID}`);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("treats a reader's missing flags as needing review and a missing confidence as unknown", () => {
+    const result = parseOcr({
+      image: ID,
+      engine: "x",
+      blocks: [
+        { kind: "text", text: "a" },
+        { kind: "math", text: "b", confidence: 1, needs_review: false },
+        { kind: "poem", text: "c", confidence: 0.9, needs_review: false },
+      ],
+    });
+    expect(result.blocks.map((b) => b.needs_review)).toEqual([true, true, false]);
+    expect(result.blocks[0]?.confidence).toBe(0);
+    expect(result.blocks[2]?.kind).toBe("text");
+    expect(result.needs_review_count).toBe(2);
+  });
+
+  it("rejects an upload answer without a proper id", () => {
+    expect(() => parseImageInfo({ id: "x", width: 1, height: 1 })).toThrow(ApiError);
+    expect(parseImageInfo({ id: ID, width: 5, height: 6, exif_orientation: 99 }).exif_orientation).toBe(1);
   });
 });

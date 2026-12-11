@@ -167,6 +167,46 @@ test.describe("the whole journey", () => {
     await expect(page.getByLabel("Voice")).toHaveValue("hi-asha");
   });
 
+  test("photo of notes: read, check the highlighted parts, use the text, and the photo is deleted", async ({ page, request }) => {
+    await page.goto("/");
+    const fakeJpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("not really a photo")]);
+    await page.getByLabel("Or add a photo of a page").setInputFiles({ name: "notes.jpg", mimeType: "image/jpeg", buffer: fakeJpeg });
+    await expect(page.getByRole("heading", { name: "Check the text from your photo" })).toBeVisible();
+    await expect(page.getByAltText("The photo you took")).toBeVisible();
+    await expect(page.getByText("2 parts still to check.")).toBeVisible();
+    const use = page.getByRole("button", { name: "Use this text" });
+    await expect(use).toBeDisabled();
+
+    const scan = await new AxeBuilder({ page }).analyze();
+    expect(scan.violations.map((v) => v.id)).toEqual([]);
+
+    // Fix the misread word (editing counts as checking), then check the equation.
+    await page.getByLabel("Part 2", { exact: true }).fill("Force equals mass times acceleration");
+    await page.getByLabel("I checked part 3 (equation)").check();
+    await expect(use).toBeEnabled();
+    await use.click();
+
+    const notes = page.getByLabel("Your notes");
+    await expect(notes).toHaveValue("Newton's second law\n\nForce equals mass times acceleration\n\n$$F = m a$$");
+    await expect(notes).toBeFocused();
+    await expect(page.getByLabel("Or add a photo of a page")).toBeVisible();
+
+    const state = await (await request.get("http://127.0.0.1:18181/__test/images")).json();
+    expect(state.stored).toBe(0); // the photo is gone from the server
+    expect(state.ocr_calls.at(-1).query).toBe("?orientation=6"); // the phone's rotation was passed along
+
+    await page.getByRole("button", { name: "Create lesson" }).click();
+    await expect(page).toHaveURL(/#\/lesson\/lsn_[0-9a-f]{16}$/);
+  });
+
+  test("a file that is not a photo is turned away by the server's check and nothing is kept", async ({ page, request }) => {
+    await page.goto("/");
+    await page.getByLabel("Or add a photo of a page").setInputFiles({ name: "notes.jpg", mimeType: "image/jpeg", buffer: Buffer.from("MZ this is a program") });
+    await expect(page.getByRole("alert")).toContainText("not a JPEG or PNG");
+    const state = await (await request.get("http://127.0.0.1:18181/__test/images")).json();
+    expect(state.stored).toBe(0);
+  });
+
   test("a lesson id that does not exist says so", async ({ page }) => {
     await page.goto("/#/lesson/lsn_0000000000000000");
     await expect(page.getByRole("alert")).toContainText("This lesson does not exist.");

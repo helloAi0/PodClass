@@ -137,3 +137,32 @@ export interface TutorSnapshot {
 
 /** Longest question the server accepts, in bytes of UTF-8 (a Hindi letter is 3 bytes). */
 export const MAX_QUESTION_BYTES = 2000;
+
+/** Largest photo the server accepts (API_SPECIFICATION.md, section 2c). */
+export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+
+export interface ImageInfo {
+  id: string;
+  width: number;
+  height: number;
+  /** 1..8; the stored file no longer carries it, so it is passed back when reading the photo. */
+  exif_orientation: number;
+}
+
+export type OcrKind = "text" | "heading" | "math" | "code" | "list";
+
+export interface OcrBlock {
+  kind: OcrKind;
+  text: string;
+  /** The reader's own estimate (0..1), not a calibrated probability. */
+  confidence: number;
+  /** True for low confidence, anything the reader was unsure of, and every equation. */
+  needs_review: boolean;
+}
+
+export interface OcrResult {
+  image: string;
+  engine: string;
+  needs_review_count: number;
+  blocks: OcrBlock[];
+}

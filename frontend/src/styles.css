@@ -8,6 +8,7 @@
   --accent: #2457d6;
   --accent-text: #ffffff;
   --error: #b3261e;
+  --warn: #9a4a06;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -20,6 +21,7 @@
     --accent: #7aa2ff;
     --accent-text: #0b1020;
     --error: #ff8a80;
+    --warn: #f0a24b;
   }
 }
 * { box-sizing: border-box; }
@@ -117,3 +119,17 @@ h2 { font-size: 1.15rem; margin: 0 0 8px; }
 .voice-row { display: flex; gap: 0.5rem; align-items: stretch; flex-wrap: wrap; }
 .voice-row select { flex: 1 1 14rem; min-width: 0; }
 .voice-row button { flex: 0 0 auto; }
+
+/* Photo of notes */
+.photo-notes { margin: 0 0 1rem; }
+.photo-review-body { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .photo-review-body { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); } }
+.photo-thumb { max-width: 100%; max-height: 24rem; object-fit: contain; border: 1px solid var(--line); border-radius: 0.5rem; }
+.photo-blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.photo-block { padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+.photo-block.flagged { border-left: 0.35rem solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.photo-block.unchecked { border-color: var(--warn); }
+.photo-block textarea { width: 100%; }
+.photo-block-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-top: 0.25rem; }
+.photo-block .check { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 44px; }
+.photo-review-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }

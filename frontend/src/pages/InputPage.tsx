@@ -5,6 +5,7 @@ import type { AudioFactory } from "../player/usePlayer";
 import { loadPreferences, savePreferences, type Preferences } from "../storage/preferences";
 import { useVoicePreview } from "../tutor/useVoicePreview";
 import type { LessonStore } from "../storage/store";
+import { PhotoNotes } from "../photo/PhotoNotes";
 import { RecentLessons } from "./RecentLessons";
 
 /** Mirrors the backend limit (API_SPECIFICATION.md): counted in Unicode characters, not UTF-16 units. */
@@ -108,6 +109,16 @@ export function InputPage({ api, onCreated, store, createAudio, initialPreferenc
     <form className="card input-form" onSubmit={(e) => void submit(e)} aria-busy={busy}>
       <h1>Turn your notes into a lesson</h1>
       <p className="muted">Paste text from your notes or textbook. PodClass explains it step by step and reads it aloud.</p>
+
+      <PhotoNotes
+        api={api}
+        language={language}
+        disabled={busy}
+        onText={(text) => {
+          setNotes((current) => (current.trim() === "" ? text : `${current.trimEnd()}\n\n${text}`));
+          document.getElementById(ids.notes)?.focus();
+        }}
+      />
 
       <label htmlFor={ids.notes}>Your notes</label>
       <textarea

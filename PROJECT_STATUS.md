@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 3 of 6 done)* |
-| **Last completed task** | Phase 7, Task 3 — OCR engine interface, Gemini vision, review flags |
-| **Next task** | Phase 7, Task 4 — review/correction UI → notes → lesson |
+| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 4 of 6 done)* |
+| **Last completed task** | Phase 7, Task 4 — photo review screen |
+| **Next task** | Phase 7, Task 5 — mic recording, `ISTTEngine`, editable transcript → question |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 7, Task 4 — Photo Review Screen
+
+- **Done:** on the input page, "Or add a photo of a page" (camera on phones): checks type/size in the browser, uploads, reads with the chosen language and the phone's rotation, then a review panel shows the photo and each block in an editable box. Highlighted blocks (low confidence, uncertain, every equation) must be checked or edited before **Use this text** is enabled; parts can be removed (undo). Confirmed text is added to the notes box (equations as `$$…$$`), the notes box gets focus, and the photo is deleted from the server (also on discard, on failure and when the page is left). Notice that photos may go to Google when a Gemini key is used.
+- **Checked:** 176 frontend unit tests (client parsing, review rules, upload flow, cleanup); 11 Playwright tests incl. the photo journey (axe scan with the panel open, light scheme), the not-a-photo refusal and "photo gone from server"; bundle check. The check caught a real slip: my error message named a backend variable (`GEMINI_API_KEY`) and the bundle guard failed it; reworded.
+- **Not verified:** real photos/handwriting (mock reader only); the review panel in dark mode and at 360 px (axe/layout cover the form, not the open panel); Firefox/Safari; deletion if the browser is closed abruptly (the server keeps the photo until deleted or the cap is hit — a cleanup of old photos is not built).
 
 ### Phase 7, Task 3 — OCR Engine and Review Flags
 

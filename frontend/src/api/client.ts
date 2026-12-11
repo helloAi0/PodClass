@@ -1,6 +1,11 @@
 import type {
+  ImageInfo,
+  OcrBlock,
+  OcrKind,
+  OcrResult,
   CreateLessonRequest,
   CreatedLesson,
+  Language,
   Lesson,
   LessonError,
   LessonStatus,
@@ -70,6 +75,57 @@ function parseLessonError(value: unknown): LessonError | null {
     bad("lesson error");
   }
   return { code: value["code"], message: value["message"] };
+}
+
+const IMAGE_ID = /^img_[0-9a-f]{16}$/;
+const OCR_KINDS: readonly string[] = ["text", "heading", "math", "code", "list"];
+
+export function parseImageInfo(value: unknown): ImageInfo {
+  if (
+    !isObject(value) ||
+    typeof value["id"] !== "string" ||
+    !IMAGE_ID.test(value["id"]) ||
+    typeof value["width"] !== "number" ||
+    typeof value["height"] !== "number"
+  ) {
+    bad("image upload");
+  }
+  const o = value["exif_orientation"];
+  return {
+    id: value["id"],
+    width: value["width"],
+    height: value["height"],
+    exif_orientation: typeof o === "number" && Number.isInteger(o) && o >= 1 && o <= 8 ? o : 1,
+  };
+}
+
+export function parseOcr(value: unknown): OcrResult {
+  if (
+    !isObject(value) ||
+    typeof value["image"] !== "string" ||
+    typeof value["engine"] !== "string" ||
+    !Array.isArray(value["blocks"])
+  ) {
+    bad("text reading");
+  }
+  const blocks: OcrBlock[] = value["blocks"].map((b: unknown) => {
+    if (!isObject(b) || typeof b["text"] !== "string" || typeof b["kind"] !== "string") bad("text block");
+    const kind = (OCR_KINDS.includes(b["kind"]) ? b["kind"] : "text") as OcrKind;
+    const c = b["confidence"];
+    // Anything unflagged by the server stays unflagged; a missing confidence is shown as unknown (0), never as high.
+    return {
+      kind,
+      text: b["text"],
+      confidence: typeof c === "number" && c >= 0 && c <= 1 ? c : 0,
+      needs_review: b["needs_review"] === true || kind === "math" || typeof b["needs_review"] !== "boolean",
+    };
+  });
+  return {
+    image: value["image"],
+    engine: value["engine"],
+    needs_review_count: blocks.filter((b) => b.needs_review).length,
+    blocks,
+  };
 }
 
 export function parseVoices(value: unknown): VoiceList {
@@ -239,6 +295,14 @@ export interface ApiClient {
   tutorAsk(id: string, question: string, style: AnswerStyle, signal?: AbortSignal): Promise<TutorSnapshot>;
   /** Continue the lesson; the reply's `resume_at` is where. */
   tutorResume(id: string, signal?: AbortSignal): Promise<TutorSnapshot>;
+  /** Sends a photo (JPEG or PNG). The server removes location and camera data and keeps only the picture. */
+  uploadImage(photo: Blob, signal?: AbortSignal): Promise<ImageInfo>;
+  /** Reads the text in an uploaded photo. The result is a suggestion for the student to check. */
+  readImage(id: string, options?: { language?: Language; orientation?: number }, signal?: AbortSignal): Promise<OcrResult>;
+  /** Removes an uploaded photo (the same answer whether or not it was still there). */
+  deleteImage(id: string, signal?: AbortSignal): Promise<void>;
+  /** Address of an uploaded photo for an <img>, or null when the id is not one of ours. */
+  imageUrl(id: string): string | null;
   /** URL of the SSE stream (EventSource cannot send headers, so this is a plain URL). */
   eventsUrl(id: string): string;
   /**
@@ -337,6 +401,34 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     async tutorResume(id, signal) {
       return parseTutor(await request(`${tutorPath(id)}/resume`, { method: "POST", ...(signal ? { signal } : {}) }));
     },
+    async uploadImage(photo, signal) {
+      return parseImageInfo(
+        await request("/api/v1/images", {
+          method: "POST",
+          headers: { "Content-Type": photo.type },
+          body: photo,
+          ...(signal ? { signal } : {}),
+        }),
+      );
+    },
+    async readImage(id, options = {}, signal) {
+      if (!IMAGE_ID.test(id)) bad("image id");
+      const query =
+        options.orientation !== undefined && options.orientation >= 1 && options.orientation <= 8
+          ? `?orientation=${Math.trunc(options.orientation)}`
+          : "";
+      return parseOcr(
+        await request(`/api/v1/images/${id}/ocr${query}`, {
+          ...json(options.language !== undefined ? { language: options.language } : {}),
+          ...(signal ? { signal } : {}),
+        }),
+      );
+    },
+    async deleteImage(id, signal) {
+      if (!IMAGE_ID.test(id)) bad("image id");
+      await request(`/api/v1/images/${id}`, { method: "DELETE", ...(signal ? { signal } : {}) });
+    },
+    imageUrl: (id) => (IMAGE_ID.test(id) ? `${base}/api/v1/images/${id}` : null),
     eventsUrl: (id) => `${base}/api/v1/lessons/${encodeURIComponent(id)}/events`,
     audioUrl: (path) => (path !== null && AUDIO_PATH.test(path) ? base + path : null),
   };

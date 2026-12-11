@@ -103,6 +103,9 @@ const error = (res, status, code, message) => send(res, status, { error: { code,
 
 // ---- Tutor (API_SPECIFICATION.md, section 2b): a small copy of the real state machine ---------
 const ANSWER_MS = Number(process.env.MOCK_ANSWER_MS ?? 900);
+const images = new Map(); // id -> { bytes, type }
+const ocrCalls = [];
+
 const VOICES = [
   { id: "en-maya", name: "Maya", language: "en", description: "warm, clear", available: true },
   { id: "hi-asha", name: "Asha", language: "hi", description: "calm, unhurried", available: true },
@@ -276,6 +279,52 @@ const server = createServer((req, res) => {
     req.on("close", () => clearInterval(tick));
     return;
   }
+
+  // ---- photos (Phase 7): the same rules as the real server, in miniature ----
+  if (req.method === "POST" && path === "/api/v1/images") {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const bytes = Buffer.concat(chunks);
+      const jpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      const png = bytes.length > 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+      if (!jpeg && !png) return error(res, 400, "invalid_argument", "This is not a JPEG or PNG image.");
+      const id = "img_" + randomBytes(8).toString("hex");
+      images.set(id, { bytes, type: jpeg ? "image/jpeg" : "image/png" });
+      send(res, 201, { id, format: jpeg ? "jpeg" : "png", width: 640, height: 480, bytes: bytes.length, exif_orientation: 6, removed_bytes: 0, links: { self: `/api/v1/images/${id}` } });
+    });
+    return;
+  }
+  if ((match = /^\/api\/v1\/images\/(img_[0-9a-f]{16})(\/ocr)?$/.exec(path))) {
+    const id = match[1];
+    if (match[2] && req.method === "POST") {
+      req.resume();
+      if (!images.has(id)) return error(res, 404, "not_found", "no such image");
+      ocrCalls.push({ id, query: url.search });
+      return send(res, 200, {
+        image: id,
+        engine: "mock",
+        needs_review_count: 2,
+        blocks: [
+          { kind: "text", text: "Newton's second law", confidence: 0.97, needs_review: false },
+          { kind: "text", text: "Force equals mass tines acceleration", confidence: 0.5, needs_review: true },
+          { kind: "math", text: "F = m a", confidence: 1, needs_review: true },
+        ],
+      });
+    }
+    if (!match[2] && req.method === "GET") {
+      const image = images.get(id);
+      if (!image) return error(res, 404, "not_found", "no such image");
+      res.writeHead(200, { "Content-Type": image.type, "Cache-Control": "no-store" });
+      return res.end(image.bytes);
+    }
+    if (!match[2] && req.method === "DELETE") {
+      images.delete(id);
+      res.writeHead(204);
+      return res.end();
+    }
+  }
+  if (req.method === "GET" && path === "/__test/images") return send(res, 200, { stored: images.size, ocr_calls: ocrCalls });
 
   if (req.method === "GET" && path === "/api/v1/voices") {
     return send(res, 200, { voices: VOICES, default_voice: DEFAULT_VOICE }, { "Cache-Control": "no-store" });
