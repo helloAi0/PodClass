@@ -37,6 +37,7 @@ public:
     GeminiProvider(GeminiConfig config, std::shared_ptr<IHttpClient> http);
 
     [[nodiscard]] std::string_view name() const noexcept override { return "gemini"; }
+    [[nodiscard]] bool supports_images() const noexcept override { return true; }
     Result<LlmResponse> complete(const LlmRequest& request, std::stop_token token) override;
 
 private:

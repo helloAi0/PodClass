@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <utility>
 
+#include "util/base64.hpp"
+
 namespace podclass::providers::gemini {
 namespace {
 
@@ -63,12 +65,18 @@ int int_or_zero(const json& obj, const char* key) {
 }  // namespace
 
 json build_request_body(const LlmRequest& request) {
+    // Pictures first, then the text, as Google's vision examples do.
+    json parts = json::array();
+    for (const auto& image : request.images) {
+        parts.push_back({{"inlineData", {{"mimeType", image.mime_type}, {"data", util::base64_encode(image.bytes)}}}});
+    }
+    parts.push_back({{"text", request.user_content}});
     json body = {
         // Trusted instructions travel separately from untrusted content: one
         // layer of the prompt-injection defence (SECURITY_AND_PRIVACY.md §5).
         {"systemInstruction", {{"parts", json::array({{{"text", request.system_instruction}}})}}},
         {"contents", json::array({{{"role", "user"},
-                                   {"parts", json::array({{{"text", request.user_content}}})}}})},
+                                   {"parts", std::move(parts)}}})},
         {"generationConfig",
          {{"temperature", request.temperature}, {"maxOutputTokens", request.max_output_tokens}}},
     };

@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 2 of 6 done)* |
-| **Last completed task** | Phase 7, Task 2 — photo upload endpoint and store |
-| **Next task** | Phase 7, Task 3 — `IOCREngine`, Gemini vision, low-confidence flags |
+| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 3 of 6 done)* |
+| **Last completed task** | Phase 7, Task 3 — OCR engine interface, Gemini vision, review flags |
+| **Next task** | Phase 7, Task 4 — review/correction UI → notes → lesson |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 7, Task 3 — OCR Engine and Review Flags
+
+- **Done:** `IOCREngine` (blocks with kind, confidence, `needs_review`, optional box); `LlmOcrEngine` on any vision-capable `ILLMProvider`; images added to `LlmRequest` (Gemini sends `inlineData` before the text; the fallback chain skips text-only models; the OpenAI-compatible adapter refuses images); `POST /api/v1/images/{id}/ocr` (optional `{"language"}` hint and `?orientation=1..8`); Base64 encoder. The model's JSON is untrusted: validated, clamped, missing/absurd confidence counts as *low*, math is always flagged, `[?]` marks are flagged, bad boxes are dropped, oversize blocks cut on a character boundary; the prompt says text inside the picture is data, never an instruction.
+- **Checked:** 20 new tests (402 unit + 26 integration under ASan/UBSan); real server: 404 for unknown image, 503 when no vision model is configured.
+- **Not verified:** **no live Gemini vision call was made** (needs your key; the request field names follow Google's REST docs and are untested against the live API); no printed-page sample set run yet, so the confidence flags' usefulness is unmeasured; Tesseract (offline mode, ADR 0004) is not built; no handwriting/Hindi accuracy numbers; the endpoint answers synchronously (one model call).
 
 ### Phase 7, Task 2 — Photo Upload Endpoint and Store
 

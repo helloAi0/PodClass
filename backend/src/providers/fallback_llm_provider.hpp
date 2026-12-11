@@ -21,6 +21,7 @@ public:
     explicit FallbackLlmProvider(std::vector<std::shared_ptr<ILLMProvider>> chain);
 
     [[nodiscard]] std::string_view name() const noexcept override { return "fallback"; }
+    [[nodiscard]] bool supports_images() const noexcept override;
     Result<LlmResponse> complete(const LlmRequest& request, std::stop_token token) override;
 
     // Name of the provider that answered last (for logs / UI), empty before any success.

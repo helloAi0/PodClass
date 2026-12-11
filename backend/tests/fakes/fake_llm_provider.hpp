@@ -22,6 +22,8 @@ public:
     void push_error(Error error) { scripted_.push_back(std::move(error)); }
 
     [[nodiscard]] std::string_view name() const noexcept override { return "fake"; }
+    [[nodiscard]] bool supports_images() const noexcept override { return sees; }
+    bool sees = false;  // tests of vision features set this
 
     Result<providers::LlmResponse> complete(const providers::LlmRequest& request,
                                             std::stop_token token) override {

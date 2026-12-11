@@ -79,6 +79,9 @@ add_library(podclass_core STATIC
     src/services/image_sanitizer.cpp
     src/storage/image_store.cpp
     src/api/image_routes.cpp
+    src/api/ocr_routes.cpp
+    src/providers/llm_ocr_engine.cpp
+    src/util/base64.cpp
     src/transport/http_server.cpp
     src/util/sha256.cpp
     src/util/ids.cpp
@@ -172,6 +175,7 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/language_check_test.cpp
         tests/unit/image_sanitizer_test.cpp
         tests/unit/image_routes_test.cpp
+        tests/unit/ocr_test.cpp
         tests/unit/answer_prompt_test.cpp
         tests/unit/tutor_repository_test.cpp
         tests/unit/tutor_service_test.cpp

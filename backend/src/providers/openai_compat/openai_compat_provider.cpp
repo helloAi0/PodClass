@@ -145,6 +145,9 @@ Result<LlmResponse> OpenAiCompatProvider::complete(const LlmRequest& request,
     if (token.stop_requested()) {
         return Error{ErrorCode::Cancelled, "cancelled before calling " + config_.provider_name};
     }
+    if (!request.images.empty()) {
+        return Error{ErrorCode::InvalidArgument, config_.provider_name + " cannot read images"};
+    }
     if (config_.require_api_key && config_.api_key.empty()) {
         return Error{ErrorCode::ProviderUnavailable, config_.provider_name + " API key is not set"};
     }

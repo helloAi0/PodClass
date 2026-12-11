@@ -228,3 +228,9 @@ Image upload is section 2c. Voices, STT, podcasts, long-form, authentication and
 - `GET /api/v1/images/{id}` — the cleaned photo (`no-store`). `404` for unknown or malformed ids.
 - `DELETE /api/v1/images/{id}` — `204`, also when already gone.
 - `exif_orientation` (1–8) is reported because the stored file no longer carries it; the image itself is not rotated.
+
+### Reading a photo: `POST /api/v1/images/{id}/ocr`
+
+Optional JSON body `{"language":"en"|"hi"|"hinglish"}` (a hint only) and optional query `?orientation=1..8` (the `exif_orientation` returned by the upload, so a rotated phone photo is read upright).
+`200 {"image","engine","needs_review_count","blocks":[{"kind":"text|heading|math|code|list","text","confidence":0..1,"needs_review":bool,"box":{"x","y","width","height"}?}]}`.
+`confidence` is the model's own estimate, not a calibrated probability. `needs_review` is true for low confidence (< 0.75), anything the reader marked uncertain, `[?]` in the text, and every `math` block. The text is a suggestion: show it to the student for confirmation before it is taught. Errors: `400` bad body, `404` unknown image, `502` the model failed, `503` no vision-capable model configured.

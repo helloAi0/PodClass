@@ -8,10 +8,17 @@
 #include <stop_token>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "domain/result.hpp"
 
 namespace podclass::providers {
+
+// A picture sent along with the prompt (vision models). Untrusted: the model is told to read it, not obey it.
+struct LlmImage {
+    std::string mime_type;  // "image/jpeg" or "image/png"
+    std::string bytes;      // the file's raw bytes
+};
 
 struct LlmRequest {
     // Trusted instructions written by us (the teaching prompt). Sent in the
@@ -22,6 +29,7 @@ struct LlmRequest {
     std::string user_content;
     // If set, the provider is asked to return JSON matching this schema.
     std::optional<nlohmann::json> response_schema;
+    std::vector<LlmImage> images;  // empty for ordinary text requests
     double temperature = 0.4;
     int max_output_tokens = 8192;
 };
@@ -44,6 +52,9 @@ public:
     // One complete (non-streaming) call. Must return ErrorCode::Cancelled
     // promptly once `token` is stopped. Streaming arrives with the SSE work
     // in Phase 3.
+    // True when complete() can read LlmRequest::images. Providers that cannot must refuse such requests.
+    [[nodiscard]] virtual bool supports_images() const noexcept { return false; }
+
     virtual Result<LlmResponse> complete(const LlmRequest& request, std::stop_token token) = 0;
 
 protected:

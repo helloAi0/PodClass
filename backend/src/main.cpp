@@ -18,6 +18,8 @@
 #include "api/lesson_routes.hpp"
 #include "api/tutor_routes.hpp"
 #include "api/image_routes.hpp"
+#include "api/ocr_routes.hpp"
+#include "providers/llm_ocr_engine.hpp"
 #include "api/voice_routes.hpp"
 #include "storage/image_store.hpp"
 #include "app/provider_factory.hpp"
@@ -142,7 +144,11 @@ int main(int argc, char** argv) {
                   << ".\n";
     }
     podclass::api::register_audio_routes(router, audio_store);
-    podclass::api::register_image_routes(router, std::make_shared<podclass::storage::ImageStore>(data_dir / "images"));
+    auto image_store = std::make_shared<podclass::storage::ImageStore>(data_dir / "images");
+    podclass::api::register_image_routes(router, image_store);
+    std::shared_ptr<podclass::providers::IOCREngine> ocr;
+    if (chain.provider->supports_images()) ocr = std::make_shared<podclass::providers::LlmOcrEngine>(chain.provider);
+    podclass::api::register_ocr_routes(router, image_store, ocr);
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
     podclass::transport::HttpServer server(gateway, options);
