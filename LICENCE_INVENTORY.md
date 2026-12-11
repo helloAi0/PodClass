@@ -98,6 +98,7 @@ Key `kokoro-multi-lang-v1.0` = the Kokoro v1.0 package row above. Persona names 
 | :--- | :--- | :--- | :--- | :--- |
 | `en-maya` | Maya | English | `af_heart` (3) | `kokoro-multi-lang-v1.0` |
 | `en-daniel` | Daniel | English | `bm_daniel` (24) | `kokoro-multi-lang-v1.0` |
+| `en-eli` | Eli | English | `am_eric` (13) | `kokoro-multi-lang-v1.0` |
 | `hi-asha` | Asha | Hindi | `hf_alpha` (31) | `kokoro-multi-lang-v1.0` |
 | `hi-meera` | Meera | Hindi | `hf_beta` (32) | `kokoro-multi-lang-v1.0` |
 | `hi-ravi` | Ravi | Hindi | `hm_omega` (33) | `kokoro-multi-lang-v1.0` |

@@ -77,6 +77,8 @@ add_library(podclass_core STATIC
     src/services/voice_preview.cpp
     src/services/language_check.cpp
     src/services/image_sanitizer.cpp
+    src/domain/podcast.cpp
+    src/services/podcast_validator.cpp
     src/storage/image_store.cpp
     src/api/image_routes.cpp
     src/api/ocr_routes.cpp
@@ -179,6 +181,7 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/image_routes_test.cpp
         tests/unit/ocr_test.cpp
         tests/unit/stt_test.cpp
+        tests/unit/podcast_test.cpp
         tests/unit/answer_prompt_test.cpp
         tests/unit/tutor_repository_test.cpp
         tests/unit/tutor_service_test.cpp

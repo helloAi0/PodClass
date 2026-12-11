@@ -4,6 +4,10 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Phase 8 — Podcast Studio (in progress)
+
+- Task 1: podcast domain (presenter / expert / student roles), script validator (spoken words only, no filler, presenter opens and closes), host voice assignment, new `en-eli` voice. 429 unit tests.
+
 ### Phase 7 — Photos and Voice Input (complete, one criterion open)
 
 - Task 6: WER set and first measurement (6.5 %, English only), Phase 7 review.

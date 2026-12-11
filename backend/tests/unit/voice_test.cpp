@@ -59,7 +59,7 @@ TEST(VoiceLibrary, SpeakerNumbersMatchTheModelTable) {
         int speaker;
         const char* model_name;
     };
-    for (const auto& e : {Expect{"en-maya", 3, "af_heart"}, Expect{"en-daniel", 24, "bm_daniel"},
+    for (const auto& e : {Expect{"en-maya", 3, "af_heart"}, Expect{"en-daniel", 24, "bm_daniel"}, Expect{"en-eli", 13, "am_eric"},
                           Expect{"hi-asha", 31, "hf_alpha"}, Expect{"hi-meera", 32, "hf_beta"},
                           Expect{"hi-ravi", 33, "hm_omega"}, Expect{"hi-kabir", 34, "hm_psi"}}) {
         const auto* v = VoiceLibrary::find(e.id);

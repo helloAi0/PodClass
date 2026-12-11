@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(built; one acceptance item open, see review)* |
-| **Last completed task** | Phase 7, Task 6 — WER measurement and review ([PHASE_7_REVIEW](docs/PHASE_7_REVIEW.md)) |
-| **Next task** | Phase 8, Task 1 — see PROJECT_PLAN.md |
+| **Current phase** | Phase 8 — Podcast Generation Studio *(in progress)* |
+| **Last completed task** | Phase 8, Task 1 — podcast domain, script validator, host voices ([notes](docs/learning/phase-8-task-1.md)) |
+| **Next task** | Phase 8, Task 2 — script prompt and generation engine |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
