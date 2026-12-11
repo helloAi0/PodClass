@@ -166,3 +166,15 @@ export interface OcrResult {
   needs_review_count: number;
   blocks: OcrBlock[];
 }
+
+export interface SpeechInput {
+  available: boolean;
+  /** Languages the server can transcribe: "en", "hi". */
+  languages: string[];
+}
+
+export interface Transcript {
+  text: string;
+  language: string;
+  duration_ms: number;
+}

@@ -5,6 +5,8 @@ import type {
   OcrResult,
   CreateLessonRequest,
   CreatedLesson,
+  SpeechInput,
+  Transcript,
   Language,
   Lesson,
   LessonError,
@@ -75,6 +77,17 @@ function parseLessonError(value: unknown): LessonError | null {
     bad("lesson error");
   }
   return { code: value["code"], message: value["message"] };
+}
+
+export function parseSpeechInput(value: unknown): SpeechInput {
+  if (!isObject(value) || typeof value["available"] !== "boolean" || !Array.isArray(value["languages"])) bad("speech input");
+  return { available: value["available"], languages: value["languages"].filter((l): l is string => typeof l === "string") };
+}
+
+export function parseTranscript(value: unknown): Transcript {
+  if (!isObject(value) || typeof value["text"] !== "string" || typeof value["language"] !== "string") bad("transcript");
+  const ms = value["duration_ms"];
+  return { text: value["text"], language: value["language"], duration_ms: typeof ms === "number" ? ms : 0 };
 }
 
 const IMAGE_ID = /^img_[0-9a-f]{16}$/;
@@ -295,6 +308,10 @@ export interface ApiClient {
   tutorAsk(id: string, question: string, style: AnswerStyle, signal?: AbortSignal): Promise<TutorSnapshot>;
   /** Continue the lesson; the reply's `resume_at` is where. */
   tutorResume(id: string, signal?: AbortSignal): Promise<TutorSnapshot>;
+  /** Does this server have speech-to-text, and for which languages? */
+  getSpeechInput(signal?: AbortSignal): Promise<SpeechInput>;
+  /** Turns a 16 kHz mono WAV recording into text. The student checks and edits the words before using them. */
+  transcribe(recording: Blob, language?: "en" | "hi", signal?: AbortSignal): Promise<Transcript>;
   /** Sends a photo (JPEG or PNG). The server removes location and camera data and keeps only the picture. */
   uploadImage(photo: Blob, signal?: AbortSignal): Promise<ImageInfo>;
   /** Reads the text in an uploaded photo. The result is a suggestion for the student to check. */
@@ -400,6 +417,19 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     },
     async tutorResume(id, signal) {
       return parseTutor(await request(`${tutorPath(id)}/resume`, { method: "POST", ...(signal ? { signal } : {}) }));
+    },
+    async getSpeechInput(signal) {
+      return parseSpeechInput(await request("/api/v1/stt", signal ? { signal } : {}));
+    },
+    async transcribe(recording, language, signal) {
+      return parseTranscript(
+        await request(`/api/v1/stt${language ? `?language=${language}` : ""}`, {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: recording,
+          ...(signal ? { signal } : {}),
+        }),
+      );
     },
     async uploadImage(photo, signal) {
       return parseImageInfo(

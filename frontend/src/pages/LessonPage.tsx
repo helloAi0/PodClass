@@ -9,6 +9,7 @@ import { usePlayer, type AudioFactory } from "../player/usePlayer";
 import { RichText } from "../rich/RichText";
 import type { LessonStore } from "../storage/store";
 import { TutorPanel } from "../tutor/TutorPanel";
+import type { RecorderDeps } from "../voice/useRecorder";
 import { useTutor } from "../tutor/useTutor";
 
 const STATUS_TEXT: Record<LessonStatus, string> = {
@@ -85,11 +86,13 @@ export interface LessonPageProps {
   onNew: () => void;
   createEventSource?: EventSourceFactory;
   createAudio?: AudioFactory;
+  /** Tests give a scripted microphone. */
+  recorder?: RecorderDeps;
   /** What the browser remembers (recent lessons, playback position). */
   store: LessonStore;
 }
 
-export function LessonPage({ api, lessonId, onNew, createEventSource, createAudio, store }: LessonPageProps) {
+export function LessonPage({ api, lessonId, onNew, createEventSource, createAudio, recorder, store }: LessonPageProps) {
   const { lesson, connection, loadError, notFound } = useLesson(api, lessonId, createEventSource);
   const segments = lesson?.segments ?? NO_SEGMENTS;
   const { state: player, controller } = usePlayer(api, segments, lesson !== null && lesson.status !== "generating", createAudio);
@@ -235,6 +238,8 @@ export function LessonPage({ api, lessonId, onNew, createEventSource, createAudi
           lessonPlaying={player.status === "playing" || player.status === "loading"}
           onResume={() => void resumeLesson()}
           onCancelAnswer={cancelAnswer}
+          language={lesson.language === "hi" || lesson.language === "hinglish" ? lesson.language : "en"}
+          {...(recorder ? { recorder } : {})}
           {...(createAudio ? { createAudio } : {})}
         />
       )}

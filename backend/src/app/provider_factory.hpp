@@ -10,6 +10,7 @@
 #include "domain/result.hpp"
 #include "providers/http_client.hpp"
 #include "providers/llm_provider.hpp"
+#include "providers/stt_engine.hpp"
 #include "providers/tts_engine.hpp"
 
 namespace podclass::app {
@@ -32,5 +33,8 @@ struct LlmChain {
 // (build option, model folder, lexicon).
 [[nodiscard]] Result<std::unique_ptr<providers::ITTSEngine>> make_tts(
     const config::Settings& settings);
+
+// Offline speech-to-text (sherpa-onnx Whisper). Errors say what is missing.
+[[nodiscard]] Result<std::unique_ptr<providers::ISTTEngine>> make_stt(const config::Settings& settings);
 
 }  // namespace podclass::app

@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 4 of 6 done)* |
-| **Last completed task** | Phase 7, Task 4 — photo review screen |
-| **Next task** | Phase 7, Task 5 — mic recording, `ISTTEngine`, editable transcript → question |
+| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 5 of 6 done)* |
+| **Last completed task** | Phase 7, Task 5 — spoken questions (speech-to-text) |
+| **Next task** | Phase 7, Task 6 — word-error-rate measurement and Phase 7 review |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 7, Task 5 — Spoken Questions (Speech-to-Text)
+
+- **Done:** `ISTTEngine`; `SherpaSttEngine` (offline Whisper via sherpa-onnx, model folder `PODCLASS_STT_MODEL_DIR`, English-only models detected by `.en`); strict WAV reader (16 kHz, mono, 16-bit, ≤ 60 s, chunk sizes checked); `GET/POST /api/v1/stt` (503 without a model, language hints checked, audio never stored); browser recorder (microphone → 16 kHz WAV in the browser, no audio decoder needed on the server, visible "Recording" indicator, microphone released on stop/cancel/leave, ≤ 30 s, too-short and silent recordings caught); **Speak your question** button in the tutor panel, hidden when the server has no speech-to-text; the transcript only fills the question box — the student checks/edits it and presses Ask.
+- **Checked:** backend 412 unit + 26 integration under ASan/UBSan (WAV truncation sweep, route tests); real server with the real Whisper tiny.en model on two human-read LibriSpeech clips (6.6 s and 16.7 s of audio): both transcribed correctly in 0.7 s and 1.3 s on this CPU; 8 kHz, junk and Hindi-hint requests refused with clear errors; frontend 194 unit tests; 12 Playwright tests incl. a spoken-question journey with Chromium's fake microphone (real AudioContext, resampling, WAV upload, edit, ask) and axe scans while idle and while recording.
+- **Not verified / deviations:** English only so far — **no Hindi or Hinglish speech tested** (needs a multilingual Whisper model; accuracy unmeasured); ADR 0003's default (Groq cloud Whisper) is **not built** — this task used the offline engine because it is the one I can test; no real microphone, headset or phone tried; background noise, accents and technical terms untested; `ScriptProcessorNode` is deprecated (works in all current browsers; AudioWorklet is a later swap); no voice-activity "speak to interrupt" yet (the student presses the button); Windows run of the STT build untested.
 
 ### Phase 7, Task 4 — Photo Review Screen
 

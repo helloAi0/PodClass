@@ -6,6 +6,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ### Phase 7 — Photos and Voice Input (in progress)
 
+- Task 5: spoken questions: `/api/v1/stt`, offline Whisper engine, browser recorder, editable transcript. 412 backend / 194 frontend unit tests, 12 e2e.
 - Task 4: photo review screen (check highlighted parts before use, photo deleted after). 176 frontend unit, 11 e2e tests.
 - Task 3: OCR engine (Gemini vision), review flags, `POST /api/v1/images/{id}/ocr`, images in LLM requests. 402 unit tests; no live vision call yet.
 - Task 2: photo upload endpoint (POST/GET/DELETE /api/v1/images), random-name store, per-route body limit. 382 unit tests.

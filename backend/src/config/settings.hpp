@@ -42,6 +42,7 @@ struct Settings {
     std::string local_llm_url;  // PODCLASS_LOCAL_LLM_URL, e.g. http://127.0.0.1:8080/v1 (optional)
     std::string local_llm_model;    // PODCLASS_LOCAL_LLM_MODEL (optional)                //
                                     // PODCLASS_GEMINI_MODEL (default below)
+    std::string stt_model_dir;      // PODCLASS_STT_MODEL_DIR: unpacked sherpa-onnx Whisper folder (optional)
     std::string tts_model_dir;      // PODCLASS_TTS_MODEL_DIR: unpacked kokoro folder (optional)
     std::string data_dir = "data";  // PODCLASS_DATA_DIR: database + audio files (server)
     std::string tts_lexicon;        // PODCLASS_TTS_LEXICON: lexicon file (optional)

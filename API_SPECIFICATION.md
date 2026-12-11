@@ -229,6 +229,11 @@ Image upload is section 2c. Voices, STT, podcasts, long-form, authentication and
 - `DELETE /api/v1/images/{id}` — `204`, also when already gone.
 - `exif_orientation` (1–8) is reported because the stored file no longer carries it; the image itself is not rotated.
 
+### Spoken questions: `/api/v1/stt`
+
+- `GET /api/v1/stt` → `{"available":bool,"languages":["en","hi"]}`; the app shows the microphone only when available.
+- `POST /api/v1/stt[?language=en|hi]` — body is a WAV file (`Content-Type: audio/wav`): **16 kHz, mono, 16-bit PCM, at most 60 s** (the web app encodes this itself). `200 {"text","language","duration_ms","engine"}`; `text` may be empty when nothing was understood. Errors: `400` wrong WAV shape/too long/unsupported language, `413`, `415`, `502` engine failed, `503` no speech-to-text model installed. The audio is processed in memory and not stored.
+
 ### Reading a photo: `POST /api/v1/images/{id}/ocr`
 
 Optional JSON body `{"language":"en"|"hi"|"hinglish"}` (a hint only) and optional query `?orientation=1..8` (the `exif_orientation` returned by the upload, so a rotated phone photo is read upright).

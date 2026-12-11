@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Language } from "../api/types";
+import { SpeakButton } from "../voice/SpeakButton";
+import type { RecorderDeps } from "../voice/useRecorder";
 import type { ApiClient } from "../api/client";
 import { MAX_QUESTION_BYTES, type AnswerStyle, type Segment, type TutorAnswer, type TutorSnapshot } from "../api/types";
 import type { AudioFactory } from "../player/usePlayer";
@@ -117,10 +120,14 @@ export interface TutorPanelProps {
   /** Called to cancel a running answer (the same as interrupting again). */
   onCancelAnswer: () => void;
   createAudio?: AudioFactory;
+  /** The lesson's language, so speech is read in it. */
+  language?: Language;
+  /** Tests give a scripted microphone. */
+  recorder?: RecorderDeps;
 }
 
 /** Everything the student sees about the tutor: the question box, quick actions, answers, Resume. */
-export function TutorPanel({ api, snapshot, tutor, aboutLabel, lessonPlaying, onResume, onCancelAnswer, createAudio }: TutorPanelProps) {
+export function TutorPanel({ api, snapshot, tutor, aboutLabel, lessonPlaying, onResume, onCancelAnswer, createAudio, language = "en", recorder }: TutorPanelProps) {
   const [question, setQuestion] = useState("");
   const [askAfterLesson, setAskAfterLesson] = useState(false);
   const textarea = useRef<HTMLTextAreaElement | null>(null);
@@ -196,6 +203,16 @@ export function TutorPanel({ api, snapshot, tutor, aboutLabel, lessonPlaying, on
                   Ask
                 </button>
               </div>
+              <SpeakButton
+                api={api}
+                language={language}
+                disabled={!canAsk}
+                {...(recorder ? { recorder } : {})}
+                onText={(text) => {
+                  setQuestion((current) => (current.trim() === "" ? text : `${current.trimEnd()} ${text}`));
+                  textarea.current?.focus({ preventScroll: true });
+                }}
+              />
               <div className="row quick" role="group" aria-label="Quick questions">
                 {QUICK_ACTIONS.map((q) => (
                   <button key={q.style} disabled={!canAsk || tooLong} onClick={() => send(q.style)}>

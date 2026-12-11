@@ -105,6 +105,7 @@ const error = (res, status, code, message) => send(res, status, { error: { code,
 const ANSWER_MS = Number(process.env.MOCK_ANSWER_MS ?? 900);
 const images = new Map(); // id -> { bytes, type }
 const ocrCalls = [];
+const sttCalls = [];
 
 const VOICES = [
   { id: "en-maya", name: "Maya", language: "en", description: "warm, clear", available: true },
@@ -324,6 +325,22 @@ const server = createServer((req, res) => {
       return res.end();
     }
   }
+  // ---- speech to text (Phase 7): checks the WAV shape like the real server, answers with fixed words ----
+  if (req.method === "GET" && path === "/api/v1/stt") return send(res, 200, { available: true, languages: ["en", "hi"] });
+  if (req.method === "POST" && path === "/api/v1/stt") {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const b = Buffer.concat(chunks);
+      const ok = b.length > 44 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WAVE" && b.readUInt16LE(20) === 1 && b.readUInt16LE(22) === 1 && b.readUInt32LE(24) === 16000 && b.readUInt16LE(34) === 16;
+      if (!ok) return error(res, 400, "invalid_argument", "The recording must be 16-bit PCM WAV, mono, 16000 Hz.");
+      const seconds = (b.length - 44) / 32000;
+      sttCalls.push({ seconds, query: url.search, contentType: req.headers["content-type"] });
+      send(res, 200, { text: "why does the current double", language: "en", duration_ms: Math.round(seconds * 1000), engine: "mock" });
+    });
+    return;
+  }
+  if (req.method === "GET" && path === "/__test/stt") return send(res, 200, { calls: sttCalls });
   if (req.method === "GET" && path === "/__test/images") return send(res, 200, { stored: images.size, ocr_calls: ocrCalls });
 
   if (req.method === "GET" && path === "/api/v1/voices") {

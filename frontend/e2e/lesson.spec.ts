@@ -167,6 +167,39 @@ test.describe("the whole journey", () => {
     await expect(page.getByLabel("Voice")).toHaveValue("hi-asha");
   });
 
+  test("speak a question: the words appear in the question box, can be edited, and are asked", async ({ page, request }) => {
+    await createLesson(page);
+    await expect(page.getByText("Lesson ready")).toBeVisible();
+    await page.getByRole("button", { name: "Listen to the lesson" }).click();
+    await expect(page.getByLabel("Position in this part")).toHaveAttribute("aria-valuetext", /^0:0[1-9] of /, { timeout: 10_000 });
+    await page.getByRole("button", { name: "Interrupt and ask a question" }).click();
+
+    const idle = await new AxeBuilder({ page }).analyze();
+    expect(idle.violations.map((v) => v.id)).toEqual([]);
+    await page.getByRole("button", { name: /Speak your question/ }).click();
+    await expect(page.getByText(/Recording/)).toBeVisible(); // the visible "microphone is on" signal
+    const recording = await new AxeBuilder({ page }).analyze();
+    expect(recording.violations.map((v) => v.id)).toEqual([]);
+    await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: /Stop and use/ }).click();
+
+    const box = page.getByLabel("Your question");
+    await expect(box).toHaveValue("why does the current double");
+    await expect(page.getByText(/Check the words/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Speak your question/ })).toBeVisible(); // back to idle, microphone released
+
+    const state = await (await request.get("http://127.0.0.1:18181/__test/stt")).json();
+    expect(state.calls).toHaveLength(1);
+    expect(state.calls[0].seconds).toBeGreaterThan(1); // about 1.5 s of audio, resampled to 16 kHz in the browser
+    expect(state.calls[0].contentType).toBe("audio/wav");
+    expect(state.calls[0].query).toBe("?language=en");
+
+    // Nothing is asked until the student presses Ask; they can fix the words first.
+    await box.fill("why does the current double when voltage doubles?");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    await expect(page.getByText("why does the current double when voltage doubles?").first()).toBeVisible();
+  });
+
   test("photo of notes: read, check the highlighted parts, use the text, and the photo is deleted", async ({ page, request }) => {
     await page.goto("/");
     const fakeJpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("not really a photo")]);

@@ -8,6 +8,7 @@
 #include "transport/https_client.hpp"
 
 #ifdef PODCLASS_WITH_SHERPA
+#include "providers/sherpa/sherpa_stt_engine.hpp"
 #include "providers/sherpa/sherpa_tts_engine.hpp"
 #endif
 
@@ -82,6 +83,20 @@ Result<std::unique_ptr<providers::ITTSEngine>> make_tts(const config::Settings& 
     return Error{ErrorCode::InvalidArgument,
                  "this build has no speech engine. Rebuild with -DPODCLASS_WITH_SHERPA=ON "
                  "-DSHERPA_ONNX_ROOT=<folder> (see docs/learning/phase-2-task-5.md)."};
+#endif
+}
+
+Result<std::unique_ptr<providers::ISTTEngine>> make_stt(const config::Settings& settings) {
+#ifdef PODCLASS_WITH_SHERPA
+    if (settings.stt_model_dir.empty()) {
+        return Error{ErrorCode::InvalidArgument, "PODCLASS_STT_MODEL_DIR is not set"};
+    }
+    providers::SherpaSttConfig config;
+    config.model_dir = settings.stt_model_dir;
+    return providers::make_sherpa_stt_engine(config);
+#else
+    (void)settings;
+    return Error{ErrorCode::InvalidArgument, "this build has no speech engine (rebuild with -DPODCLASS_WITH_SHERPA=ON)"};
 #endif
 }
 

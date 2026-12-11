@@ -19,6 +19,7 @@
 #include "api/tutor_routes.hpp"
 #include "api/image_routes.hpp"
 #include "api/ocr_routes.hpp"
+#include "api/stt_routes.hpp"
 #include "providers/llm_ocr_engine.hpp"
 #include "api/voice_routes.hpp"
 #include "storage/image_store.hpp"
@@ -113,6 +114,16 @@ int main(int argc, char** argv) {
         }
         voice = std::move(tts).value();
     }
+    std::shared_ptr<podclass::providers::ISTTEngine> listener;
+    if (!settings.stt_model_dir.empty()) {
+        auto stt = podclass::app::make_stt(settings);
+        if (!stt) {
+            std::cerr << "error: " << stt.error().message << '\n';
+            return 2;
+        }
+        listener = std::move(stt).value();
+        std::cout << "Listening: speech-to-text on (" << listener->name() << (listener->can_hear("hi") ? ", English and Hindi" : ", English only") << ").\n";
+    }
     auto hub = std::make_shared<podclass::services::EventHub>();
     auto service = std::make_shared<podclass::services::LessonService>(
         lessons, audio_store, chain.provider, voice, podclass::services::LessonServiceOptions{},
@@ -149,6 +160,7 @@ int main(int argc, char** argv) {
     std::shared_ptr<podclass::providers::IOCREngine> ocr;
     if (chain.provider->supports_images()) ocr = std::make_shared<podclass::providers::LlmOcrEngine>(chain.provider);
     podclass::api::register_ocr_routes(router, image_store, ocr);
+    podclass::api::register_stt_routes(router, listener);
     auto gateway = std::make_shared<podclass::api::ApiGateway>(std::move(router),
                                                                podclass::api::GatewayOptions{});
     podclass::transport::HttpServer server(gateway, options);

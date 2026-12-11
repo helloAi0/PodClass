@@ -133,3 +133,8 @@ h2 { font-size: 1.15rem; margin: 0 0 8px; }
 .photo-block-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-top: 0.25rem; }
 .photo-block .check { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 44px; }
 .photo-review-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+
+/* Speaking a question */
+.speak { margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.speak p { flex-basis: 100%; margin: 0; }
+.recording-indicator { color: var(--error); font-weight: 600; }

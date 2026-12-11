@@ -137,6 +137,7 @@ Settings load_settings(const EnvLookup& env) {
     s.groq_model = non_empty(env, "PODCLASS_GROQ_MODEL").value_or(std::string(kDefaultGroqModel));
     s.local_llm_url = non_empty(env, "PODCLASS_LOCAL_LLM_URL").value_or("");
     s.local_llm_model = non_empty(env, "PODCLASS_LOCAL_LLM_MODEL").value_or("local");
+    s.stt_model_dir = non_empty(env, "PODCLASS_STT_MODEL_DIR").value_or("");
     s.tts_model_dir = non_empty(env, "PODCLASS_TTS_MODEL_DIR").value_or("");
     s.data_dir = non_empty(env, "PODCLASS_DATA_DIR").value_or("data");
     s.tts_lexicon = non_empty(env, "PODCLASS_TTS_LEXICON").value_or("");

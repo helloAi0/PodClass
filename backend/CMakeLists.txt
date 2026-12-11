@@ -80,6 +80,8 @@ add_library(podclass_core STATIC
     src/storage/image_store.cpp
     src/api/image_routes.cpp
     src/api/ocr_routes.cpp
+    src/api/stt_routes.cpp
+    src/audio/wav_reader.cpp
     src/providers/llm_ocr_engine.cpp
     src/util/base64.cpp
     src/transport/http_server.cpp
@@ -130,7 +132,7 @@ if(PODCLASS_WITH_SHERPA)
         message(FATAL_ERROR "PODCLASS_WITH_SHERPA=ON needs -DSHERPA_ONNX_ROOT=<unpacked prebuilt>")
     endif()
     find_library(SHERPA_C_API sherpa-onnx-c-api PATHS ${SHERPA_ONNX_ROOT}/lib NO_DEFAULT_PATH REQUIRED)
-    add_library(podclass_sherpa STATIC src/providers/sherpa/sherpa_tts_engine.cpp)
+    add_library(podclass_sherpa STATIC src/providers/sherpa/sherpa_tts_engine.cpp src/providers/sherpa/sherpa_stt_engine.cpp)
     target_include_directories(podclass_sherpa SYSTEM PRIVATE ${SHERPA_ONNX_ROOT}/include)
     target_link_libraries(podclass_sherpa PUBLIC podclass_core PRIVATE podclass_warnings ${SHERPA_C_API})
     target_compile_definitions(podclass_core PUBLIC PODCLASS_WITH_SHERPA=1)
@@ -176,6 +178,7 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/image_sanitizer_test.cpp
         tests/unit/image_routes_test.cpp
         tests/unit/ocr_test.cpp
+        tests/unit/stt_test.cpp
         tests/unit/answer_prompt_test.cpp
         tests/unit/tutor_repository_test.cpp
         tests/unit/tutor_service_test.cpp

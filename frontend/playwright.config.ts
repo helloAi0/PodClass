@@ -18,7 +18,9 @@ export default defineConfig({
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: external ?? `http://127.0.0.1:${APP_PORT}`,
-    launchOptions: { args: ["--mute-audio"] },
+    // A fake microphone (a steady beep) so the recording path can run without hardware or a permission prompt.
+    launchOptions: { args: ["--mute-audio", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+    permissions: ["microphone"],
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
