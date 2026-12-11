@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(in progress, Task 5 of 6 done)* |
-| **Last completed task** | Phase 7, Task 5 — spoken questions (speech-to-text) |
-| **Next task** | Phase 7, Task 6 — word-error-rate measurement and Phase 7 review |
+| **Current phase** | Phase 7 — Photo-to-Notes (OCR) & Voice Input (STT) *(built; one acceptance item open, see review)* |
+| **Last completed task** | Phase 7, Task 6 — WER measurement and review ([PHASE_7_REVIEW](docs/PHASE_7_REVIEW.md)) |
+| **Next task** | Phase 8, Task 1 — see PROJECT_PLAN.md |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---
@@ -49,6 +49,12 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | 5 | Web settings: language and voice, preview | next |
 | 6 | 5-lesson Hindi sample + native-speaker rating protocol (the rating itself is yours) | |
 | 7 | Phase 6 review and sign-off | |
+
+### Phase 7, Task 6 — Word Error Rate and Review
+
+- **Done:** fixed question set + tools (`docs/stt-sample/`); first measurement with Whisper `tiny.en`: **6.5 % WER overall** (38 files, 336 words): synthetic clean 4.4 %, noisy 12.2 %, two human clips 4.5 %; 7–11× faster than real time on 2 CPU threads. `docs/PHASE_7_REVIEW.md` written; 4 of 5 acceptance items ticked, the real-OCR item left open.
+- **Finding:** names and technical terms get dropped ("Ohm's law" → "law"); the editable transcript is the safeguard.
+- **Limits:** tiny, mostly synthetic, English only; no Hindi; numerals/spelling variants counted as errors.
 
 ### Phase 7, Task 5 — Spoken Questions (Speech-to-Text)
 

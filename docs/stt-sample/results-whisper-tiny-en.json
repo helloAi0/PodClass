@@ -1,0 +1,334 @@
+{
+ "groups": {
+  "synthetic, voice Maya": {
+   "errors": 4,
+   "words": 90,
+   "audio_seconds": 25.944999999999997,
+   "work_seconds": 3.555497169494629
+  },
+  "synthetic, voice Daniel": {
+   "errors": 4,
+   "words": 90,
+   "audio_seconds": 29.218999999999994,
+   "work_seconds": 3.259720802307129
+  },
+  "synthetic, Maya + noise (10 dB)": {
+   "errors": 11,
+   "words": 90,
+   "audio_seconds": 25.944999999999997,
+   "work_seconds": 3.298184871673584
+  },
+  "human reading (LibriSpeech)": {
+   "errors": 3,
+   "words": 66,
+   "audio_seconds": 23.34,
+   "work_seconds": 2.1862924098968506
+  }
+ },
+ "rows": [
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q01-maya.wav",
+   "errors": 1,
+   "ref_words": 4,
+   "reference": "what is ohm's law",
+   "heard": "What is law?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q01-daniel.wav",
+   "errors": 1,
+   "ref_words": 4,
+   "reference": "what is ohm's law",
+   "heard": "What is law?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q01-maya-noisy.wav",
+   "errors": 2,
+   "ref_words": 4,
+   "reference": "what is ohm's law",
+   "heard": "What is love?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q02-maya.wav",
+   "errors": 0,
+   "ref_words": 9,
+   "reference": "why does the current double when the voltage doubles",
+   "heard": "Why does the current double when the voltage doubles?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q02-daniel.wav",
+   "errors": 0,
+   "ref_words": 9,
+   "reference": "why does the current double when the voltage doubles",
+   "heard": "Why does the current double when the voltage doubles?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q02-maya-noisy.wav",
+   "errors": 0,
+   "ref_words": 9,
+   "reference": "why does the current double when the voltage doubles",
+   "heard": "Why does the current double when the voltage doubles?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q03-maya.wav",
+   "errors": 0,
+   "ref_words": 5,
+   "reference": "explain photosynthesis again more slowly",
+   "heard": "Explain photosynthesis again more slowly."
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q03-daniel.wav",
+   "errors": 0,
+   "ref_words": 5,
+   "reference": "explain photosynthesis again more slowly",
+   "heard": "Explain photosynthesis again more slowly."
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q03-maya-noisy.wav",
+   "errors": 0,
+   "ref_words": 5,
+   "reference": "explain photosynthesis again more slowly",
+   "heard": "Explain photosynthesis again more slowly."
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q04-maya.wav",
+   "errors": 1,
+   "ref_words": 9,
+   "reference": "what does the chloroplast do in a plant cell",
+   "heard": "What does the chloroplasts do in a plant cell?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q04-daniel.wav",
+   "errors": 1,
+   "ref_words": 9,
+   "reference": "what does the chloroplast do in a plant cell",
+   "heard": "What does the chloroplasts do in a plant cell?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q04-maya-noisy.wav",
+   "errors": 2,
+   "ref_words": 9,
+   "reference": "what does the chloroplast do in a plant cell",
+   "heard": "What does the quarter-plus do in a plant cell?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q05-maya.wav",
+   "errors": 0,
+   "ref_words": 8,
+   "reference": "what is the time complexity of binary search",
+   "heard": "What is the time complexity of binary search?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q05-daniel.wav",
+   "errors": 0,
+   "ref_words": 8,
+   "reference": "what is the time complexity of binary search",
+   "heard": "What is the time complexity of binary search?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q05-maya-noisy.wav",
+   "errors": 0,
+   "ref_words": 8,
+   "reference": "what is the time complexity of binary search",
+   "heard": "What is the time complexity of binary search?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q06-maya.wav",
+   "errors": 1,
+   "ref_words": 10,
+   "reference": "can you give me an example of newton's second law",
+   "heard": "Can you give me an example of second law?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q06-daniel.wav",
+   "errors": 1,
+   "ref_words": 10,
+   "reference": "can you give me an example of newton's second law",
+   "heard": "Can you give me an example of second law?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q06-maya-noisy.wav",
+   "errors": 1,
+   "ref_words": 10,
+   "reference": "can you give me an example of newton's second law",
+   "heard": "Can you give me an example of second law?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q07-maya.wav",
+   "errors": 0,
+   "ref_words": 8,
+   "reference": "what is the difference between speed and velocity",
+   "heard": "What is the difference between speed and velocity?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q07-daniel.wav",
+   "errors": 0,
+   "ref_words": 8,
+   "reference": "what is the difference between speed and velocity",
+   "heard": "What is the difference between speed and velocity?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q07-maya-noisy.wav",
+   "errors": 0,
+   "ref_words": 8,
+   "reference": "what is the difference between speed and velocity",
+   "heard": "What is the difference between speed and velocity?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q08-maya.wav",
+   "errors": 0,
+   "ref_words": 9,
+   "reference": "how do you find the derivative of x squared",
+   "heard": "How do you find the derivative of x squared?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q08-daniel.wav",
+   "errors": 0,
+   "ref_words": 9,
+   "reference": "how do you find the derivative of x squared",
+   "heard": "How do you find the derivative of x squared?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q08-maya-noisy.wav",
+   "errors": 0,
+   "ref_words": 9,
+   "reference": "how do you find the derivative of x squared",
+   "heard": "How do you find the derivative of x squared?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q09-maya.wav",
+   "errors": 0,
+   "ref_words": 7,
+   "reference": "what is the equilibrium price in economics",
+   "heard": "What is the equilibrium price in economics?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q09-daniel.wav",
+   "errors": 0,
+   "ref_words": 7,
+   "reference": "what is the equilibrium price in economics",
+   "heard": "What is the equilibrium price in economics?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q09-maya-noisy.wav",
+   "errors": 0,
+   "ref_words": 7,
+   "reference": "what is the equilibrium price in economics",
+   "heard": "What is the equilibrium price in economics?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q10-maya.wav",
+   "errors": 0,
+   "ref_words": 5,
+   "reference": "why is the sky blue",
+   "heard": "Why is the sky blue?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q10-daniel.wav",
+   "errors": 0,
+   "ref_words": 5,
+   "reference": "why is the sky blue",
+   "heard": "Why is the sky blue?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q10-maya-noisy.wav",
+   "errors": 2,
+   "ref_words": 5,
+   "reference": "why is the sky blue",
+   "heard": "Why is this guy blue?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q11-maya.wav",
+   "errors": 1,
+   "ref_words": 9,
+   "reference": "what does log base two of a million mean",
+   "heard": "What does log base 2 of a million mean?"
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q11-daniel.wav",
+   "errors": 1,
+   "ref_words": 9,
+   "reference": "what does log base two of a million mean",
+   "heard": "What does log base 2 of a million mean?"
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q11-maya-noisy.wav",
+   "errors": 2,
+   "ref_words": 9,
+   "reference": "what does log base two of a million mean",
+   "heard": "What does log base do of a million means?"
+  },
+  {
+   "condition": "synthetic, voice Maya",
+   "file": "q12-maya.wav",
+   "errors": 0,
+   "ref_words": 7,
+   "reference": "explain the pythagorean theorem with an example",
+   "heard": "Explain the Pythagorean theorem with an example."
+  },
+  {
+   "condition": "synthetic, voice Daniel",
+   "file": "q12-daniel.wav",
+   "errors": 0,
+   "ref_words": 7,
+   "reference": "explain the pythagorean theorem with an example",
+   "heard": "Explain the Pythagorean theorem with an example."
+  },
+  {
+   "condition": "synthetic, Maya + noise (10 dB)",
+   "file": "q12-maya-noisy.wav",
+   "errors": 2,
+   "ref_words": 7,
+   "reference": "explain the pythagorean theorem with an example",
+   "heard": "Explained Pythagorean theorem with an example."
+  },
+  {
+   "condition": "human reading (LibriSpeech)",
+   "file": "0.wav",
+   "errors": 0,
+   "ref_words": 18,
+   "reference": "after early nightfall the yellow lamps would light up here and there the squalid quarter of the brothels",
+   "heard": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels."
+  },
+  {
+   "condition": "human reading (LibriSpeech)",
+   "file": "1.wav",
+   "errors": 3,
+   "ref_words": 48,
+   "reference": "god as a direct consequence of the sin which man thus punished had given her a lovely child whose place was on that same dishonoured bosom to connect her parent for ever with the race and descent of mortals and to be finally a blessed soul in heaven",
+   "heard": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+  }
+ ]
+}

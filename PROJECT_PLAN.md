@@ -229,11 +229,11 @@ flowchart LR
 - Mic recording → `ISTTEngine` transcription → editable transcript → question flow
 
 **Acceptance criteria**
-- [ ] Printed-page sample set: text extracted and reviewable; low-confidence regions highlighted
-- [ ] Renamed non-image file (e.g. `.exe` → `.jpg`) is rejected
-- [ ] Uploaded images have no GPS/EXIF data in storage
-- [ ] Spoken English question → transcript shown → editable → answered aloud
-- [ ] Measured word error rate recorded on a small fixed audio set
+- [ ] Printed-page sample set: text extracted and reviewable; low-confidence regions highlighted *(built and tested with scripted readers; no real OCR run yet, see PHASE_7_REVIEW)*
+- [x] Renamed non-image file (e.g. `.exe` → `.jpg`) is rejected
+- [x] Uploaded images have no GPS/EXIF data in storage
+- [x] Spoken English question → transcript shown → editable → answered aloud
+- [x] Measured word error rate recorded on a small fixed audio set
 
 **Risks:** Handwriting and math OCR are hard → always require user confirmation before teaching.
 

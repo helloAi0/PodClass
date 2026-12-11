@@ -4,7 +4,9 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-### Phase 7 — Photos and Voice Input (in progress)
+### Phase 7 — Photos and Voice Input (complete, one criterion open)
+
+- Task 6: WER set and first measurement (6.5 %, English only), Phase 7 review.
 
 - Task 5: spoken questions: `/api/v1/stt`, offline Whisper engine, browser recorder, editable transcript. 412 backend / 194 frontend unit tests, 12 e2e.
 - Task 4: photo review screen (check highlighted parts before use, photo deleted after). 176 frontend unit, 11 e2e tests.
