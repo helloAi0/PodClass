@@ -81,12 +81,14 @@ add_library(podclass_core STATIC
     src/services/podcast_validator.cpp
     src/services/podcast_engine.cpp
     src/services/podcast_service.cpp
+    src/services/podcast_events.cpp
     src/api/podcast_routes.cpp
     src/storage/image_store.cpp
     src/api/image_routes.cpp
     src/api/ocr_routes.cpp
     src/api/stt_routes.cpp
     src/audio/wav_reader.cpp
+    src/audio/episode.cpp
     src/providers/llm_ocr_engine.cpp
     src/util/base64.cpp
     src/transport/http_server.cpp
@@ -186,7 +188,9 @@ if(PODCLASS_BUILD_TESTS)
         tests/unit/stt_test.cpp
         tests/unit/podcast_test.cpp
         tests/unit/podcast_engine_test.cpp
+        tests/unit/episode_test.cpp
         tests/unit/podcast_routes_test.cpp
+        tests/unit/podcast_render_test.cpp
         tests/unit/podcast_repository_test.cpp
         tests/unit/answer_prompt_test.cpp
         tests/unit/tutor_repository_test.cpp

@@ -240,9 +240,9 @@ Optional JSON body `{"language":"en"|"hi"|"hinglish"}` (a hint only) and optiona
 `200 {"image","engine","needs_review_count","blocks":[{"kind":"text|heading|math|code|list","text","confidence":0..1,"needs_review":bool,"box":{"x","y","width","height"}?}]}`.
 `confidence` is the model's own estimate, not a calibrated probability. `needs_review` is true for low confidence (< 0.75), anything the reader marked uncertain, `[?]` in the text, and every `math` block. The text is a suggestion: show it to the student for confirmation before it is taught. Errors: `400` bad body, `404` unknown image, `502` the model failed, `503` no vision-capable model configured.
 
-## 2d. Podcast studio (Phase 8, script side)
+## 2d. Podcast studio (Phase 8)
 
-An episode is made in the background, like a lesson. Audio rendering is added in Phase 8 Task 4.
+An episode is made in two background steps: the script (`POST /podcasts`), then the audio (`POST /podcasts/{id}/render`).
 
 | Method and path | What it does |
 | :--- | :--- |
@@ -255,3 +255,22 @@ An episode is made in the background, like a lesson. Audio rendering is added in
 | `DELETE /api/v1/podcasts/{id}` | `204`; `409` while generating (cancel first). |
 
 Speakers are `presenter`, `expert` and (3-host episodes) `student`. Ids are `pod_` plus 16 hex characters; other shapes give `404` without touching the database.
+
+### Voicing an episode
+
+| Method and path | What it does |
+| :--- | :--- |
+| `POST /api/v1/podcasts/{id}/render` | Voices every turn with its host's voice and joins the turns into one episode (400 ms pause between speakers). `202` with a link to the events. `409` if the script is not ready or the episode is already being voiced. `503 voice_unavailable` if this server has no voice for the language. `429` if the render queue is full. |
+| `POST /api/v1/podcasts/{id}/render/cancel` | `202`; `409` if nothing is being voiced. |
+| `GET /api/v1/podcasts/{id}/events` | Server-Sent Events, same format and resume rules as lesson events (`Last-Event-ID`, replay from the database after a restart, at most 8 open streams). |
+
+`GET /api/v1/podcasts/{id}` now also has `audio` (`status`: `none`, `rendering`, `done`, `failed`, `cancelled`; `url`, `duration_ms`, `error`) and, per turn, `audio_url` and `duration_ms` (`null` until voiced). `audio.status` goes back to `none` when the script or a voice is edited, because the old episode no longer matches.
+
+| Event | When | `data` |
+| :--- | :--- | :--- |
+| `podcast.turn.ready` | after each turn is voiced (or reused) | `{"index","speaker","audio_url","duration_ms","reused"}` |
+| `podcast.rendered` | terminal | `{"status":"rendered","audio_url","duration_ms","turn_count"}` |
+| `podcast.failed` | terminal | `{"status":"failed","error":{"code","message"}}` |
+| `podcast.cancelled` | terminal | `{"status":"cancelled"}` |
+
+Audio files (every turn and the finished episode) are fetched with `GET /api/v1/audio/{hash}.wav` (cacheable, Range requests supported), so playing and downloading need no extra endpoint. After an edit only the changed turns are voiced again (`reused: true` for the rest); changing a voice voices everything again. Edits, voice changes and delete are refused (`409`) while an episode is being voiced.

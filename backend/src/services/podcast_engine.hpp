@@ -19,9 +19,11 @@
 
 namespace podclass::services {
 
-// Speaking pace used to turn "minutes" into a word budget. A starting value: Task 4 measures the real speech engine
-// and this constant is calibrated from that measurement.
-inline constexpr int kPodcastWordsPerMinute = 150;
+// Speaking pace used to turn "minutes" into a word budget. Measured with the Kokoro voices on one 61-word,
+// 6-turn sample: 184 words per minute including the 400 ms pauses (204 without). Rounded down to 180 because
+// longer turns have proportionally fewer pauses but real scripts also have longer words. It is a calibration from
+// ONE short sample: Task 6 re-measures it on scripts written by a real model.
+inline constexpr int kPodcastWordsPerMinute = 180;
 inline constexpr int kMinPodcastMinutes = 1;
 inline constexpr int kMaxPodcastMinutes = 30;
 

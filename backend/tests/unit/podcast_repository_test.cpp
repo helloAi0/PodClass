@@ -132,3 +132,89 @@ TEST(PodcastRepository, InterruptedEpisodesBecomeFailed) {
     EXPECT_EQ(r.db->get_podcast("pod_a")->error_message, "interrupted");
     EXPECT_EQ(r.db->get_podcast("pod_b")->status, PodcastStatus::Ready);
 }
+
+namespace {
+void ready(Repo& r, const char* id) {
+    ASSERT_TRUE(r.db->create_podcast(Repo::fresh(id)));
+    ASSERT_TRUE(r.db->save_generated(id, Repo::script("t")));
+}
+}  // namespace
+
+TEST(PodcastRepository, RenderMovesThroughItsStatesOnce) {
+    Repo r;
+    ready(r, "pod_a");
+    EXPECT_EQ(r.db->get_podcast("pod_a")->render, RenderStatus::None);
+    EXPECT_EQ(r.db->set_turn_audio("pod_a", 0, {"h", 5}).error().code, ErrorCode::Conflict);  // not rendering yet
+    ASSERT_TRUE(r.db->begin_render("pod_a"));
+    EXPECT_EQ(r.db->begin_render("pod_a").error().code, ErrorCode::Conflict);
+    ASSERT_TRUE(r.db->set_turn_audio("pod_a", 1, {"abc", 1500}));
+    EXPECT_EQ(r.db->set_turn_audio("pod_a", 9, {"abc", 1}).error().code, ErrorCode::InvalidArgument);
+    auto mid = r.db->get_podcast("pod_a");
+    EXPECT_EQ(mid->render, RenderStatus::Rendering);
+    EXPECT_EQ(mid->audio[1].hash, "abc");
+    EXPECT_EQ(mid->audio[0].hash, "");
+    EXPECT_EQ(r.db->finish_render("pod_a", RenderStatus::Done, "", 0, std::nullopt).error().code, ErrorCode::InvalidArgument);
+    ASSERT_TRUE(r.db->finish_render("pod_a", RenderStatus::Done, "epi", 9000, std::nullopt));
+    auto done = r.db->get_podcast("pod_a");
+    EXPECT_EQ(done->render, RenderStatus::Done);
+    EXPECT_EQ(done->episode_hash, "epi");
+    EXPECT_EQ(done->episode_ms, 9000);
+    EXPECT_EQ(r.db->finish_render("pod_a", RenderStatus::Failed, "", 0, std::nullopt).error().code, ErrorCode::Conflict);
+    ASSERT_TRUE(r.db->begin_render("pod_a"));  // a second render is allowed and clears the old episode
+    EXPECT_EQ(r.db->get_podcast("pod_a")->episode_hash, "");
+    ASSERT_TRUE(r.db->finish_render("pod_a", RenderStatus::Failed, "", 0, Error{ErrorCode::ProviderUnavailable, "voice down"}));
+    EXPECT_EQ(r.db->get_podcast("pod_a")->render_error_code, "provider_unavailable");
+    EXPECT_EQ(r.db->begin_render("pod_none").error().code, ErrorCode::NotFound);
+}
+
+TEST(PodcastRepository, RenderNeedsAReadyScript) {
+    Repo r;
+    ASSERT_TRUE(r.db->create_podcast(Repo::fresh("pod_g")));
+    EXPECT_EQ(r.db->begin_render("pod_g").error().code, ErrorCode::Conflict);
+}
+
+TEST(PodcastRepository, EditKeepsAudioOfUnchangedTurnsOnly) {
+    Repo r;
+    ready(r, "pod_a");
+    ASSERT_TRUE(r.db->begin_render("pod_a"));
+    for (int i = 0; i < 3; ++i) ASSERT_TRUE(r.db->set_turn_audio("pod_a", i, {"h" + std::to_string(i), 100 + i}));
+    ASSERT_TRUE(r.db->finish_render("pod_a", RenderStatus::Done, "epi", 5000, std::nullopt));
+
+    PodcastScript edited = Repo::script("t");
+    edited.turns[1].text = "A different answer from the expert.";
+    ASSERT_TRUE(r.db->replace_script("pod_a", edited));
+    auto rec = r.db->get_podcast("pod_a");
+    EXPECT_EQ(rec->render, RenderStatus::None);
+    EXPECT_EQ(rec->episode_hash, "");
+    EXPECT_EQ(rec->audio[0].hash, "h0");  // unchanged
+    EXPECT_EQ(rec->audio[1].hash, "");    // edited: must be voiced again
+    EXPECT_EQ(rec->audio[2].hash, "h2");
+    EXPECT_EQ(rec->audio[2].duration_ms, 102);
+}
+
+TEST(PodcastRepository, ChangingAVoiceDropsAllAudioButSettingTheSameVoicesDoesNot) {
+    Repo r;
+    ready(r, "pod_a");
+    ASSERT_TRUE(r.db->begin_render("pod_a"));
+    ASSERT_TRUE(r.db->set_turn_audio("pod_a", 0, {"h0", 100}));
+    ASSERT_TRUE(r.db->finish_render("pod_a", RenderStatus::Done, "epi", 5000, std::nullopt));
+    ASSERT_TRUE(r.db->set_voices("pod_a", {"en-maya", "en-daniel", "en-eli"}));  // same as before
+    EXPECT_EQ(r.db->get_podcast("pod_a")->episode_hash, "epi");
+    ASSERT_TRUE(r.db->set_voices("pod_a", {"en-eli", "en-daniel", "en-maya"}));
+    auto rec = r.db->get_podcast("pod_a");
+    EXPECT_EQ(rec->audio[0].hash, "");
+    EXPECT_EQ(rec->render, RenderStatus::None);
+    EXPECT_EQ(rec->episode_hash, "");
+}
+
+TEST(PodcastRepository, NothingCanBeEditedWhileItIsBeingVoicedAndInterruptedRendersFail) {
+    Repo r;
+    ready(r, "pod_a");
+    ASSERT_TRUE(r.db->begin_render("pod_a"));
+    EXPECT_EQ(r.db->replace_script("pod_a", Repo::script("x")).error().code, ErrorCode::Conflict);
+    EXPECT_EQ(r.db->set_voices("pod_a", {"en-eli", "en-daniel", "en-maya"}).error().code, ErrorCode::Conflict);
+    EXPECT_EQ(*r.db->fail_interrupted_podcasts(), 1);
+    auto rec = r.db->get_podcast("pod_a");
+    EXPECT_EQ(rec->render, RenderStatus::Failed);
+    EXPECT_EQ(rec->status, PodcastStatus::Ready);  // the script itself is fine
+}

@@ -1,5 +1,8 @@
 #include "api/podcast_routes.hpp"
 
+#include "api/sse.hpp"
+#include "api/stream_support.hpp"
+#include "services/podcast_events.hpp"
 #include "services/podcast_validator.hpp"
 #include "util/ids.hpp"
 
@@ -64,9 +67,22 @@ json podcast_to_json(const storage::PodcastRecord& r) {
     int index = 0;
     std::size_t words = 0;
     for (const auto& t : r.turns) {
-        turns.push_back({{"index", index++}, {"speaker", std::string(to_id(t.speaker))}, {"text", t.text}});
+        json turn = {{"index", index}, {"speaker", std::string(to_id(t.speaker))}, {"text", t.text}, {"audio_url", nullptr}, {"duration_ms", nullptr}};
+        if (static_cast<std::size_t>(index) < r.audio.size() && !r.audio[static_cast<std::size_t>(index)].hash.empty()) {
+            const auto& a = r.audio[static_cast<std::size_t>(index)];
+            turn["audio_url"] = services::audio_url_for(a.hash);
+            turn["duration_ms"] = a.duration_ms;
+        }
+        turns.push_back(std::move(turn));
         words += count_words(t.text);
+        ++index;
     }
+    json audio = {{"status", std::string(storage::to_string(r.render))}, {"url", nullptr}, {"duration_ms", nullptr}, {"error", nullptr}};
+    if (r.render == storage::RenderStatus::Done) {
+        audio["url"] = services::audio_url_for(r.episode_hash);
+        audio["duration_ms"] = r.episode_ms;
+    }
+    if (r.render == storage::RenderStatus::Failed) audio["error"] = {{"code", r.render_error_code}, {"message", r.render_error_message}};
     json error = nullptr;
     if (r.status == storage::PodcastStatus::Failed) error = {{"code", r.error_code}, {"message", r.error_message}};
     return {{"id", r.id},
@@ -77,6 +93,7 @@ json podcast_to_json(const storage::PodcastRecord& r) {
             {"minutes", r.target_minutes},
             {"voices", voices_to_json(r.voices, r.host_count)},
             {"turns", turns},
+            {"audio", audio},
             {"word_count", words},
             {"error", error},
             {"created_at", r.created_at},
@@ -84,7 +101,8 @@ json podcast_to_json(const storage::PodcastRecord& r) {
 }
 
 void register_podcast_routes(Router& router, std::shared_ptr<services::PodcastService> service,
-                             std::shared_ptr<storage::IPodcastRepository> repository) {
+                             std::shared_ptr<storage::IPodcastRepository> repository,
+                             std::shared_ptr<services::EventHub> hub, PodcastRouteOptions options) {
     router.add(Route{Method::Post, "/api/v1/podcasts", [service](const ApiRequest& request) {
                          const json body = json::parse(request.body, nullptr, /*allow_exceptions=*/false);
                          if (!body.is_object()) {
@@ -188,11 +206,87 @@ void register_podcast_routes(Router& router, std::shared_ptr<services::PodcastSe
                          if (record->status == storage::PodcastStatus::Generating) {
                              return error_response(409, "conflict", "the podcast is still being written; cancel it first", false, request.request_id);
                          }
+                         if (record->render == storage::RenderStatus::Rendering) {
+                             return error_response(409, "conflict", "the podcast is being voiced; cancel that first", false, request.request_id);
+                         }
                          if (auto removed = repository->remove_podcast(id); !removed) return error_response(removed.error(), request.request_id);
                          ApiResponse response;
                          response.status = 204;
                          return response;
                      }});
+
+    router.add(Route{Method::Post, "/api/v1/podcasts/{id}/render", [service, repository](const ApiRequest& request) {
+                         const auto& id = request.path_params.at("id");
+                         if (!util::is_podcast_id(id)) return not_found(request);
+                         auto record = repository->get_podcast(id);
+                         if (!record) return error_response(record.error(), request.request_id);
+                         if (record->status == storage::PodcastStatus::Ready && !service->can_render(record->language)) {
+                             return error_response(503, "voice_unavailable",
+                                                   "this server has no voice installed for this language (see the setup guide)", false,
+                                                   request.request_id);
+                         }
+                         if (auto started = service->render(id); !started) {
+                             auto response = error_response(started.error(), request.request_id);
+                             if (started.error().code == ErrorCode::RateLimited) response.headers.emplace_back("Retry-After", "10");
+                             return response;
+                         }
+                         return json_response(202, {{"id", id}, {"audio", {{"status", "rendering"}}}, {"links", {{"events", "/api/v1/podcasts/" + id + "/events"}}}});
+                     }});
+
+    router.add(Route{Method::Post, "/api/v1/podcasts/{id}/render/cancel", [service](const ApiRequest& request) {
+                         const auto& id = request.path_params.at("id");
+                         if (!util::is_podcast_id(id)) return not_found(request);
+                         if (auto cancelled = service->cancel_render(id); !cancelled) return error_response(cancelled.error(), request.request_id);
+                         return json_response(202, {{"id", id}, {"audio", {{"status", "cancelling"}}}});
+                     }});
+
+    auto open_streams = std::make_shared<std::atomic<std::size_t>>(0);
+    router.add(Route{
+        Method::Get, "/api/v1/podcasts/{id}/events", [repository, hub, options, open_streams](const ApiRequest& request) {
+            const auto id = request.path_params.at("id");
+            if (!util::is_podcast_id(id)) return not_found(request);
+            if (auto record = repository->get_podcast(id); !record) return error_response(record.error(), request.request_id);
+            auto slot = std::make_shared<StreamSlot>(open_streams, options.max_streams);
+            if (!slot->held()) {
+                auto response = error_response(429, "rate_limited", "too many open event streams; try again shortly", true, request.request_id);
+                response.headers.emplace_back("Retry-After", "5");
+                return response;
+            }
+            ApiResponse response;
+            response.status = 200;
+            response.content_type = "text/event-stream";
+            response.headers.emplace_back("Cache-Control", "no-cache");
+            response.headers.emplace_back("X-Accel-Buffering", "no");
+            const int resume = resume_point(request);
+            const auto stop = request.server_stop;
+            response.stream = [slot, repository, hub, options, id, resume, stop](StreamSink& sink) {
+                int last = resume;
+                if (!sink.write(sse_retry(3000))) return;
+                const auto send = [&](const std::vector<services::LessonEvent>& events) {
+                    for (const auto& event : events) {
+                        if (event.id <= last) continue;
+                        if (!sink.write(format_sse(event))) return false;
+                        last = event.id;
+                    }
+                    return true;
+                };
+                while (!stop.stop_requested()) {
+                    services::EventHub::Batch batch;
+                    if (hub) batch = hub->wait_after(id, last, options.keepalive, stop);
+                    if (!batch.known) {  // finished earlier, or before a restart: the database tells the same story
+                        auto record = repository->get_podcast(id);
+                        if (!record) return;
+                        (void)send(services::replay_podcast_events(*record));
+                        return;
+                    }
+                    if (!send(batch.events)) return;
+                    if (!batch.events.empty() && batch.events.back().terminal) return;
+                    if (batch.closed) return;
+                    if (batch.events.empty() && !stop.stop_requested() && !sink.write(sse_keepalive())) return;
+                }
+            };
+            return response;
+        }});
 }
 
 }  // namespace podclass::api

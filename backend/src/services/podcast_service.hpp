@@ -13,6 +13,9 @@
 #include "domain/podcast.hpp"
 #include "domain/result.hpp"
 #include "jobs/job_pool.hpp"
+#include "providers/tts_engine.hpp"
+#include "services/event_hub.hpp"
+#include "storage/audio_store.hpp"
 #include "services/podcast_engine.hpp"
 #include "storage/podcast_repository.hpp"
 
@@ -29,10 +32,17 @@ struct PodcastServiceOptions {
     std::size_t max_queued = 8;
 };
 
+// What rendering audio needs. All optional: without `tts` or `audio` episodes stay text only.
+struct PodcastRenderDeps {
+    std::shared_ptr<providers::ITTSEngine> tts;
+    std::shared_ptr<storage::AudioStore> audio;
+    std::shared_ptr<EventHub> hub;  // live "podcast.turn.ready" events; null = replay from the database only
+};
+
 class PodcastService {
 public:
     PodcastService(std::shared_ptr<storage::IPodcastRepository> repository, std::shared_ptr<providers::ILLMProvider> llm,
-                   PodcastServiceOptions options);
+                   PodcastServiceOptions options, PodcastRenderDeps render = {});
     ~PodcastService();
 
     // InvalidArgument (bad input or voices, nothing stored), RateLimited (queue full; row removed), Cancelled.
@@ -45,16 +55,32 @@ public:
     // Changes the voices named in `requested` (empty entries keep the current voice).
     // NotFound, Conflict (not ready), InvalidArgument (unknown voice, wrong language, two hosts with one voice).
     [[nodiscard]] Result<HostVoices> change_voices(const std::string& id, const HostVoices& requested);
+    // Can this server voice an episode written in `language` right now?
+    [[nodiscard]] bool can_render(std::string_view language) const noexcept;
+    // Voices the script, turn by turn, and joins the turns into one episode (events: podcast.turn.ready ...).
+    // NotFound, Conflict (script not ready, or already being voiced), InvalidArgument (cannot voice this language),
+    // RateLimited (render queue full).
+    [[nodiscard]] Result<void> render(const std::string& id);
+    // NotFound, Conflict (not being voiced).
+    [[nodiscard]] Result<void> cancel_render(const std::string& id);
     [[nodiscard]] Result<int> recover();
-    void shutdown() { pool_.shutdown(); }
+    void shutdown() {
+        pool_.shutdown();
+        render_pool_.shutdown();
+    }
 
 private:
     void run(const std::string& id, const PodcastRequest& request, std::stop_token token);
     void finish_with(const std::string& id, const Error& error);
+    void run_render(const std::string& id, std::stop_token token);
+    void finish_render_with(const std::string& id, const Error& error);
+    void publish(const std::string& id, std::string type, std::string data, bool terminal = false);
 
     std::shared_ptr<storage::IPodcastRepository> repository_;
     PodcastEngine engine_;
-    jobs::JobPool pool_;  // last: destroyed (and joined) first
+    PodcastRenderDeps render_;
+    jobs::JobPool pool_;         // writing scripts
+    jobs::JobPool render_pool_;  // voicing episodes; last: destroyed (and joined) first
 };
 
 }  // namespace podclass::services

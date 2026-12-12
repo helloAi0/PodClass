@@ -147,11 +147,12 @@ int main(int argc, char** argv) {
     podclass::api::register_tutor_routes(router, tutor);
     std::shared_ptr<podclass::storage::IPodcastRepository> podcast_store = sqlite;
     auto podcasts = std::make_shared<podclass::services::PodcastService>(podcast_store, chain.provider,
-                                                                         podclass::services::PodcastServiceOptions{});
+                                                                         podclass::services::PodcastServiceOptions{},
+                                                                         podclass::services::PodcastRenderDeps{voice, audio_store, hub});
     if (const auto stale = podcasts->recover(); stale && *stale > 0) {
         std::cout << "Marked " << *stale << " unfinished podcast(s) from the last run as failed.\n";
     }
-    podclass::api::register_podcast_routes(router, podcasts, podcast_store);
+    podclass::api::register_podcast_routes(router, podcasts, podcast_store, hub);
     std::shared_ptr<podclass::services::VoicePreviewService> previews;
     if (voice != nullptr) {
         previews = std::make_shared<podclass::services::VoicePreviewService>(voice, audio_store);

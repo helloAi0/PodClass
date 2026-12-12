@@ -47,7 +47,7 @@ TEST_F(Fx, ValidFirstAnswerNeedsOneCall) {
     const auto r = engine.generate("Batteries store chemical energy.", options, {});
     ASSERT_TRUE(r) << r.error().message;
     EXPECT_EQ(r->attempts, 1);
-    EXPECT_EQ(r->target_words, 150);
+    EXPECT_EQ(r->target_words, 180);
     EXPECT_EQ(speakers_in(r->script).size(), 3U);
     EXPECT_EQ(r->model, "fake-model");
     EXPECT_EQ(llm->requests.size(), 1U);
@@ -108,7 +108,7 @@ TEST_F(Fx, ThePromptNamesTheRolesAndTheWordBudget) {
     EXPECT_NE(p.find("\"presenter\""), std::string::npos);
     EXPECT_NE(p.find("\"expert\""), std::string::npos);
     EXPECT_EQ(p.find("\"student\""), std::string::npos);
-    EXPECT_NE(p.find("about 600 words"), std::string::npos);
+    EXPECT_NE(p.find("about 720 words"), std::string::npos);
     EXPECT_NE(p.find("No filler"), std::string::npos);
     options.language = "hi";
     options.host_count = 3;
@@ -118,7 +118,7 @@ TEST_F(Fx, ThePromptNamesTheRolesAndTheWordBudget) {
 }
 
 TEST_F(Fx, ScriptsFarFromTheBudgetAreFlaggedNotRejected) {
-    options.target_minutes = 5;  // 750 words wanted, a 1-minute script comes back
+    options.target_minutes = 5;  // 900 words wanted, a 1-minute script comes back
     llm->push_text(script_json(150));
     const auto r = engine.generate("Batteries.", options, {});
     ASSERT_TRUE(r) << r.error().message;
@@ -133,7 +133,7 @@ TEST_F(Fx, ScriptsFarFromTheBudgetAreFlaggedNotRejected) {
 TEST_F(Fx, AnOversizedScriptIsRefusedByTheBudgetCap) {
     llm->push_text(script_json(600));
     llm->push_text(script_json(600));
-    const auto r = engine.generate("Batteries.", options, {});  // 1 minute = 150 words, cap 225
+    const auto r = engine.generate("Batteries.", options, {});  // 1 minute = 180 words, cap 270
     ASSERT_FALSE(r);
     EXPECT_NE(r.error().message.find("longer than"), std::string::npos);
 }

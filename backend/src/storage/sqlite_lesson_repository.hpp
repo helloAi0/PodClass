@@ -53,6 +53,10 @@ public:
     Result<void> replace_script(const std::string& id, const PodcastScript& script) override;
     Result<void> set_voices(const std::string& id, const HostVoices& voices) override;
     Result<void> finish_podcast(const std::string& id, PodcastStatus status, const std::optional<Error>& error) override;
+    Result<void> begin_render(const std::string& id) override;
+    Result<void> set_turn_audio(const std::string& id, int index, const TurnAudio& audio) override;
+    Result<void> finish_render(const std::string& id, RenderStatus status, const std::string& episode_hash, int episode_ms,
+                               const std::optional<Error>& error) override;
     Result<PodcastRecord> get_podcast(const std::string& id) override;
     Result<std::vector<PodcastSummary>> list_podcasts(int limit, int offset) override;
     Result<void> remove_podcast(const std::string& id) override;

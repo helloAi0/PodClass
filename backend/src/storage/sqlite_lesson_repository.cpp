@@ -12,7 +12,7 @@ namespace {
 
 // Migrations: index i upgrades the database from version i to version i+1.
 // NEVER edit a migration that has shipped; append a new one.
-constexpr std::array<const char*, 4> kMigrations = {
+constexpr std::array<const char*, 5> kMigrations = {
     // v1: lessons and their segments
     R"SQL(
     CREATE TABLE lessons (
@@ -101,6 +101,16 @@ constexpr std::array<const char*, 4> kMigrations = {
         text       TEXT NOT NULL,
         PRIMARY KEY (podcast_id, idx)
     );
+    )SQL",
+    // v5: voiced turns and the finished episode
+    R"SQL(
+    ALTER TABLE podcast_turns ADD COLUMN audio_hash TEXT NOT NULL DEFAULT '';
+    ALTER TABLE podcast_turns ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE podcasts ADD COLUMN render_status TEXT NOT NULL DEFAULT 'none';
+    ALTER TABLE podcasts ADD COLUMN episode_hash TEXT NOT NULL DEFAULT '';
+    ALTER TABLE podcasts ADD COLUMN episode_ms INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE podcasts ADD COLUMN render_error_code TEXT NOT NULL DEFAULT '';
+    ALTER TABLE podcasts ADD COLUMN render_error_message TEXT NOT NULL DEFAULT '';
     )SQL"
 };
 
@@ -653,7 +663,31 @@ std::string_view to_string(PodcastStatus status) noexcept {
     return "generating";
 }
 
+std::string_view to_string(RenderStatus status) noexcept {
+    switch (status) {
+        case RenderStatus::None: return "none";
+        case RenderStatus::Rendering: return "rendering";
+        case RenderStatus::Done: return "done";
+        case RenderStatus::Failed: return "failed";
+        case RenderStatus::Cancelled: return "cancelled";
+    }
+    return "none";
+}
+
 namespace {
+
+RenderStatus render_status_from(std::string_view text) {
+    for (const auto s : {RenderStatus::None, RenderStatus::Rendering, RenderStatus::Done, RenderStatus::Failed, RenderStatus::Cancelled}) {
+        if (to_string(s) == text) return s;
+    }
+    return RenderStatus::Failed;
+}
+
+bool is_rendering(SQLite::Database& db, const std::string& id) {
+    SQLite::Statement q(db, "SELECT render_status FROM podcasts WHERE id = ?");
+    q.bind(1, id);
+    return q.executeStep() && q.getColumn(0).getString() == "rendering";
+}
 
 PodcastStatus podcast_status_from(std::string_view text) {
     for (const auto s : {PodcastStatus::Generating, PodcastStatus::Ready, PodcastStatus::Failed, PodcastStatus::Cancelled}) {
@@ -739,8 +773,41 @@ Result<void> SqliteLessonRepository::replace_script(const std::string& id, const
         auto status = podcast_status(*impl_->db, id);
         if (!status) return status.error();
         if (*status != PodcastStatus::Ready) return Error{ErrorCode::Conflict, "only a finished script can be edited"};
+        if (is_rendering(*impl_->db, id)) return Error{ErrorCode::Conflict, "the episode is being voiced; wait or cancel first"};
+
+        // Turns that did not change keep their voiced file, so only edited turns need voicing again.
+        struct Old {
+            std::string speaker, text, hash;
+            int ms;
+            bool used;
+        };
+        std::vector<Old> old;
+        {
+            SQLite::Statement q(*impl_->db, "SELECT speaker, text, audio_hash, duration_ms FROM podcast_turns WHERE podcast_id = ? ORDER BY idx");
+            q.bind(1, id);
+            while (q.executeStep()) old.push_back({q.getColumn(0).getString(), q.getColumn(1).getString(), q.getColumn(2).getString(), q.getColumn(3).getInt(), false});
+        }
         write_turns(*impl_->db, id, script);
-        SQLite::Statement q(*impl_->db, "UPDATE podcasts SET title = ?, updated_at = ? WHERE id = ?");
+        int index = 0;
+        for (const auto& turn : script.turns) {
+            const std::string speaker(to_id(turn.speaker));
+            for (auto& o : old) {
+                if (!o.used && !o.hash.empty() && o.speaker == speaker && o.text == turn.text) {
+                    o.used = true;
+                    SQLite::Statement u(*impl_->db, "UPDATE podcast_turns SET audio_hash = ?, duration_ms = ? WHERE podcast_id = ? AND idx = ?");
+                    u.bind(1, o.hash);
+                    u.bind(2, o.ms);
+                    u.bind(3, id);
+                    u.bind(4, index);
+                    u.exec();
+                    break;
+                }
+            }
+            ++index;
+        }
+        SQLite::Statement q(*impl_->db,
+                            "UPDATE podcasts SET title = ?, render_status = 'none', episode_hash = '', episode_ms = 0, "
+                            "render_error_code = '', render_error_message = '', updated_at = ? WHERE id = ?");
         q.bind(1, script.title);
         q.bind(2, static_cast<std::int64_t>(impl_->now()));
         q.bind(3, id);
@@ -755,9 +822,20 @@ Result<void> SqliteLessonRepository::replace_script(const std::string& id, const
 Result<void> SqliteLessonRepository::set_voices(const std::string& id, const HostVoices& voices) {
     const std::lock_guard lock(impl_->mutex);
     try {
+        SQLite::Transaction transaction(*impl_->db);
         auto status = podcast_status(*impl_->db, id);
         if (!status) return status.error();
         if (*status != PodcastStatus::Ready) return Error{ErrorCode::Conflict, "voices can be changed once the script is ready"};
+        if (is_rendering(*impl_->db, id)) return Error{ErrorCode::Conflict, "the episode is being voiced; wait or cancel first"};
+        bool changed = false;
+        {
+            SQLite::Statement q(*impl_->db, "SELECT presenter_voice, expert_voice, student_voice FROM podcasts WHERE id = ?");
+            q.bind(1, id);
+            if (q.executeStep()) {
+                changed = q.getColumn(0).getString() != voices.presenter || q.getColumn(1).getString() != voices.expert ||
+                          q.getColumn(2).getString() != voices.student;
+            }
+        }
         SQLite::Statement q(*impl_->db,
                             "UPDATE podcasts SET presenter_voice = ?, expert_voice = ?, student_voice = ?, updated_at = ? WHERE id = ?");
         q.bind(1, voices.presenter);
@@ -766,6 +844,17 @@ Result<void> SqliteLessonRepository::set_voices(const std::string& id, const Hos
         q.bind(4, static_cast<std::int64_t>(impl_->now()));
         q.bind(5, id);
         q.exec();
+        if (changed) {  // old audio was spoken by other voices
+            SQLite::Statement clear(*impl_->db, "UPDATE podcast_turns SET audio_hash = '', duration_ms = 0 WHERE podcast_id = ?");
+            clear.bind(1, id);
+            clear.exec();
+            SQLite::Statement ep(*impl_->db,
+                                 "UPDATE podcasts SET render_status = 'none', episode_hash = '', episode_ms = 0, render_error_code = '', "
+                                 "render_error_message = '' WHERE id = ?");
+            ep.bind(1, id);
+            ep.exec();
+        }
+        transaction.commit();
         return ok();
     } catch (const std::exception& e) {
         return db_error(e);
@@ -799,7 +888,8 @@ Result<PodcastRecord> SqliteLessonRepository::get_podcast(const std::string& id)
     try {
         SQLite::Statement q(*impl_->db,
                             "SELECT status, title, language, host_count, target_minutes, presenter_voice, expert_voice, "
-                            "student_voice, error_code, error_message, created_at, updated_at FROM podcasts WHERE id = ?");
+                            "student_voice, error_code, error_message, created_at, updated_at, render_status, episode_hash, episode_ms, "
+                            "render_error_code, render_error_message FROM podcasts WHERE id = ?");
         q.bind(1, id);
         if (!q.executeStep()) return Error{ErrorCode::NotFound, "no such podcast"};
         PodcastRecord r;
@@ -816,12 +906,18 @@ Result<PodcastRecord> SqliteLessonRepository::get_podcast(const std::string& id)
         r.error_message = q.getColumn(9).getString();
         r.created_at = q.getColumn(10).getInt64();
         r.updated_at = q.getColumn(11).getInt64();
-        SQLite::Statement t(*impl_->db, "SELECT speaker, text FROM podcast_turns WHERE podcast_id = ? ORDER BY idx");
+        r.render = render_status_from(q.getColumn(12).getString());
+        r.episode_hash = q.getColumn(13).getString();
+        r.episode_ms = q.getColumn(14).getInt();
+        r.render_error_code = q.getColumn(15).getString();
+        r.render_error_message = q.getColumn(16).getString();
+        SQLite::Statement t(*impl_->db, "SELECT speaker, text, audio_hash, duration_ms FROM podcast_turns WHERE podcast_id = ? ORDER BY idx");
         t.bind(1, id);
         while (t.executeStep()) {
             const auto role = host_role_from_id(t.getColumn(0).getString());
             if (!role) return Error{ErrorCode::Internal, "stored podcast has an unknown speaker"};
             r.turns.push_back({*role, t.getColumn(1).getString()});
+            r.audio.push_back({t.getColumn(2).getString(), t.getColumn(3).getInt()});
         }
         return r;
     } catch (const std::exception& e) {
@@ -872,11 +968,81 @@ Result<void> SqliteLessonRepository::remove_podcast(const std::string& id) {
 Result<int> SqliteLessonRepository::fail_interrupted_podcasts() {
     const std::lock_guard lock(impl_->mutex);
     try {
+        SQLite::Transaction transaction(*impl_->db);
         SQLite::Statement q(*impl_->db,
                             "UPDATE podcasts SET status = 'failed', error_code = 'internal', error_message = 'interrupted', "
                             "updated_at = ? WHERE status = 'generating'");
         q.bind(1, static_cast<std::int64_t>(impl_->now()));
-        return q.exec();
+        int count = q.exec();
+        SQLite::Statement r(*impl_->db,
+                            "UPDATE podcasts SET render_status = 'failed', render_error_code = 'internal', "
+                            "render_error_message = 'interrupted', updated_at = ? WHERE render_status = 'rendering'");
+        r.bind(1, static_cast<std::int64_t>(impl_->now()));
+        count += r.exec();
+        transaction.commit();
+        return count;
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<void> SqliteLessonRepository::begin_render(const std::string& id) {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db,
+                            "UPDATE podcasts SET render_status = 'rendering', episode_hash = '', episode_ms = 0, "
+                            "render_error_code = '', render_error_message = '', updated_at = ? "
+                            "WHERE id = ? AND status = 'ready' AND render_status != 'rendering'");
+        q.bind(1, static_cast<std::int64_t>(impl_->now()));
+        q.bind(2, id);
+        if (q.exec() == 1) return ok();
+        auto status = podcast_status(*impl_->db, id);
+        if (!status) return status.error();
+        return Error{ErrorCode::Conflict, *status == PodcastStatus::Ready ? "the episode is already being voiced"
+                                                                         : "the script is not ready yet"};
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<void> SqliteLessonRepository::set_turn_audio(const std::string& id, int index, const TurnAudio& audio) {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        if (!podcast_status(*impl_->db, id)) return Error{ErrorCode::NotFound, "no such podcast"};
+        if (!is_rendering(*impl_->db, id)) return Error{ErrorCode::Conflict, "the episode is not being voiced"};
+        SQLite::Statement q(*impl_->db, "UPDATE podcast_turns SET audio_hash = ?, duration_ms = ? WHERE podcast_id = ? AND idx = ?");
+        q.bind(1, audio.hash);
+        q.bind(2, audio.duration_ms);
+        q.bind(3, id);
+        q.bind(4, index);
+        if (q.exec() != 1) return Error{ErrorCode::InvalidArgument, "no such turn"};
+        return ok();
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
+Result<void> SqliteLessonRepository::finish_render(const std::string& id, RenderStatus status, const std::string& episode_hash,
+                                                   int episode_ms, const std::optional<Error>& error) {
+    if (status == RenderStatus::None || status == RenderStatus::Rendering) {
+        return Error{ErrorCode::InvalidArgument, "finish_render needs a final status"};
+    }
+    if (status == RenderStatus::Done && episode_hash.empty()) return Error{ErrorCode::InvalidArgument, "a finished episode needs its audio"};
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db,
+                            "UPDATE podcasts SET render_status = ?, episode_hash = ?, episode_ms = ?, render_error_code = ?, "
+                            "render_error_message = ?, updated_at = ? WHERE id = ? AND render_status = 'rendering'");
+        q.bind(1, std::string(to_string(status)));
+        q.bind(2, status == RenderStatus::Done ? episode_hash : std::string());
+        q.bind(3, status == RenderStatus::Done ? episode_ms : 0);
+        q.bind(4, error ? std::string(to_string(error->code)) : std::string());
+        q.bind(5, error ? error->message : std::string());
+        q.bind(6, static_cast<std::int64_t>(impl_->now()));
+        q.bind(7, id);
+        if (q.exec() == 1) return ok();
+        if (!podcast_status(*impl_->db, id)) return Error{ErrorCode::NotFound, "no such podcast"};
+        return Error{ErrorCode::Conflict, "the episode is not being voiced"};
     } catch (const std::exception& e) {
         return db_error(e);
     }
