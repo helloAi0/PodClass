@@ -101,4 +101,16 @@ Result<std::filesystem::path> AudioStore::path_for(std::string_view hash,
     return path;
 }
 
+Result<bool> AudioStore::remove(std::string_view hash, std::string_view extension) {
+    if (!is_valid_hash(hash) || !is_valid_extension(extension)) {
+        return Error{ErrorCode::InvalidArgument, "malformed audio name"};
+    }
+    std::error_code ec;
+    const bool removed = std::filesystem::remove(location(hash, extension), ec);
+    if (ec) {
+        return Error{ErrorCode::Internal, "cannot delete the audio file"};
+    }
+    return removed;
+}
+
 }  // namespace podclass::storage

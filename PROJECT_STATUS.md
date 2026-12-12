@@ -8,9 +8,9 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 
 | Field | Value |
 | :--- | :--- |
-| **Current phase** | Phase 8 — Podcast Generation Studio *(built; two criteria partly proven)* |
-| **Last completed task** | Phase 8, Task 7 — Phase 8 review ([review](docs/PHASE_8_REVIEW.md)); Task 6 ([notes](docs/learning/phase-8-task-6.md), [results](docs/podcast-sample/RESULTS.md)) |
-| **Next task** | Phase 9, Task 1 — see PROJECT_PLAN.md |
+| **Current phase** | Phase 9 — Long-Form Listening & Library *(in progress)* |
+| **Last completed task** | Phase 9, Task 1 — safe deletion of lessons and podcasts ([notes](docs/learning/phase-9-task-1.md)) |
+| **Next task** | Phase 9, Task 2 — long-form planner (outline and chunking) |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---

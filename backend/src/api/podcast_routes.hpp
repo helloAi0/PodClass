@@ -9,7 +9,7 @@
 //   POST   /api/v1/podcasts/{id}/render  -> 202 (voice the script; 503 if this server has no voice for the language)
 //   POST   /api/v1/podcasts/{id}/render/cancel -> 202
 //   GET    /api/v1/podcasts/{id}/events  Server-Sent Events: podcast.turn.ready ... podcast.rendered
-//   DELETE /api/v1/podcasts/{id}         -> 204 (409 while generating or being voiced: cancel first)
+//   (DELETE /api/v1/podcasts/{id} lives in library_routes.hpp: it also removes the audio files)
 // The finished episode and every turn are WAV files served by GET /api/v1/audio/{hash}.wav (with Range support).
 #pragma once
 

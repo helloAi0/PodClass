@@ -274,3 +274,12 @@ Speakers are `presenter`, `expert` and (3-host episodes) `student`. Ids are `pod
 | `podcast.cancelled` | terminal | `{"status":"cancelled"}` |
 
 Audio files (every turn and the finished episode) are fetched with `GET /api/v1/audio/{hash}.wav` (cacheable, Range requests supported), so playing and downloading need no extra endpoint. After an edit only the changed turns are voiced again (`reused: true` for the rest); changing a voice voices everything again. Edits, voice changes and delete are refused (`409`) while an episode is being voiced.
+
+## 2e. Library: deleting saved items
+
+| Endpoint | Behaviour |
+| :--- | :--- |
+| `DELETE /api/v1/lessons/{id}` | `200 {"deleted":"lsn_...","audio_files_removed":n,"audio_files_kept":m}`. Removes the lesson, its segments, its tutor questions and answers, and their audio files. `404` unknown or malformed id; `409` while the lesson is still being generated or a tutor answer is being prepared. |
+| `DELETE /api/v1/podcasts/{id}` | Same answer shape; removes the script, every turn's audio and the finished episode. `409` while being written or voiced. |
+
+Audio files are shared by content hash, so a file is deleted only when no other lesson, answer, podcast turn or episode still uses it (`audio_files_kept` counts those). Deleting twice answers `404`.

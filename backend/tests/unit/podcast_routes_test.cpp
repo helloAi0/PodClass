@@ -1,3 +1,4 @@
+#include "api/library_routes.hpp"
 #include "api/podcast_routes.hpp"
 
 #include <gtest/gtest.h>
@@ -7,6 +8,8 @@
 
 #include "api/api_gateway.hpp"
 #include "fakes/fake_llm_provider.hpp"
+#include "services/library_service.hpp"
+#include "storage/audio_store.hpp"
 #include "storage/sqlite_lesson_repository.hpp"
 #include "util/ids.hpp"
 
@@ -34,16 +37,22 @@ struct Api {
     std::shared_ptr<podclass::testing::FakeLlmProvider> llm = std::make_shared<podclass::testing::FakeLlmProvider>();
     std::shared_ptr<services::PodcastService> service;
     std::unique_ptr<ApiGateway> gateway;
+    std::filesystem::path audio_dir = std::filesystem::temp_directory_path() / ("podclass_routes_audio_" + util::random_hex(8));
 
     Api() {
         service = std::make_shared<services::PodcastService>(repo, llm, services::PodcastServiceOptions{1, 4});
         Router router;
         register_podcast_routes(router, service, repo);
+        register_library_routes(router, std::make_shared<services::LibraryService>(
+                                            repo, repo, repo, repo, std::make_shared<storage::AudioStore>(audio_dir)));
         GatewayOptions options;
         options.rate_burst = 1000;
         gateway = std::make_unique<ApiGateway>(std::move(router), options);
     }
-    ~Api() { service->shutdown(); }
+    ~Api() {
+        service->shutdown();
+        std::filesystem::remove_all(audio_dir);
+    }
 
     ApiResponse call(Method method, const std::string& path, const std::string& body = "", std::map<std::string, std::string> query = {}) {
         ApiRequest r;
@@ -207,7 +216,7 @@ TEST(PodcastRoutes, ListIsNewestFirstAndDeleteRemoves) {
     ASSERT_EQ(list["podcasts"].size(), 2U);
     EXPECT_EQ(list["podcasts"][0]["turn_count"], 6);
     EXPECT_EQ(api.call(Method::Get, "/api/v1/podcasts", "", {{"limit", "x"}}).status, 400);
-    EXPECT_EQ(api.call(Method::Delete, "/api/v1/podcasts/" + a).status, 204);
+    EXPECT_EQ(api.call(Method::Delete, "/api/v1/podcasts/" + a).status, 200);
     EXPECT_EQ(api.call(Method::Get, "/api/v1/podcasts/" + a).status, 404);
     EXPECT_EQ(api.call(Method::Get, "/api/v1/podcasts/" + b).status, 200);
 }

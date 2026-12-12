@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 
+#include "storage/audio_usage.hpp"
 #include "storage/lesson_repository.hpp"
 #include "storage/podcast_repository.hpp"
 #include "storage/tutor_repository.hpp"
@@ -19,7 +20,7 @@ struct SqliteOptions {
     std::function<std::int64_t()> now;  // default: system clock
 };
 
-class SqliteLessonRepository final : public ILessonRepository, public ITutorRepository, public IPodcastRepository {
+class SqliteLessonRepository final : public ILessonRepository, public ITutorRepository, public IPodcastRepository, public IAudioUsage {
 public:
     // Opens (creating if needed) the database and applies pending migrations.
     // Fails if the file is not a database, or was written by a NEWER PodClass.
@@ -61,6 +62,9 @@ public:
     Result<std::vector<PodcastSummary>> list_podcasts(int limit, int offset) override;
     Result<void> remove_podcast(const std::string& id) override;
     Result<int> fail_interrupted_podcasts() override;
+
+    // IAudioUsage
+    Result<bool> audio_in_use(const std::string& hash) override;
 
     // Schema version stored in the file (PRAGMA user_version).
     [[nodiscard]] int schema_version();

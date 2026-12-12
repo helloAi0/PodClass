@@ -37,6 +37,9 @@ public:
     [[nodiscard]] Result<std::filesystem::path> path_for(std::string_view hash,
                                                          std::string_view extension) const;
 
+    // Deletes a stored file. true = removed, false = it was not there. InvalidArgument for a malformed name.
+    [[nodiscard]] Result<bool> remove(std::string_view hash, std::string_view extension);
+
     [[nodiscard]] static bool is_valid_hash(std::string_view hash) noexcept;
     [[nodiscard]] static bool is_valid_extension(std::string_view extension) noexcept;
 

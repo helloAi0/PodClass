@@ -4,6 +4,10 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Phase 9 — Long-Form Listening & Library (in progress)
+
+- Task 1: `DELETE /lessons/{id}` and `/podcasts/{id}` remove rows, tutor answers and audio files; shared files (same hash) are kept while another item uses them. 482 unit tests.
+
 ### Phase 8 — Podcast Studio (complete, two criteria partly proven)
 
 - Task 7: Phase 8 review ([docs/PHASE_8_REVIEW.md](docs/PHASE_8_REVIEW.md)).

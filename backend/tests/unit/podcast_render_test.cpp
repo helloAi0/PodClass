@@ -8,6 +8,7 @@
 
 #include "api/api_gateway.hpp"
 #include "api/audio_routes.hpp"
+#include "api/library_routes.hpp"
 #include "api/podcast_routes.hpp"
 #include "audio/episode.hpp"
 #include "fakes/fake_llm_provider.hpp"
@@ -76,6 +77,7 @@ struct Rig {
             repo, llm, services::PodcastServiceOptions{1, 4}, services::PodcastRenderDeps{with_voice ? tts : nullptr, store, hub});
         Router router;
         register_podcast_routes(router, service, repo, hub);
+        register_library_routes(router, std::make_shared<services::LibraryService>(repo, repo, repo, repo, store));
         register_audio_routes(router, store);
         GatewayOptions options;
         options.rate_burst = 10000;
@@ -299,7 +301,7 @@ TEST(PodcastRender, ASecondRenderWhileOneRunsIsRefusedEditsAndDeletesToo) {
     EXPECT_EQ(done["audio"]["status"], "cancelled");
     EXPECT_NE(rig.events(id).find("event: podcast.cancelled"), std::string::npos);
     EXPECT_EQ(rig.call(Method::Post, "/api/v1/podcasts/" + id + "/render/cancel").status, 409);  // nothing to cancel now
-    EXPECT_EQ(rig.call(Method::Delete, "/api/v1/podcasts/" + id).status, 204);
+    EXPECT_EQ(rig.call(Method::Delete, "/api/v1/podcasts/" + id).status, 200);
 }
 
 TEST(PodcastRender, ATwoHostEpisodeUsesTwoVoices) {

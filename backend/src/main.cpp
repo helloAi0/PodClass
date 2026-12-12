@@ -16,6 +16,7 @@
 #include "api/audio_routes.hpp"
 #include "api/core_routes.hpp"
 #include "api/lesson_routes.hpp"
+#include "api/library_routes.hpp"
 #include "api/podcast_routes.hpp"
 #include "api/tutor_routes.hpp"
 #include "api/image_routes.hpp"
@@ -28,6 +29,7 @@
 #include "config/build_info.hpp"
 #include "config/settings.hpp"
 #include "services/lesson_service.hpp"
+#include "services/library_service.hpp"
 #include "services/podcast_service.hpp"
 #include "services/tutor_service.hpp"
 #include "services/voice_preview.hpp"
@@ -153,6 +155,9 @@ int main(int argc, char** argv) {
         std::cout << "Marked " << *stale << " unfinished podcast(s) from the last run as failed.\n";
     }
     podclass::api::register_podcast_routes(router, podcasts, podcast_store, hub);
+    auto library = std::make_shared<podclass::services::LibraryService>(lessons, tutor_store, podcast_store, sqlite,
+                                                                        audio_store);
+    podclass::api::register_library_routes(router, library);
     std::shared_ptr<podclass::services::VoicePreviewService> previews;
     if (voice != nullptr) {
         previews = std::make_shared<podclass::services::VoicePreviewService>(voice, audio_store);

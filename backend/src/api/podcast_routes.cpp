@@ -198,23 +198,6 @@ void register_podcast_routes(Router& router, std::shared_ptr<services::PodcastSe
                          return json_response(202, {{"id", id}, {"status", "cancelling"}});
                      }});
 
-    router.add(Route{Method::Delete, "/api/v1/podcasts/{id}", [repository](const ApiRequest& request) {
-                         const auto& id = request.path_params.at("id");
-                         if (!util::is_podcast_id(id)) return not_found(request);
-                         auto record = repository->get_podcast(id);
-                         if (!record) return error_response(record.error(), request.request_id);
-                         if (record->status == storage::PodcastStatus::Generating) {
-                             return error_response(409, "conflict", "the podcast is still being written; cancel it first", false, request.request_id);
-                         }
-                         if (record->render == storage::RenderStatus::Rendering) {
-                             return error_response(409, "conflict", "the podcast is being voiced; cancel that first", false, request.request_id);
-                         }
-                         if (auto removed = repository->remove_podcast(id); !removed) return error_response(removed.error(), request.request_id);
-                         ApiResponse response;
-                         response.status = 204;
-                         return response;
-                     }});
-
     router.add(Route{Method::Post, "/api/v1/podcasts/{id}/render", [service, repository](const ApiRequest& request) {
                          const auto& id = request.path_params.at("id");
                          if (!util::is_podcast_id(id)) return not_found(request);

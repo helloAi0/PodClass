@@ -965,6 +965,21 @@ Result<void> SqliteLessonRepository::remove_podcast(const std::string& id) {
     }
 }
 
+Result<bool> SqliteLessonRepository::audio_in_use(const std::string& hash) {
+    const std::lock_guard lock(impl_->mutex);
+    try {
+        SQLite::Statement q(*impl_->db,
+                            "SELECT 1 WHERE EXISTS (SELECT 1 FROM segments WHERE audio_hash = ?1) "
+                            "OR EXISTS (SELECT 1 FROM tutor_turns WHERE audio_hash = ?1) "
+                            "OR EXISTS (SELECT 1 FROM podcast_turns WHERE audio_hash = ?1) "
+                            "OR EXISTS (SELECT 1 FROM podcasts WHERE episode_hash = ?1)");
+        q.bind(1, hash);
+        return q.executeStep();
+    } catch (const std::exception& e) {
+        return db_error(e);
+    }
+}
+
 Result<int> SqliteLessonRepository::fail_interrupted_podcasts() {
     const std::lock_guard lock(impl_->mutex);
     try {
