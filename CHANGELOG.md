@@ -6,6 +6,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ### Phase 8 — Podcast Studio (in progress)
 
+- Task 3: podcast storage (migration v4), `PodcastService`, endpoints to create, read, list, edit script, change voices, cancel, delete. 456 unit tests.
 - Task 2: podcast prompt and generation engine (one repair attempt, word budget, injection-safe). Tested with a fake model only.
 - Task 1: podcast domain (presenter / expert / student roles), script validator (spoken words only, no filler, presenter opens and closes), host voice assignment, new `en-eli` voice. 429 unit tests.
 

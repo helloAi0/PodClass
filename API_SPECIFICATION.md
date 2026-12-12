@@ -239,3 +239,19 @@ Image upload is section 2c. Voices, STT, podcasts, long-form, authentication and
 Optional JSON body `{"language":"en"|"hi"|"hinglish"}` (a hint only) and optional query `?orientation=1..8` (the `exif_orientation` returned by the upload, so a rotated phone photo is read upright).
 `200 {"image","engine","needs_review_count","blocks":[{"kind":"text|heading|math|code|list","text","confidence":0..1,"needs_review":bool,"box":{"x","y","width","height"}?}]}`.
 `confidence` is the model's own estimate, not a calibrated probability. `needs_review` is true for low confidence (< 0.75), anything the reader marked uncertain, `[?]` in the text, and every `math` block. The text is a suggestion: show it to the student for confirmation before it is taught. Errors: `400` bad body, `404` unknown image, `502` the model failed, `503` no vision-capable model configured.
+
+## 2d. Podcast studio (Phase 8, script side)
+
+An episode is made in the background, like a lesson. Audio rendering is added in Phase 8 Task 4.
+
+| Method and path | What it does |
+| :--- | :--- |
+| `POST /api/v1/podcasts` | Body `{"notes","language":"en"\|"hi","hosts":2\|3,"minutes":1-30,"voices":{"presenter","expert","student"}}` (all but `notes` optional; `hosts` default 3, `minutes` default 5; voices left out get the default for that role). `202` with `{"id","status":"generating","links"}` and a `Location` header. `400` for bad input or voices (unknown, wrong language, two hosts with the same voice). `429` when the queue is full. |
+| `GET /api/v1/podcasts/{id}` | The episode: `status` (`generating`, `ready`, `failed`, `cancelled`), `title`, `hosts`, `minutes`, `voices`, `turns` (`index`, `speaker`, `text`), `word_count`, `error`. Poll while `generating`. |
+| `GET /api/v1/podcasts?limit=20&offset=0` | Newest first, with `turn_count`. |
+| `PUT /api/v1/podcasts/{id}/script` | Replace the script of a `ready` episode with `{"title","language","turns":[{"speaker","text"}]}`. Same rules as generated scripts. `422 invalid_script` lists every problem and the old script stays; `409` if the episode is not ready. |
+| `PUT /api/v1/podcasts/{id}/voices` | Change one or more voices (`{"expert":"en-daniel"}`); the rest stay. `400` if the result would give two hosts one voice. `409` if not ready. |
+| `POST /api/v1/podcasts/{id}/cancel` | `202`; `409` if it already finished. |
+| `DELETE /api/v1/podcasts/{id}` | `204`; `409` while generating (cancel first). |
+
+Speakers are `presenter`, `expert` and (3-host episodes) `student`. Ids are `pod_` plus 16 hex characters; other shapes give `404` without touching the database.

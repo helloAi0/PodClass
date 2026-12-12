@@ -9,8 +9,8 @@ Live milestone tracker for **PodClass**. Updated at the end of every task.
 | Field | Value |
 | :--- | :--- |
 | **Current phase** | Phase 8 — Podcast Generation Studio *(in progress)* |
-| **Last completed task** | Phase 8, Task 2 — podcast script prompt and generation engine ([notes](docs/learning/phase-8-task-2.md)) |
-| **Next task** | Phase 8, Task 3 — podcast storage and endpoints |
+| **Last completed task** | Phase 8, Task 3 — podcast storage and script endpoints ([notes](docs/learning/phase-8-task-3.md)) |
+| **Next task** | Phase 8, Task 4 — rendering the episode to audio |
 | **Open gates** | G1–G8 in [docs/PHASE_0_REVIEW.md](docs/PHASE_0_REVIEW.md#6-open-gates-carried-forward) |
 
 ---

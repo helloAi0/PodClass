@@ -16,6 +16,7 @@
 #include "api/audio_routes.hpp"
 #include "api/core_routes.hpp"
 #include "api/lesson_routes.hpp"
+#include "api/podcast_routes.hpp"
 #include "api/tutor_routes.hpp"
 #include "api/image_routes.hpp"
 #include "api/ocr_routes.hpp"
@@ -27,6 +28,7 @@
 #include "config/build_info.hpp"
 #include "config/settings.hpp"
 #include "services/lesson_service.hpp"
+#include "services/podcast_service.hpp"
 #include "services/tutor_service.hpp"
 #include "services/voice_preview.hpp"
 #include "storage/audio_store.hpp"
@@ -143,6 +145,13 @@ int main(int argc, char** argv) {
     podclass::api::register_core_routes(router);
     podclass::api::register_lesson_routes(router, service, lessons, hub);
     podclass::api::register_tutor_routes(router, tutor);
+    std::shared_ptr<podclass::storage::IPodcastRepository> podcast_store = sqlite;
+    auto podcasts = std::make_shared<podclass::services::PodcastService>(podcast_store, chain.provider,
+                                                                         podclass::services::PodcastServiceOptions{});
+    if (const auto stale = podcasts->recover(); stale && *stale > 0) {
+        std::cout << "Marked " << *stale << " unfinished podcast(s) from the last run as failed.\n";
+    }
+    podclass::api::register_podcast_routes(router, podcasts, podcast_store);
     std::shared_ptr<podclass::services::VoicePreviewService> previews;
     if (voice != nullptr) {
         previews = std::make_shared<podclass::services::VoicePreviewService>(voice, audio_store);
@@ -188,5 +197,6 @@ int main(int argc, char** argv) {
     server.stop();        // no new requests
     service->shutdown();  // cancels running lessons and joins the workers
     tutor->shutdown();    // cancels running answers
+    podcasts->shutdown(); // cancels running scripts
     return 0;
 }

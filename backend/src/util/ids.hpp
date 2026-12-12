@@ -16,5 +16,8 @@ namespace podclass::util {
 // Photo uploads: "img_" + 16 hex characters.
 [[nodiscard]] std::string new_image_id();
 [[nodiscard]] bool is_image_id(std::string_view text) noexcept;
+// Podcast episodes: "pod_" + 16 hex characters.
+[[nodiscard]] std::string new_podcast_id();
+[[nodiscard]] bool is_podcast_id(std::string_view text) noexcept;
 
 }  // namespace podclass::util
