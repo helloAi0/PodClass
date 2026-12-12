@@ -250,9 +250,9 @@ flowchart LR
 
 **Acceptance criteria**
 - [ ] 2-host and 3-host episodes generate with distinct voices per speaker
-- [ ] Edits to the script appear in the rendered audio
+- [x] Edits to the script appear in the rendered audio
 - [ ] Episode downloads and plays in a standard player; length within ±10 % of the target
-- [ ] Turns stream to the UI as they render (`podcast.turn.ready`)
+- [x] Turns stream to the UI as they render (`podcast.turn.ready`)
 
 **Risks:** Repetitive or shallow dialogue → prompt includes role goals and a "no filler" rule; user can edit before rendering.
 

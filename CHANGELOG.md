@@ -4,8 +4,9 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-### Phase 8 — Podcast Studio (in progress)
+### Phase 8 — Podcast Studio (complete, two criteria partly proven)
 
+- Task 7: Phase 8 review ([docs/PHASE_8_REVIEW.md](docs/PHASE_8_REVIEW.md)).
 - Task 6: acceptance runs on the real server with real voices (6 episodes, 1-10 min, 2-3 hosts): pace measured 197-206 wpm, so words-per-minute set to 200; turns stream, three distinct pitches, edit re-voices only the edited turn. Hand-written scripts, English only. Tool: `docs/podcast-sample/measure_podcast.py`.
 - Task 5: web podcast studio (`#/podcast`): create, edit script, choose voices, voicing progress, player with speaker highlight, download. 221 unit + 16 browser tests; main journey also passed against the real server.
 - Task 4: voicing — `POST /podcasts/{id}/render`, per-host voices, 400 ms pauses, one episode WAV, `podcast.turn.ready` events, reuse of unchanged turns, migration v5. Words-per-minute recalibrated 150 -> 180 from a real Kokoro measurement. 475 unit tests.
