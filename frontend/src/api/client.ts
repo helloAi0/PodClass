@@ -21,7 +21,18 @@ import type {
   VoiceInfo,
   VoiceList,
   VoicePreview,
+  HostRole,
+  Podcast,
+  PodcastAudio,
+  PodcastScriptInput,
+  PodcastStatus,
+  PodcastSummary,
+  PodcastTurn,
+  PodcastVoices,
+  RenderStatus,
+  CreatePodcastRequest,
 } from "./types";
+import { HOST_ROLES } from "./types";
 
 /** Every failure of the API layer: HTTP errors (status > 0), network and shape errors (status 0). */
 export class ApiError extends Error {
@@ -39,6 +50,9 @@ export class ApiError extends Error {
 
 const AUDIO_PATH = /^\/api\/v1\/audio\/[0-9a-f]{64}\.wav$/;
 const STATUSES: readonly string[] = ["generating", "completed", "failed", "cancelled"];
+const PODCAST_ID = /^pod_[0-9a-f]{16}$/;
+const PODCAST_STATUSES: readonly string[] = ["generating", "ready", "failed", "cancelled"];
+const RENDER_STATUSES: readonly string[] = ["none", "rendering", "done", "failed", "cancelled"];
 
 type Json = Record<string, unknown>;
 
@@ -283,6 +297,110 @@ export function parseTutor(value: unknown): TutorSnapshot {
   };
 }
 
+
+function parseRole(value: unknown): HostRole {
+  if (typeof value !== "string" || !(HOST_ROLES as readonly string[]).includes(value)) bad("host");
+  return value as HostRole;
+}
+
+function parsePodcastTurn(value: unknown): PodcastTurn {
+  if (!isObject(value)) bad("podcast turn");
+  const { index, text, audio_url, duration_ms } = value;
+  if (
+    typeof index !== "number" ||
+    typeof text !== "string" ||
+    !(typeof audio_url === "string" || audio_url === null) ||
+    !(typeof duration_ms === "number" || duration_ms === null)
+  ) {
+    bad("podcast turn");
+  }
+  return { index, speaker: parseRole(value["speaker"]), text, audio_url, duration_ms };
+}
+
+function parsePodcastAudio(value: unknown): PodcastAudio {
+  if (!isObject(value)) bad("podcast audio");
+  const { status, url, duration_ms } = value;
+  if (
+    typeof status !== "string" ||
+    !RENDER_STATUSES.includes(status) ||
+    !(typeof url === "string" || url === null) ||
+    !(typeof duration_ms === "number" || duration_ms === null)
+  ) {
+    bad("podcast audio");
+  }
+  return { status: status as RenderStatus, url, duration_ms, error: parseLessonError(value["error"]) };
+}
+
+function parsePodcastVoices(value: unknown): PodcastVoices {
+  if (!isObject(value)) bad("podcast voices");
+  const voices: PodcastVoices = {};
+  for (const role of HOST_ROLES) {
+    const id = value[role];
+    if (id === undefined) continue;
+    if (typeof id !== "string") bad("podcast voices");
+    voices[role] = id;
+  }
+  return voices;
+}
+
+function parsePodcastStatus(value: unknown): PodcastStatus {
+  if (typeof value !== "string" || !PODCAST_STATUSES.includes(value)) bad("podcast status");
+  return value as PodcastStatus;
+}
+
+function parseHosts(value: unknown): 2 | 3 {
+  if (value !== 2 && value !== 3) bad("host count");
+  return value;
+}
+
+export function parsePodcast(value: unknown): Podcast {
+  if (!isObject(value)) bad("podcast");
+  const { id, title, language, minutes, word_count, created_at, updated_at, turns } = value;
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    typeof language !== "string" ||
+    typeof minutes !== "number" ||
+    typeof word_count !== "number" ||
+    typeof created_at !== "number" ||
+    typeof updated_at !== "number" ||
+    !Array.isArray(turns)
+  ) {
+    bad("podcast");
+  }
+  return {
+    id,
+    status: parsePodcastStatus(value["status"]),
+    title,
+    language,
+    hosts: parseHosts(value["hosts"]),
+    minutes,
+    voices: parsePodcastVoices(value["voices"]),
+    turns: turns.map(parsePodcastTurn),
+    audio: parsePodcastAudio(value["audio"]),
+    word_count,
+    error: parseLessonError(value["error"]),
+    created_at,
+    updated_at,
+  };
+}
+
+function parsePodcastSummary(value: unknown): PodcastSummary {
+  if (!isObject(value)) bad("podcast list entry");
+  const { id, title, language, minutes, turn_count, created_at } = value;
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    typeof language !== "string" ||
+    typeof minutes !== "number" ||
+    typeof turn_count !== "number" ||
+    typeof created_at !== "number"
+  ) {
+    bad("podcast list entry");
+  }
+  return { id, status: parsePodcastStatus(value["status"]), title, language, hosts: parseHosts(value["hosts"]), minutes, turn_count, created_at };
+}
+
 export interface ApiClientOptions {
   /** "" (default) = same origin; Vite proxies /api in development. */
   baseUrl?: string;
@@ -320,6 +438,20 @@ export interface ApiClient {
   deleteImage(id: string, signal?: AbortSignal): Promise<void>;
   /** Address of an uploaded photo for an <img>, or null when the id is not one of ours. */
   imageUrl(id: string): string | null;
+  /** Starts writing a podcast script. The reply is only the id: poll getPodcast until it is "ready". */
+  createPodcast(request: CreatePodcastRequest, signal?: AbortSignal): Promise<{ id: string }>;
+  getPodcast(id: string, signal?: AbortSignal): Promise<Podcast>;
+  listPodcasts(limit?: number, offset?: number, signal?: AbortSignal): Promise<PodcastSummary[]>;
+  /** Replaces the script of a ready podcast. A script that breaks a rule is refused with every problem listed. */
+  savePodcastScript(id: string, script: PodcastScriptInput, signal?: AbortSignal): Promise<Podcast>;
+  /** Changes the named hosts' voices; the others keep theirs. Returns the voices now in use. */
+  setPodcastVoices(id: string, voices: PodcastVoices, signal?: AbortSignal): Promise<PodcastVoices>;
+  /** Voices the script and joins it into one episode. Poll getPodcast: audio.status becomes "done". */
+  renderPodcast(id: string, signal?: AbortSignal): Promise<void>;
+  cancelPodcastRender(id: string, signal?: AbortSignal): Promise<void>;
+  /** Stops a script that is still being written. */
+  cancelPodcast(id: string, signal?: AbortSignal): Promise<void>;
+  deletePodcast(id: string, signal?: AbortSignal): Promise<void>;
   /** URL of the SSE stream (EventSource cannot send headers, so this is a plain URL). */
   eventsUrl(id: string): string;
   /**
@@ -369,6 +501,10 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     body: JSON.stringify(body),
   });
 
+  const podcastPath = (id: string): string => {
+    if (!PODCAST_ID.test(id)) bad("podcast id");
+    return `/api/v1/podcasts/${id}`;
+  };
   const tutorPath = (id: string) => `/api/v1/lessons/${encodeURIComponent(id)}/tutor`;
 
   return {
@@ -457,6 +593,39 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     async deleteImage(id, signal) {
       if (!IMAGE_ID.test(id)) bad("image id");
       await request(`/api/v1/images/${id}`, { method: "DELETE", ...(signal ? { signal } : {}) });
+    },
+    async createPodcast(req, signal) {
+      const body = await request("/api/v1/podcasts", { ...json(req), ...(signal ? { signal } : {}) });
+      if (!isObject(body) || typeof body["id"] !== "string" || !PODCAST_ID.test(body["id"])) bad("create response");
+      return { id: body["id"] };
+    },
+    async getPodcast(id, signal) {
+      return parsePodcast(await request(podcastPath(id), signal ? { signal } : {}));
+    },
+    async listPodcasts(limit = 20, offset = 0, signal) {
+      const body = await request(`/api/v1/podcasts?limit=${limit}&offset=${offset}`, signal ? { signal } : {});
+      if (!isObject(body) || !Array.isArray(body["podcasts"])) bad("podcast list");
+      return body["podcasts"].map(parsePodcastSummary);
+    },
+    async savePodcastScript(id, script, signal) {
+      return parsePodcast(await request(`${podcastPath(id)}/script`, { ...json(script), method: "PUT", ...(signal ? { signal } : {}) }));
+    },
+    async setPodcastVoices(id, voices, signal) {
+      const body = await request(`${podcastPath(id)}/voices`, { ...json(voices), method: "PUT", ...(signal ? { signal } : {}) });
+      if (!isObject(body)) bad("voices response");
+      return parsePodcastVoices(body["voices"]);
+    },
+    async renderPodcast(id, signal) {
+      await request(`${podcastPath(id)}/render`, { method: "POST", ...(signal ? { signal } : {}) });
+    },
+    async cancelPodcastRender(id, signal) {
+      await request(`${podcastPath(id)}/render/cancel`, { method: "POST", ...(signal ? { signal } : {}) });
+    },
+    async cancelPodcast(id, signal) {
+      await request(`${podcastPath(id)}/cancel`, { method: "POST", ...(signal ? { signal } : {}) });
+    },
+    async deletePodcast(id, signal) {
+      await request(podcastPath(id), { method: "DELETE", ...(signal ? { signal } : {}) });
     },
     imageUrl: (id) => (IMAGE_ID.test(id) ? `${base}/api/v1/images/${id}` : null),
     eventsUrl: (id) => `${base}/api/v1/lessons/${encodeURIComponent(id)}/events`,

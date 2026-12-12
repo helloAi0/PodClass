@@ -109,6 +109,8 @@ const sttCalls = [];
 
 const VOICES = [
   { id: "en-maya", name: "Maya", language: "en", description: "warm, clear", available: true },
+  { id: "en-daniel", name: "Daniel", language: "en", description: "calm, steady", available: true },
+  { id: "en-eli", name: "Eli", language: "en", description: "bright, friendly", available: true },
   { id: "hi-asha", name: "Asha", language: "hi", description: "calm, unhurried", available: true },
   { id: "hi-ravi", name: "Ravi", language: "hi", description: "steady", available: false },
 ];
@@ -213,12 +215,243 @@ function tutorRoute(req, res, id, action) {
   });
 }
 
+
+// ---- Podcast studio (API_SPECIFICATION.md, section 2d): a small copy of the real rules -------------
+const POD_VOICES = { en: ["en-maya", "en-daniel", "en-eli"], hi: ["hi-asha", "hi-ravi", "hi-meera"] };
+const podcasts = new Map(); // id -> podcast record
+const TURN_SECONDS = 1.5;
+const PAUSE_MS = 400;
+const TURN_HZ = { presenter: 440, expert: 550, student: 660 };
+const SCRIPT3 = [
+  ["presenter", "Welcome to the show, today we ask how a battery stores energy."],
+  ["student", "I always wondered what is inside one."],
+  ["expert", "Two different metals sit in a chemical bath that lets charge move."],
+  ["student", "So the metals are the ingredients?"],
+  ["expert", "Exactly, and a wire lets the electrons travel as current."],
+  ["presenter", "So to sum up, a battery turns chemical energy into current. Thanks for listening."],
+];
+const SCRIPT2 = [
+  ["presenter", "Welcome. Today we look at how a battery stores energy."],
+  ["expert", "Two different metals sit in a chemical bath that lets charge move."],
+  ["presenter", "And what happens when a wire joins the two ends?"],
+  ["expert", "The electrons travel through the wire, and that flow is the current."],
+  ["presenter", "So a battery turns chemical energy into current."],
+  ["expert", "Thank you for having me on the show."],
+  ["presenter", "Thanks for listening, and see you next time."],
+];
+
+function podcastJson(id) {
+  const p = podcasts.get(id);
+  const turns = p.turns.map((t, i) => ({
+    index: i,
+    speaker: t.speaker,
+    text: t.text,
+    audio_url: t.hash ? `/api/v1/audio/${t.hash}.wav` : null,
+    duration_ms: t.hash ? Math.round(TURN_SECONDS * 1000) : null,
+  }));
+  const voices = { presenter: p.voices.presenter, expert: p.voices.expert };
+  if (p.hosts === 3) voices.student = p.voices.student;
+  return {
+    id,
+    status: p.status,
+    title: p.title,
+    language: p.language,
+    hosts: p.hosts,
+    minutes: p.minutes,
+    voices,
+    turns,
+    audio: {
+      status: p.render,
+      url: p.render === "done" ? `/api/v1/audio/${p.episode}.wav` : null,
+      duration_ms: p.render === "done" ? p.turns.length * TURN_SECONDS * 1000 + (p.turns.length - 1) * PAUSE_MS : null,
+      error: null,
+    },
+    word_count: p.turns.reduce((n, t) => n + t.text.split(/\s+/).length, 0),
+    error: null,
+    created_at: p.created,
+    updated_at: p.created,
+  };
+}
+
+function turnAudio(speaker, voice) {
+  const bytes = wav(TURN_SECONDS, TURN_HZ[speaker] + (voice.length % 7) * 10);
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  audio.set(hash, bytes);
+  return hash;
+}
+
+function readRaw(req, then) {
+  let raw = "";
+  req.on("data", (c) => (raw += c));
+  req.on("end", () => then(raw));
+}
+
+function scriptProblems(turns, hosts) {
+  const problems = [];
+  const roles = hosts === 3 ? ["presenter", "expert", "student"] : ["presenter", "expert"];
+  if (turns.length < 6) problems.push("the script needs at least 6 turns");
+  if (turns[0]?.speaker !== "presenter") problems.push("the presenter must speak first");
+  if (turns[turns.length - 1]?.speaker !== "presenter") problems.push("the presenter must speak last");
+  turns.forEach((t, i) => {
+    if (!roles.includes(t.speaker)) problems.push(`turn ${i + 1}: this host is not in this episode`);
+    if (typeof t.text !== "string" || t.text.trim() === "") problems.push(`turn ${i + 1}: is empty`);
+    else if (/https?:\/\/|\*\*|\$\$/.test(t.text)) problems.push(`turn ${i + 1}: has markup, a link, an equation or a stage direction`);
+    if (i > 0 && turns[i - 1].speaker === t.speaker) problems.push(`turn ${i + 1}: same speaker as the turn before`);
+  });
+  return problems;
+}
+
+/** Returns true when the request was a podcast request (and has been, or will be, answered). */
+function handlePodcasts(req, res, url, path) {
+  let match;
+  if (path === "/api/v1/podcasts" && req.method === "POST") {
+    readRaw(req, (raw) => {
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return error(res, 400, "invalid_argument", "the request body is not valid JSON");
+      }
+      if (typeof body.notes !== "string" || body.notes.trim() === "") return error(res, 400, "invalid_argument", "the notes are empty");
+      const language = body.language ?? "en";
+      const hosts = body.hosts ?? 3;
+      const minutes = body.minutes ?? 5;
+      if (!POD_VOICES[language]) return error(res, 400, "invalid_argument", "podcast language must be en or hi");
+      if (hosts !== 2 && hosts !== 3) return error(res, 400, "invalid_argument", "a podcast has 2 or 3 hosts");
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 30) return error(res, 400, "invalid_argument", "length must be between 1 and 30 minutes");
+      const defaults = POD_VOICES[language];
+      const voices = { presenter: defaults[0], expert: defaults[1], student: defaults[2], ...(body.voices ?? {}) };
+      const used = [voices.presenter, voices.expert, ...(hosts === 3 ? [voices.student] : [])];
+      if (new Set(used).size !== used.length) return error(res, 400, "invalid_argument", "Each host needs a different voice, so listeners can tell them apart.");
+      const id = `pod_${randomBytes(8).toString("hex")}`;
+      const p = { status: "generating", title: "", language, hosts, minutes, voices, turns: [], render: "none", episode: "", created: Math.floor(Date.now() / 1000), timer: null };
+      podcasts.set(id, p);
+      p.timer = setTimeout(() => {
+        if (p.status !== "generating") return;
+        p.status = "ready";
+        p.title = "How a battery works";
+        p.turns = (hosts === 3 ? SCRIPT3 : SCRIPT2).map(([speaker, text]) => ({ speaker, text, hash: "" }));
+      }, STEP_MS * 2);
+      return send(res, 202, { id, status: "generating", links: { self: `/api/v1/podcasts/${id}` } }, { Location: `/api/v1/podcasts/${id}` });
+    });
+    return true;
+  }
+  if (path === "/api/v1/podcasts" && req.method === "GET") {
+    const list = [...podcasts.entries()].reverse().map(([id, p]) => ({ id, status: p.status, title: p.title, language: p.language, hosts: p.hosts, minutes: p.minutes, turn_count: p.turns.length, created_at: p.created }));
+    send(res, 200, { podcasts: list, limit: 20, offset: 0 });
+    return true;
+  }
+  if (!(match = /^\/api\/v1\/podcasts\/(pod_[0-9a-f]{16})(\/(?:script|voices|render|render\/cancel|cancel))?$/.exec(path))) return false;
+  const id = match[1];
+  const sub = match[2] ?? "";
+  const p = podcasts.get(id);
+  if (!p) {
+    error(res, 404, "not_found", "no such podcast");
+    return true;
+  }
+  if (sub === "" && req.method === "GET") {
+    send(res, 200, podcastJson(id));
+    return true;
+  }
+  if (sub === "" && req.method === "DELETE") {
+    if (p.status === "generating" || p.render === "rendering") error(res, 409, "conflict", "the podcast is still being worked on; cancel it first");
+    else {
+      podcasts.delete(id);
+      res.writeHead(204);
+      res.end();
+    }
+    return true;
+  }
+  if (sub === "/cancel" && req.method === "POST") {
+    if (p.status !== "generating") return error(res, 409, "conflict", "the podcast has already finished"), true;
+    clearTimeout(p.timer);
+    p.status = "cancelled";
+    send(res, 202, { id, status: "cancelling" });
+    return true;
+  }
+  if (sub === "/script" && req.method === "PUT") {
+    readRaw(req, (raw) => {
+      if (p.status !== "ready" || p.render === "rendering") return error(res, 409, "conflict", "only a finished script can be edited");
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return error(res, 422, "invalid_script", "the script is not valid JSON");
+      }
+      const turns = Array.isArray(body.turns) ? body.turns : [];
+      const problems = scriptProblems(turns, p.hosts);
+      if (problems.length > 0) return error(res, 422, "invalid_script", problems.join("; "));
+      const old = p.turns;
+      p.turns = turns.map((t, i) => ({ speaker: t.speaker, text: t.text, hash: old[i] && old[i].speaker === t.speaker && old[i].text === t.text ? old[i].hash : "" }));
+      p.title = String(body.title ?? p.title);
+      p.render = "none";
+      p.episode = "";
+      send(res, 200, podcastJson(id));
+    });
+    return true;
+  }
+  if (sub === "/voices" && req.method === "PUT") {
+    readRaw(req, (raw) => {
+      if (p.status !== "ready" || p.render === "rendering") return error(res, 409, "conflict", "voices can be changed once the script is ready");
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return error(res, 400, "invalid_argument", "the body must be an object of voice ids");
+      }
+      const next = { ...p.voices, ...body };
+      const used = [next.presenter, next.expert, ...(p.hosts === 3 ? [next.student] : [])];
+      if (new Set(used).size !== used.length) return error(res, 400, "invalid_argument", "Each host needs a different voice, so listeners can tell them apart.");
+      if (used.some((v) => !POD_VOICES[p.language].includes(v))) return error(res, 400, "invalid_argument", "that voice does not speak this language");
+      p.voices = next;
+      p.turns.forEach((t) => (t.hash = ""));
+      p.render = "none";
+      p.episode = "";
+      const out = { presenter: next.presenter, expert: next.expert };
+      if (p.hosts === 3) out.student = next.student;
+      send(res, 200, { id, voices: out });
+    });
+    return true;
+  }
+  if (sub === "/render" && req.method === "POST") {
+    if (p.status !== "ready") return error(res, 409, "conflict", "the script is not ready yet"), true;
+    if (p.render === "rendering") return error(res, 409, "conflict", "the episode is already being voiced"), true;
+    p.render = "rendering";
+    p.episode = "";
+    const step = (i) => {
+      if (p.render !== "rendering") return;
+      if (i >= p.turns.length) {
+        const total = p.turns.length * TURN_SECONDS + ((p.turns.length - 1) * PAUSE_MS) / 1000;
+        const bytes = wav(total, 500);
+        p.episode = createHash("sha256").update(bytes).digest("hex");
+        audio.set(p.episode, bytes);
+        p.render = "done";
+        return;
+      }
+      if (!p.turns[i].hash) p.turns[i].hash = turnAudio(p.turns[i].speaker, p.voices[p.turns[i].speaker]);
+      setTimeout(() => step(i + 1), STEP_MS);
+    };
+    setTimeout(() => step(0), STEP_MS);
+    send(res, 202, { id, audio: { status: "rendering" }, links: { events: `/api/v1/podcasts/${id}/events` } });
+    return true;
+  }
+  if (sub === "/render/cancel" && req.method === "POST") {
+    if (p.render !== "rendering") return error(res, 409, "conflict", "the episode is not being voiced"), true;
+    p.render = "cancelled";
+    send(res, 202, { id, audio: { status: "cancelling" } });
+    return true;
+  }
+  error(res, 404, "not_found", "no such route");
+  return true;
+}
+
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://x");
   const path = url.pathname;
   let match;
 
   if (req.method === "GET" && path === "/api/v1/health") return send(res, 200, { status: "ok", service: "podclass-mock" });
+  if (handlePodcasts(req, res, url, path)) return;
 
   if (req.method === "POST" && path === "/api/v1/lessons") {
     let raw = "";

@@ -6,6 +6,7 @@ All notable changes to PodClass. The format follows [Keep a Changelog](https://k
 
 ### Phase 8 — Podcast Studio (in progress)
 
+- Task 5: web podcast studio (`#/podcast`): create, edit script, choose voices, voicing progress, player with speaker highlight, download. 221 unit + 16 browser tests; main journey also passed against the real server.
 - Task 4: voicing — `POST /podcasts/{id}/render`, per-host voices, 400 ms pauses, one episode WAV, `podcast.turn.ready` events, reuse of unchanged turns, migration v5. Words-per-minute recalibrated 150 -> 180 from a real Kokoro measurement. 475 unit tests.
 - Task 3: podcast storage (migration v4), `PodcastService`, endpoints to create, read, list, edit script, change voices, cancel, delete. 456 unit tests.
 - Task 2: podcast prompt and generation engine (one repair attempt, word budget, injection-safe). Tested with a fake model only.

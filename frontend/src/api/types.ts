@@ -178,3 +178,78 @@ export interface Transcript {
   language: string;
   duration_ms: number;
 }
+
+// ---- Podcast studio (API_SPECIFICATION.md, section 2d) ---------------------------------------
+
+export type HostRole = "presenter" | "expert" | "student";
+export const HOST_ROLES: readonly HostRole[] = ["presenter", "expert", "student"];
+export type PodcastStatus = "generating" | "ready" | "failed" | "cancelled";
+export type RenderStatus = "none" | "rendering" | "done" | "failed" | "cancelled";
+
+export interface PodcastTurn {
+  index: number;
+  speaker: HostRole;
+  text: string;
+  /** null until this turn has been voiced. */
+  audio_url: string | null;
+  duration_ms: number | null;
+}
+
+export interface PodcastAudio {
+  status: RenderStatus;
+  /** The finished episode (only when status is "done"). */
+  url: string | null;
+  duration_ms: number | null;
+  error: LessonError | null;
+}
+
+/** A voice id for each host that is in the episode ("student" only in 3-host episodes). */
+export type PodcastVoices = Partial<Record<HostRole, string>>;
+
+export interface Podcast {
+  id: string;
+  status: PodcastStatus;
+  title: string;
+  language: string;
+  hosts: 2 | 3;
+  minutes: number;
+  voices: PodcastVoices;
+  turns: PodcastTurn[];
+  audio: PodcastAudio;
+  word_count: number;
+  error: LessonError | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface PodcastSummary {
+  id: string;
+  status: PodcastStatus;
+  title: string;
+  language: string;
+  hosts: 2 | 3;
+  minutes: number;
+  turn_count: number;
+  created_at: number;
+}
+
+export interface CreatePodcastRequest {
+  notes: string;
+  language?: "en" | "hi";
+  hosts?: 2 | 3;
+  minutes?: number;
+  /** Only the hosts to choose a voice for; the rest get the default for their role. */
+  voices?: PodcastVoices;
+}
+
+export interface PodcastScriptInput {
+  title: string;
+  language: string;
+  turns: Array<{ speaker: HostRole; text: string }>;
+}
+
+/** Limits of the podcast request (API_SPECIFICATION.md). */
+export const MIN_PODCAST_MINUTES = 1;
+export const MAX_PODCAST_MINUTES = 30;
+/** The pause the server puts between two turns; used to follow the speaker while the episode plays. */
+export const PODCAST_PAUSE_MS = 400;

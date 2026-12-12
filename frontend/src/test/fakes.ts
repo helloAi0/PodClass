@@ -100,3 +100,49 @@ export function tutorAnswer(over: Partial<TutorAnswer> = {}): TutorAnswer {
     ...over,
   };
 }
+
+import type { Podcast, PodcastTurn } from "../api/types";
+
+export const POD_ID = "pod_0123456789abcdef";
+
+export function podTurn(index: number, over: Partial<PodcastTurn> = {}): PodcastTurn {
+  const speakers = ["presenter", "student", "expert", "student", "expert", "presenter"] as const;
+  return {
+    index,
+    speaker: speakers[index % speakers.length] ?? "presenter",
+    text: `Words of turn ${index}.`,
+    audio_url: null,
+    duration_ms: null,
+    ...over,
+  };
+}
+
+/** A ready 3-host podcast of six turns that has not been voiced. */
+export function podcast(over: Partial<Podcast> = {}): Podcast {
+  return {
+    id: POD_ID,
+    status: "ready",
+    title: "How a battery works",
+    language: "en",
+    hosts: 3,
+    minutes: 5,
+    voices: { presenter: "en-maya", expert: "en-daniel", student: "en-eli" },
+    turns: [0, 1, 2, 3, 4, 5].map((i) => podTurn(i)),
+    audio: { status: "none", url: null, duration_ms: null, error: null },
+    word_count: 120,
+    error: null,
+    created_at: 1,
+    updated_at: 1,
+    ...over,
+  };
+}
+
+/** The same podcast after it was voiced: every turn 2 s long, the episode 12 s + 5 pauses. */
+export function voicedPodcast(over: Partial<Podcast> = {}): Podcast {
+  const turns = [0, 1, 2, 3, 4, 5].map((i) => podTurn(i, { audio_url: `/api/v1/audio/${"c".repeat(64)}.wav`, duration_ms: 2000 }));
+  return podcast({
+    turns,
+    audio: { status: "done", url: `/api/v1/audio/${"d".repeat(64)}.wav`, duration_ms: 14000, error: null },
+    ...over,
+  });
+}
