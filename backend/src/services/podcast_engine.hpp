@@ -19,11 +19,11 @@
 
 namespace podclass::services {
 
-// Speaking pace used to turn "minutes" into a word budget. Measured with the Kokoro voices on one 61-word,
-// 6-turn sample: 184 words per minute including the 400 ms pauses (204 without). Rounded down to 180 because
-// longer turns have proportionally fewer pauses but real scripts also have longer words. It is a calibration from
-// ONE short sample: Task 6 re-measures it on scripts written by a real model.
-inline constexpr int kPodcastWordsPerMinute = 180;
+// Speaking pace used to turn "minutes" into a word budget. Task 6 measured the Kokoro voices on six rendered
+// episodes (2 and 3 hosts, 1 to 10 minutes, hand-written English scripts): 197 to 206 words per minute including
+// the 400 ms pauses (209 to 217 without). 200 puts those episodes within about 3% of target; the earlier 180 left
+// them 4 to 13% short. Scripts written by a real model, and Hindi, are not measured yet.
+inline constexpr int kPodcastWordsPerMinute = 200;
 inline constexpr int kMinPodcastMinutes = 1;
 inline constexpr int kMaxPodcastMinutes = 30;
 
